@@ -48,6 +48,8 @@ struct State {
     moved: f64,
     was: f32,
     held: Option<f32>,
+    /// Where what's carried is along the bar, and since when it is there.
+    lead: Option<(f32, f64)>,
     /// The offset was set for a layout that is yet to be measured.
     restored: bool,
 }
@@ -351,6 +353,12 @@ impl ScrollArea {
         const STAYS: f64 = 1.4;
         let (now, dt, at) = (ui.ctx.time, ui.ctx.dt, s.axes[1].offset.value);
         let says = std::mem::take(&mut ui.ctx.grip_label);
+        let lead = ui.ctx.grip_lead.take();
+        if lead.is_none() {
+            s.lead = None;
+        } else {
+            s.moved = now;
+        }
         let speed = if dt > 0.0 { (at - s.was).abs() / dt } else { 0.0 };
         if at != s.was && s.view_height != 0.0 {
             s.moved = now;
@@ -384,7 +392,21 @@ impl ScrollArea {
         let edge = ui.ctx.screen.max.x;
         let clip = std::mem::replace(&mut ui.clip, Rect { min: vec2(view.min.x, view.min.y), max: vec2(edge, view.max.y) });
         let hit = ui.make_id(("grip", self.id));
-        if on {
+        if let Some(p) = lead {
+            if s.lead.is_none() {
+                ui.ctx.host_commands.push(crate::context::HostCommand::Buzz);
+            }
+            let (last, since) = s.lead.unwrap_or((p.y, now));
+            s.lead = Some((p.y, since));
+            // As far as the bar would take it, from wherever it came: nothing jumps. By either
+            // end the page goes on alone, or a finger that came near one couldn't get there.
+            let near = |far: f32| (1.0 - far / 64.0).clamp(0.0, 1.0).powi(2);
+            let alone = (near(low - p.y) - near(p.y - top)) * (max / 1.4).max(1800.0) * ((now - since) as f32 / 0.5).clamp(0.0, 1.0);
+            let to = (at + (p.y - last) * max / (room - long) + alone * dt).clamp(0.0, max);
+            s.axes[1].target = to;
+            s.axes[1].offset.set(to);
+            ui.ctx.request_repaint();
+        } else if on {
             // Wide enough for a finger, over nothing that is pressed.
             let zone = Rect { min: vec2(edge - 26.0, y - 10.0), max: vec2(edge, y + long + 10.0) };
             ui.ctx.claim_touch(hit, crate::touch::Claim::All);
@@ -404,7 +426,7 @@ impl ScrollArea {
                 _ => s.held = None,
             }
         }
-        let grown = ui.ctx.animate_bool(id.with("grip-held"), s.held.is_some(), Tuning::new(0.22, 0.8)).max(0.0);
+        let grown = ui.ctx.animate_bool(id.with("grip-held"), s.held.is_some() || lead.is_some(), Tuning::new(0.22, 0.8)).max(0.0);
         let wide = 4.0 + 3.0 * grown;
         let bar = Rect { min: vec2(edge - 4.0 - wide, y), max: vec2(edge - 4.0, y + long) };
         let accent = ui.ctx.theme.accent;
@@ -412,7 +434,7 @@ impl ScrollArea {
         let mut p = ui.painter();
         p.fill(bar.expand(1.0), wide, Color::black(0.22 * shown));
         p.fill(bar, wide, Color::WHITE.lerp(accent, 0.35 + 0.65 * grown.min(1.0)).fade((0.62 + 0.38 * grown.min(1.0)) * shown));
-        if grown > 0.02 && !says.is_empty() {
+        if grown > 0.02 && lead.is_none() && !says.is_empty() {
             let text = ui.ctx.text.layout(&says, &crate::text::TextStyle::new(15.0).weight(crate::text::Weight::Semibold));
             let size = vec2(text.size.x + 32.0, 38.0);
             let k = grown.min(1.0) * shown;

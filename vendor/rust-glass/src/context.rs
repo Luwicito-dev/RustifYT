@@ -341,6 +341,9 @@ pub struct Context {
     /// How far the vertical scroll area being drawn should move, in points. What's
     /// dragged near its edge sets it; the innermost area takes it.
     pub scroll_push: f32,
+    /// Where the pointer is that carries something and goes along the bar of the page: the
+    /// vertical scroll area being drawn follows it as if it held its bar.
+    pub grip_lead: Option<Vec2>,
     adapt: HashMap<u64, Adapt>,
     repaint: bool,
     relayout: bool,
@@ -458,6 +461,7 @@ impl Context {
             reveal: None,
             reveal_rect: None,
             scroll_push: 0.0,
+            grip_lead: None,
             adapt: HashMap::new(),
             repaint: false,
             relayout: false,

@@ -407,9 +407,48 @@ impl Session {
             (Err(e), Ok(false)) => Err(e),
             (Err(youtube), Err(music)) => {
                 log::warn!("YouTube Music Premium check failed too: {music:#}");
-                Err(youtube)
+                Err(if music.is::<crate::ytmapi::NotSignedIn>() { music } else { youtube })
             }
         }
+    }
+
+    #[cfg(test)]
+    pub fn worn(&self) -> Vec<(&'static str, Self)> {
+        let cut = |gone: &dyn Fn(&str) -> bool| Self {
+            cookie: self.cookie.split("; ").filter(|kv| !gone(kv.split('=').next().unwrap_or(""))).collect::<Vec<_>>().join("; "),
+            ..self.clone()
+        };
+        let spoilt = |names: &[&str]| Self {
+            cookie: self.cookie.split("; ").map(|kv| match kv.split_once('=') {
+                Some((k, v)) if names.iter().any(|n| k.ends_with(n)) => format!("{k}={}", v.chars().rev().collect::<String>()),
+                _ => kv.to_owned(),
+            }).collect::<Vec<_>>().join("; "),
+            ..self.clone()
+        };
+        vec![
+            ("whole", self.clone()),
+            ("own channel", self.on_channel(None)),
+            ("no TS", cut(&|k| k.ends_with("PSIDTS"))),
+            ("no TS nor CC", cut(&|k| k.ends_with("PSIDTS") || k.ends_with("SIDCC"))),
+            ("spoilt TS", spoilt(&["PSIDTS"])),
+            ("spoilt SID", spoilt(&["PSID", "SID"])),
+        ]
+    }
+    #[cfg(test)]
+    pub async fn hears(&self, http: &reqwest::Client) -> String {
+        let logged = |v: &Value| v["responseContext"]["serviceTrackingParams"].as_array().into_iter().flatten().flat_map(|s| s["params"].as_array().into_iter().flatten()).filter(|p| p["key"] == "logged_in").map(|p| p["value"].to_string()).collect::<Vec<_>>().join(",");
+        let ctx = |n: &str, v: &str| json!({"client": {"clientName": n, "clientVersion": v, "hl": ENGLISH.hl, "gl": ENGLISH.gl}});
+        let menu = self.post(http, "https://music.youtube.com", "account/account_menu", ("67", VERSION, UA), json!({"context": ctx("WEB_REMIX", VERSION)})).await;
+        let menu = match menu {
+            Ok(m) => format!("logged {} header {} icons {:?}", logged(&m), m.to_string().contains("activeAccountHeaderRenderer"), m.to_string().split("\"iconType\":\"").skip(1).filter_map(|p| p.split('"').next().map(str::to_owned)).collect::<Vec<_>>()),
+            Err(e) => format!("failed {}", e.to_string().chars().take(90).collect::<String>()),
+        };
+        let web = self.post(http, "https://www.youtube.com", "browse", ("1", "2.20260708.00.00", UA), json!({"context": ctx("WEB", "2.20260708.00.00"), "browseId": "FEwhat_to_watch"})).await;
+        let web = match web {
+            Ok(w) => format!("logged {} logo {}", logged(&w), w["topbar"]["desktopTopbarRenderer"]["logo"]["topbarLogoRenderer"]["iconImage"]["iconType"]),
+            Err(e) => format!("failed {}", e.to_string().chars().take(90).collect::<String>()),
+        };
+        format!("channel {} index {} | MENU {menu} | WEB {web} | says {:?}", self.page_id.is_some(), self.session_index, self.premium(http).await.map(|p| p.is_some()).map_err(|e| e.to_string().chars().take(80).collect::<String>()))
     }
 
     /// Whether the account has YouTube Music Premium, from its account menu on
@@ -417,6 +456,7 @@ impl Session {
     async fn has_music_premium(&self, http: &reqwest::Client) -> anyhow::Result<bool> {
         let body = json!({"context": {"client": {"clientName": "WEB_REMIX", "clientVersion": VERSION, "hl": ENGLISH.hl, "gl": ENGLISH.gl}}});
         let resp = self.post(http, "https://music.youtube.com", "account/account_menu", ("67", VERSION, UA), body).await?;
+        heard_as_the_account(&resp)?;
         music_premium_in_menu(&resp).ok_or_else(|| anyhow::anyhow!("no account menu"))
     }
 
@@ -427,6 +467,7 @@ impl Session {
         // English: the logo's tooltip is matched as English text below.
         let body = json!({"context": {"client": {"clientName": "WEB", "clientVersion": WEB, "hl": ENGLISH.hl, "gl": ENGLISH.gl}}, "browseId": "FEwhat_to_watch"});
         let resp = self.post(http, "https://www.youtube.com", "browse", ("1", WEB, UA), body).await?;
+        heard_as_the_account(&resp)?;
         let logo = &resp["topbar"]["desktopTopbarRenderer"]["logo"]["topbarLogoRenderer"];
         Ok(logo["iconImage"]["iconType"] == "YOUTUBE_PREMIUM_LOGO"
             || logo["tooltipText"].to_string().to_lowercase().contains("premium"))
@@ -504,6 +545,11 @@ pub async fn solved(solver: &Solver, player: &Player, resp: &Value, f: &Value) -
     url.query_pairs_mut().clear().extend_pairs(pairs);
     let (itag, bitrate) = (f["itag"].as_u64().unwrap_or(0) as u32, crate::innertube::bitrate(f));
     Ok(Stream { url: url.into(), size, duration_ms, loudness_db, opus: is_opus(f), itag, bitrate })
+}
+
+/// An answer for nobody says nothing of the account: its session is over, not its Premium.
+fn heard_as_the_account(answer: &Value) -> Result<(), crate::ytmapi::NotSignedIn> {
+    if crate::ytmapi::logged_out(answer) { Err(crate::ytmapi::NotSignedIn) } else { Ok(()) }
 }
 
 pub enum Audio {

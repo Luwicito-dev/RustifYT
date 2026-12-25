@@ -202,6 +202,12 @@ impl Api {
         saved
     }
 
+    /// An account that is written down nowhere.
+    #[cfg(test)]
+    pub fn sign_in_for_tests(&self, s: Session) {
+        *self.account.write().unwrap() = Some(Arc::new(s));
+    }
+
     /// Sign out: forget the session, saved copy included, under its lock.
     pub fn sign_out(&self) {
         self.forget(self.account.write().unwrap());

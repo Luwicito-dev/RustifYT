@@ -3,7 +3,6 @@ package app.rustifyt;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
-import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -26,7 +25,7 @@ public class Widget extends AppWidgetProvider {
     static final class Song {
         String title = "", by = "", from = "";
         Bitmap cover;
-        boolean playing, running, liked, loved;
+        boolean playing, stuck, liked, loved;
     }
 
     private static Song last = new Song();
@@ -47,6 +46,15 @@ public class Widget extends AppWidgetProvider {
         c.getSharedPreferences("widget", Context.MODE_PRIVATE).edit().putString("song", now.toString()).apply();
     }
 
+    /** That song as it was told, or null. */
+    static org.json.JSONObject last(Context c) {
+        try {
+            return new org.json.JSONObject(c.getSharedPreferences("widget", Context.MODE_PRIVATE).getString("song", "{}"));
+        } catch (org.json.JSONException e) {
+            return null;
+        }
+    }
+
     private static Song kept(Context c) {
         if (!last.title.isEmpty()) return last;
         Song s = new Song();
@@ -65,10 +73,11 @@ public class Widget extends AppWidgetProvider {
         return s;
     }
 
-    /** Nobody is there to move the music: the buttons open the app from now on. */
+    /** The music couldn't go on by itself: the buttons open the app from now on. */
     static void asleep(Context c) {
         Song s = kept(c);
-        s.playing = s.running = false;
+        s.playing = false;
+        s.stuck = true;
         show(c, s);
     }
 
@@ -86,10 +95,11 @@ public class Widget extends AppWidgetProvider {
         return PendingIntent.getActivity(c, 10, new Intent(c, MainActivity.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), PendingIntent.FLAG_IMMUTABLE);
     }
 
-    /** With the app running the buttons move the music; without it, they all open it. */
+    /** The buttons move the music, and start it if Android had closed the app. They go to the
+     * service: only from there may the sound begin with another app in front. */
     private static PendingIntent press(Context c, Song s, String what, int code) {
-        if (!s.running) return open(c);
-        return PendingIntent.getBroadcast(c, code, new Intent(c, Press.class).putExtra("press", what), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        if (s.stuck || s.title.isEmpty()) return open(c);
+        return PendingIntent.getForegroundService(c, code, new Intent(c, PlayService.class).putExtra("press", what), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
     private static RemoteViews bar(Context c, Song s) {
@@ -299,23 +309,5 @@ public class Widget extends AppWidgetProvider {
 
     /** The round one. */
     public static final class Disc extends Widget {
-    }
-
-    /** A button of the widget. If the system closed the app meanwhile, there is nobody to tell. */
-    public static final class Press extends BroadcastReceiver {
-        @Override
-        public void onReceive(Context c, Intent i) {
-            String what = i.getStringExtra("press");
-            if (Bridge.main != null) {
-                if (what != null) Bridge.event("media", what);
-                return;
-            }
-            asleep(c);
-            try {
-                c.startActivity(new Intent(c, MainActivity.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            } catch (RuntimeException e) {
-                // Android may not let it: the next press opens it.
-            }
-        }
     }
 }

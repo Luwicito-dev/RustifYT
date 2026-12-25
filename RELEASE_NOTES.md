@@ -1,9 +1,16 @@
-# RustifYT 1.0.2
+# RustifYT 1.0.3
 
 Spotify y YouTube Music en un solo reproductor de cristal.
 
 ## What’s new
 
+- Los botones del widget mueven la música sin abrir la app, también si Android la había cerrado.
+- Descargas: si la sesión de YouTube caducó, la app te lo dice y te deja entrar otra vez, en lugar de decir que no tienes Premium.
+- Con una canción levantada, lleva el dedo al borde derecho y la lista va con la barrita, de punta a punta.
+- La tarjeta de música cambia de canción y de portada en cuanto la tocas, y la siguiente empieza antes.
+- Barras y ruedas de carga nuevas, con los colores de tu tema, fluidas también con el ahorro de batería.
+- Personalizar y la barrita de las listas largas van mucho más sueltos.
+- Arreglado: la tarjeta podía enseñar la portada de otra canción después de volver a abrir la app.
 - Las ondas vuelven a verse siempre: con el ahorro de batería se mueven más despacio, y con poca batería se quedan quietas en vez de desaparecer. Personalizar te lo dice.
 - Tus playlists mixtas salen en Inicio: arriba, junto a lo de Spotify, y en «Tus playlists», primero las que más escuchas.
 - Menos batería: con la app detrás trabaja la mitad de veces, y un corazón ya no vuelve a descargar toda tu lista. La calidad y la carga rápida de canciones no cambian.

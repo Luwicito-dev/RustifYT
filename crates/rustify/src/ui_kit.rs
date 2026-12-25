@@ -207,10 +207,25 @@ fn draw_text(ui: &mut Ui, a: Rect, s: &str, size: f32, weight: Weight, c: Color,
     let mut l = ui.layout_text(s, &style);
     if l.size.x > a.width() + 0.05 {
         let id = Id::new(("fit", ui.ctx.text.generation, s, size.to_bits(), weight, a.width().to_bits()));
-        let short = ui
-            .ctx
-            .try_get::<std::rc::Rc<String>>(id)
-            .unwrap_or_else(|| {
+        let known = ui.ctx.try_get::<std::rc::Rc<String>>(id);
+        if known.is_none() && ui.ctx.rush && !mid {
+            // It goes by too fast to be read: cut where it ends, without looking for the place.
+            let at = vec2(a.left().round(), (a.center().y - l.size.y * 0.5).round());
+            let mut p = ui.painter();
+            p.clip = p.clip.intersect(a);
+            return p.text(at, &l, c);
+        }
+        let short = known.unwrap_or_else(|| {
+                // Measured once whole, it's known where to cut: nothing else is shaped.
+                let dots = ui.layout_text("…", &style).size.x;
+                if let Some(n) = l.cut(a.width().floor() - dots).filter(|n| s.is_char_boundary(*n)) {
+                    let t = format!("{}…", &s[..n]);
+                    if ui.layout_text(&t, &style).size.x <= a.width() {
+                        let t = std::rc::Rc::new(t);
+                        ui.ctx.set(id, t.clone());
+                        return t;
+                    }
+                }
                 let (mut low, mut high) = (0, s.chars().count());
                 while low < high {
                     let n = (low + high).div_ceil(2);
@@ -835,19 +850,10 @@ pub fn spinner(ui: &mut Ui, mid: Vec2, alpha: f32) {
     sized_spinner(ui, mid, alpha, 16.);
 }
 pub fn sized_spinner(ui: &mut Ui, mid: Vec2, alpha: f32, radius: f32) {
-    let tick = (ui.ctx.time * 12.) as usize;
-    let mut p = ui.painter();
-    for i in 0..12 {
-        let a = i as f32 * std::f32::consts::TAU / 12.;
-        let d = vec2(a.sin(), -a.cos());
-        p.line(
-            mid + d * (radius * 0.5625),
-            mid + d * radius,
-            3.5 * radius / 16.,
-            Color::white(alpha * (1. - ((tick + 12 - i) % 12) as f32 * 0.073)),
-        )
-    }
-    ui.ctx.request_repaint_after(Duration::from_millis(75));
+    let time = ui.ctx.time as f32;
+    let (tail, head) = (look::second().fade(alpha), accent_color().lerp(WHITE, 0.35).fade(alpha));
+    rust_glass::widgets::progress::comet(&mut ui.painter(), mid, radius, (radius * 0.2).max(2.), time, tail, head);
+    ui.ctx.request_repaint();
 }
 struct ImageEntry {
     id: ImageId,
@@ -1423,11 +1429,13 @@ pub fn skeleton(ui: &mut Ui, a: Rect, corner: f32) {
         let mask = ui.painter().add_mask(a, corner, false, Default::default());
         let (l, r) = (sub(light, 0., 0., 150., a.height()), sub(light, 150., 0., 150., a.height()));
         ui.painter().with_mask(mask, |p| {
-            p.gradient(l, 0., Color::white(0.), Color::white(0.075), vec2(1., 0.));
-            p.gradient(r, 0., Color::white(0.075), Color::white(0.), vec2(1., 0.));
+            // With a little of the colour that's worn.
+            let ink = accent_color().lerp(WHITE, 0.55).fade(0.1);
+            p.gradient(l, 0., ink.fade(0.), ink, vec2(1., 0.));
+            p.gradient(r, 0., ink, ink.fade(0.), vec2(1., 0.));
         });
     }
-    ui.ctx.request_repaint_after(Duration::from_millis(33));
+    ui.ctx.request_repaint();
 }
 
 /// "12 canciones".

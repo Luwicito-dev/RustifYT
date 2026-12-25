@@ -182,6 +182,16 @@ impl TextLayout {
         (0.0, 0.0, self.font_size * 1.3)
     }
 
+    /// Returns where to cut a single line, in bytes, for what's before to take up to `width`.
+    /// `None` where it isn't written from left to right.
+    pub fn cut(&self, width: f32) -> Option<usize> {
+        let stops = &self.lines.first()?.stops;
+        if stops.windows(2).any(|w| w[1].1 < w[0].1 || w[1].0 < w[0].0) {
+            return None;
+        }
+        Some(stops.iter().take_while(|s| s.1 <= width).last().map_or(0, |s| s.0))
+    }
+
     /// Returns the byte index closest to `point`.
     pub fn hit(&self, point: Vec2) -> usize {
         let p = point;

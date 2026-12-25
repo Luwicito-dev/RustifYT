@@ -197,6 +197,8 @@ impl Desk {
             "Entra en la ventana de Google"
         } else if !linked {
             "Pulsa para iniciar sesión"
+        } else if engine().lapsed() {
+            "Tu sesión terminó: entra otra vez"
         } else if engine().is_premium() {
             "YouTube Music · Premium"
         } else {
@@ -205,7 +207,7 @@ impl Desk {
         let face = self.youtube_face().filter(|_| linked);
         let name = name.unwrap_or_else(|| "YouTube Music".into());
         if self.account_row(ui, On::YouTube, &name, state, face, linked) {
-            if linked {
+            if linked && !engine().lapsed() {
                 self.settings_at(ui.ctx, 5);
             } else {
                 self.youtube_sign_in();

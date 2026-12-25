@@ -33,18 +33,7 @@ public final class MainActivity extends NativeActivity {
     @Override
     protected void onCreate(Bundle saved) {
         Bridge.main = this;
-        try {
-            // Read by the program before anything else.
-            android.system.Os.setenv("XDG_DATA_HOME", getFilesDir().getAbsolutePath(), true);
-            android.system.Os.setenv("HOME", getFilesDir().getAbsolutePath(), true);
-            android.system.Os.setenv("TMPDIR", getCacheDir().getAbsolutePath(), true);
-            android.system.Os.setenv("RUSTIFYT_MUSIC", android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_MUSIC).getAbsolutePath(), true);
-            android.system.Os.setenv("RUSTIFYT_NAME", Build.MANUFACTURER + " " + Build.MODEL, true);
-            android.system.Os.setenv("TZ", TimeZone.getDefault().getID(), true);
-            android.system.Os.setenv("LANG", Locale.getDefault().toLanguageTag(), true);
-        } catch (android.system.ErrnoException ignored) {
-        }
-        System.loadLibrary("rustifyt");
+        Bridge.begin(this);
         Bridge.event("hello", "");
         super.onCreate(null);
         keys = new Keys(this);

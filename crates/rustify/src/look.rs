@@ -436,7 +436,8 @@ impl Desk {
     pub fn wave_pace(&self) -> f64 {
         // A phone's battery pays for every frame: 30 unless more are asked for.
         let smooth = if self.v.phone { self.extra.smooth_phone } else { !self.extra.calm };
-        if self.eco() { 0.066 } else if smooth { 1. / 60. } else { 0.033 }
+        // Nobody has touched it for a while: what moves by itself takes its time.
+        if phone::calm() { 0.066 } else if self.eco() { 0.04 } else if smooth { 1. / 60. } else { 0.033 }
     }
     /// Whether there are waves in anything that's in sight.
     fn waving(&self, s: &Style) -> bool {

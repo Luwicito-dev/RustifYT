@@ -125,6 +125,9 @@ pub struct Engine {
     /// The account was asked about in this session. Until then what it was last time holds.
     checked: AtomicBool,
     asking: AtomicBool,
+    /// Google signed the session out. What the account has is still known, but there's nothing
+    /// it can be asked for until the person signs in again.
+    lapsed: AtomicBool,
     /// YouTube refused this network the rest of a file: songs come as HLS segments.
     cut: AtomicBool,
     songs: Mutex<Vec<(String, Arc<Song>)>>,
@@ -152,6 +155,8 @@ pub enum Standing {
     Asking,
     Free,
     Premium,
+    /// Its session ended on this device, whatever it has: it has to sign in again.
+    Lapsed,
 }
 
 impl Engine {
@@ -177,6 +182,7 @@ impl Engine {
             premium: AtomicU8::new(before),
             checked: AtomicBool::new(false),
             asking: AtomicBool::new(false),
+            lapsed: AtomicBool::new(false),
             cut: AtomicBool::new(false),
             songs: Mutex::default(),
             rushed: Mutex::default(),
@@ -196,8 +202,14 @@ impl Engine {
             loop {
                 if self.api.account().is_some() {
                     self.api.ensure_visitor().await;
-                    if let Err(e) = self.api.rotate().await {
-                        log::info!("refreshing the YouTube session failed: {e:#}");
+                    match self.api.rotate().await {
+                        Err(e) if e.is::<webmusic::Revoked>() => self.lapse(),
+                        Err(e) => log::info!("refreshing the YouTube session failed: {e:#}"),
+                        Ok(()) => (),
+                    }
+                    // Answered as nobody meanwhile, or signed out before: it's looked at again.
+                    if self.api.take_signed_out() || self.lapsed() {
+                        self.checked.store(false, Relaxed);
                     }
                     // One failed answer can't leave the account without its quality for long.
                     for wait in [0, 4, 15, 40] {
@@ -206,9 +218,14 @@ impl Engine {
                             break;
                         }
                         self.check_premium().await;
+                        if self.lapsed() {
+                            break;
+                        }
                     }
                 }
-                tokio::time::sleep(Duration::from_secs(300)).await;
+                // Behind other apps the phone isn't woken for it so often.
+                let away = cfg!(target_os = "android") && rustify_core::data::is_away();
+                tokio::time::sleep(Duration::from_secs(if away { 1200 } else { 300 })).await;
             }
         });
     }
@@ -233,13 +250,26 @@ impl Engine {
     }
 
     pub fn is_premium(&self) -> bool {
-        self.premium.load(Relaxed) == PREMIUM
+        self.premium.load(Relaxed) == PREMIUM && !self.lapsed()
+    }
+
+    /// Google signed this session out: the person has to sign in again.
+    pub fn lapsed(&self) -> bool {
+        self.lapsed.load(Relaxed) && self.signed_in()
+    }
+
+    fn lapse(&self) {
+        if !self.lapsed.swap(true, Relaxed) {
+            log::warn!("the YouTube session is over");
+            self.revision.fetch_add(1, Relaxed);
+        }
     }
 
     /// What is known of the account.
     pub fn standing(&self) -> Standing {
         match self.premium.load(Relaxed) {
             _ if !self.signed_in() => Standing::Out,
+            _ if self.lapsed() => Standing::Lapsed,
             PREMIUM => Standing::Premium,
             FREE => Standing::Free,
             _ => Standing::Asking,
@@ -259,6 +289,9 @@ impl Engine {
                     break;
                 }
                 self.check_premium().await;
+                if self.lapsed() {
+                    break;
+                }
             }
             self.asking.store(false, Relaxed);
         });
@@ -295,7 +328,16 @@ impl Engine {
     /// Takes the account that came from the computer.
     pub async fn import_account(&'static self, account: String) -> Result<(), String> {
         self.run(async move {
-            let session = serde_json::from_str(&account)?;
+            let session: webmusic::Session = serde_json::from_str(&account)?;
+            // The same account, signed in here by itself: two devices on one session end up
+            // signing each other out, so the copy isn't taken when there's no need.
+            if self.is_premium()
+                && let Some(here) = self.api.account()
+                && here.user.is_some() && here.user == session.user
+                && here.premium(&proxy::http()).await.is_ok_and(|p| p.is_some())
+            {
+                return Ok(());
+            }
             anyhow::ensure!(self.api.sign_in(session), "the credential store refused the session");
             self.account_changed();
             self.check_premium().await;
@@ -313,6 +355,7 @@ impl Engine {
     }
 
     fn account_changed(&self) {
+        self.lapsed.store(false, Relaxed);
         self.premium.store(UNKNOWN, Relaxed);
         rustify_core::offline::allow(false);
         self.checked.store(false, Relaxed);
@@ -323,8 +366,21 @@ impl Engine {
 
     async fn check_premium(&self) {
         let Some(session) = self.api.account() else { return };
-        match session.premium(&proxy::http()).await {
+        let mut answer = session.premium(&proxy::http()).await;
+        if answer.as_ref().is_err_and(|e| e.is::<ytmapi::NotSignedIn>()) {
+            // Its short-lived cookies may be old, which is mended by asking for new ones.
+            if !self.api.rotate().await.is_err_and(|e| e.is::<webmusic::Revoked>())
+                && let Some(session) = self.api.account()
+            {
+                answer = session.premium(&proxy::http()).await;
+            }
+            if answer.as_ref().is_err_and(|e| e.is::<ytmapi::NotSignedIn>()) {
+                return self.lapse();
+            }
+        }
+        match answer {
             Ok(found) => {
+                self.lapsed.store(false, Relaxed);
                 self.premium.store(if found.is_some() { PREMIUM } else { FREE }, Relaxed);
                 rustify_core::offline::allow(found.is_some());
                 self.checked.store(true, Relaxed);
@@ -477,7 +533,7 @@ impl Engine {
     pub async fn whole(&'static self, id: &str, cache: &AudioCache, part: impl Fn(f32) -> bool + Send + 'static) -> Result<(u32, u32, Vec<u8>), String> {
         let (id, cache) = (id.to_owned(), cache.clone());
         self.run(async move {
-            anyhow::ensure!(self.is_premium(), "downloading is for Premium accounts");
+            anyhow::ensure!(self.is_premium(), "downloading is for Premium accounts, with their session alive");
             let uri = format!("{}{id}", convert::TRACK);
             let kept = tokio::task::spawn_blocking({
                 let uri = uri.clone();
@@ -780,6 +836,47 @@ fn unavailable(e: &anyhow::Error) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A session that ended says nothing of what the account has: with Premium known, it's still
+    /// known after, and nothing is asked with it meanwhile.
+    #[test]
+    fn an_ended_session_is_not_an_account_without_premium() {
+        let dir = std::env::temp_dir().join(format!("rustifyt-lapse-{}", std::process::id()));
+        let engine = Engine::new(dir.clone());
+        assert_eq!(engine.standing(), Standing::Out);
+        engine.lapse();
+        // Without an account there's no session to end.
+        assert!(!engine.lapsed() && engine.standing() == Standing::Out);
+        let account = serde_json::json!({"cookie": "SAPISID=x; __Secure-3PAPISID=x", "session_index": 0});
+        engine.api.sign_in_for_tests(serde_json::from_value(account).unwrap());
+        engine.premium.store(PREMIUM, Relaxed);
+        assert_eq!(engine.standing(), Standing::Lapsed);
+        assert!(!engine.is_premium());
+        engine.lapsed.store(false, Relaxed);
+        assert!(engine.is_premium() && engine.standing() == Standing::Premium);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// What the Premium checks hear with this computer's account, whole and with cookies
+    /// missing or stale. It prints yes and no, never the account.
+    #[test]
+    #[ignore = "asks YouTube with this computer's account, only to read"]
+    fn what_premium_checks_hear() {
+        let api = Api::new(&rustify_core::user_data::data_dir().join("youtube"));
+        let session = api.account().expect("signed in");
+        let wait = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
+        for (name, s) in session.worn() {
+            println!("{name}: {}", wait.block_on(s.hears(&proxy::http())));
+            // Whether a session with its short-lived cookie lost gets a new one by asking.
+            if name == "no TS" {
+                let got = wait.block_on(s.rotate(&proxy::http()));
+                println!("asked for new ones: {:?}", got.as_ref().map(|l| l.iter().filter_map(|c| c.split('=').next()).collect::<Vec<_>>()).map_err(|e| e.to_string()));
+                if let Some(fresh) = got.ok().and_then(|l| s.updated(l.iter().map(String::as_str))) {
+                    println!("with the new ones: {}", wait.block_on(fresh.hears(&proxy::http())));
+                }
+            }
+        }
+    }
 
     /// Network: finds, opens and decodes a song, and jumps through it.
     #[test]

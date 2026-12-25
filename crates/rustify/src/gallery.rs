@@ -1063,6 +1063,150 @@ async fn a_mixed_list_opens_from_home() {
     assert_eq!(app.0.route, r);
 }
 
+/// Names as varied as a real list's: long ones, Japanese ones, none twice.
+fn varied(i: usize) -> Track {
+    let kana: Vec<char> = "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんアイウエオカキクケコサシスセソ夜空花火恋雨星月光夢歌声心涙春夏秋冬風海街道朝昼君僕私世界時間永遠明日昨日今日調査隊高橋李依".chars().collect();
+    let words = ["Believer", "Intruso", "Caramelo", "Paradise", "Mundo", "Outside", "Kaikai", "Stay", "Alive", "Más", "Vida", "Noche", "Eres", "Para", "Mí", "Theme", "Words", "Than", "You", "Die"];
+    let pick = |k: usize| (i * 7919 + k * 104_729 + i * i * 31) % 100_003;
+    let title = match i % 4 {
+        0 => (0..9 + i % 9).map(|k| kana[pick(k) % kana.len()]).collect::<String>() + " (feat. 初音ミク)",
+        1 => format!("{} {} {i}", words[pick(1) % 20], words[pick(2) % 20]),
+        _ => (0..4 + i % 6).map(|k| words[pick(k) % 20]).collect::<Vec<_>>().join(" ") + &format!(" {i}"),
+    };
+    let by = if i % 4 == 0 { (0..14).map(|k| kana[pick(k + 40) % kana.len()]).collect::<String>() } else { format!("{} {} {i}, {} & {}", words[pick(5) % 20], words[pick(6) % 20], words[pick(7) % 20], words[pick(8) % 20]) };
+    Track { uri: format!("spotify:track:varied{i}"), title, artist_names: by, ..song(i % 12) }
+}
+/// What each frame costs while the bar takes a long list of real-looking names from end to end.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "GPU gallery, requires RUSTIFY_MIX_FIXTURE and synthetic credentials"]
+async fn bar_cost() {
+    use rust_glass::input::{Event::Touch, TouchPhase::*};
+    let (mut host, mut app) = phone_host().await;
+    let r = Route::item("spotify:playlist:l3");
+    let Some(Page::List(mut l)) = app.0.pages.get(&r).map(|p| p.as_ref().clone()) else { unreachable!() };
+    l.tracks = (0..529).map(varied).collect();
+    l.uids = (0..529).map(|i| format!("u{i}")).collect();
+    l.total_tracks = 529;
+    app.0.pages.insert(r.clone(), Arc::new(Page::List(l)));
+    app.0.go(r.clone());
+    host.settle(&mut app, 1.);
+    let mid = vec2(120., 500.);
+    host.step(&mut app, 0.016, &[Touch(Down, mid)]);
+    for n in 1..8 {
+        host.step(&mut app, 0.016, &[Touch(Move, mid - vec2(0., n as f32 * 9.))]);
+    }
+    host.step(&mut app, 0.016, &[Touch(Up, mid)]);
+    host.step(&mut app, 0.016, &[]);
+    let (x, y) = (host.ctx.screen.right() - 8., app.0.v.frame.body.top() + 34.);
+    for turn in ["first", "again"] {
+        host.step(&mut app, 0.016, &[Touch(Down, vec2(x, y))]);
+        let mut all = Vec::new();
+        for n in 1..=180 {
+            host.step(&mut app, 0.016, &[Touch(Move, vec2(x, y + n as f32 * 3.))]);
+            let t = host.info().last;
+            all.push([t.ui_ms, t.encode_ms]);
+        }
+        let say = [0, 1].map(|k| {
+            let mut v: Vec<f32> = all.iter().map(|a| a[k]).collect();
+            v.sort_by(f32::total_cmp);
+            format!("half {:.2} nine of ten {:.2} worst {:.2}", v[90], v[162], v[179])
+        });
+        println!("BAR {turn}: build {} | send {} | at {:.0}, layouts {}", say[0], say[1], app.0.v.scrolls.get(&r).copied().unwrap_or(0.), host.ctx.text.cached_layouts());
+        for n in (0..180).rev().step_by(6) {
+            host.step(&mut app, 0.016, &[Touch(Move, vec2(x, y + n as f32 * 3.))]);
+        }
+        host.step(&mut app, 0.016, &[Touch(Up, vec2(x, y))]);
+        host.step(&mut app, 0.016, &[]);
+    }
+}
+
+/// What moves by itself on a phone that saves its battery, in what each of its frames costs.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "GPU gallery, requires RUSTIFY_MIX_FIXTURE and synthetic credentials"]
+async fn moving_cost() {
+    let (mut host, mut app) = phone_host().await;
+    phone::set_low(1);
+    let measure = |host: &mut Headless, app: &mut Show, what: &str| {
+        host.settle(app, 1.);
+        let mut all: Vec<[f32; 2]> = (0..90)
+            .map(|_| {
+                host.step(app, 0.016, &[]);
+                let t = host.info().last;
+                [t.ui_ms, t.encode_ms]
+            })
+            .collect();
+        all.sort_by(|a, b| a[0].total_cmp(&b[0]));
+        println!("MOVES {what}: build half {:.2} worst {:.2} | send {:.2} | redrawn {} k", all[45][0], all[89][0], all[45][1], host.info().gpu.redrawn_px / 1000);
+    };
+    measure(&mut host, &mut app, "home");
+    app.0.audio = Arc::new(PlayerState { audio_loading: true, ..(*app.0.audio).clone() });
+    app.0.v.expanded = true;
+    measure(&mut host, &mut app, "song that loads");
+    app.0.v.expanded = false;
+    app.0.v.pane = Pane::Studio;
+    app.0.v.studio.zone = 4;
+    measure(&mut host, &mut app, "Personalizar, waves");
+    phone::set_low(0);
+}
+
+/// With a song in the hand, the edge of the screen is the bar: the page goes where the finger
+/// says, from end to end, and the song is left there.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "GPU gallery, requires RUSTIFY_MIX_FIXTURE and synthetic credentials"]
+async fn a_carried_song_takes_the_bar() {
+    use rust_glass::input::{Event::Touch, TouchPhase::*};
+    let (mut host, mut app) = phone_host().await;
+    my_list(&mut app.0);
+    let r = app.0.route.clone();
+    let Some(Page::List(mut l)) = app.0.pages.get(&r).map(|p| p.as_ref().clone()) else { unreachable!() };
+    l.tracks = (0..400).map(varied).collect();
+    l.uids = (0..400).map(|i| format!("u{i}")).collect();
+    l.total_tracks = 400;
+    app.0.pages.insert(r.clone(), Arc::new(Page::List(l)));
+    host.settle(&mut app, 1.);
+    let songs: Vec<Rect> = app.0.v.right_targets.iter().filter(|(a, m)| a.height() > 40. && matches!(m, menus::Menu::Song(..))).map(|t| t.0).collect();
+    let at = vec2(150., songs[1].center().y);
+    host.step(&mut app, 0.016, &[Touch(Down, at)]);
+    for _ in 0..50 {
+        host.step(&mut app, 0.016, &[]);
+    }
+    assert!(app.0.v.carry.is_some(), "the song is in the air");
+    let was = |app: &Show| app.0.v.scrolls.get(&r).copied().unwrap_or(0.);
+    let x = host.ctx.screen.right() - 10.;
+    let go = |host: &mut Headless, app: &mut Show, from: Vec2, to: Vec2| {
+        for n in 1..=30 {
+            host.step(app, 0.016, &[Touch(Move, from + (to - from) * (n as f32 / 30.))]);
+        }
+        for _ in 0..12 {
+            host.step(app, 0.016, &[]);
+        }
+    };
+    let bar = |app: &Show| app.0.v.carry.as_ref().is_some_and(|c| c.bar());
+    let begin = was(&app);
+    go(&mut host, &mut app, at, vec2(x, at.y));
+    let there = was(&app);
+    assert!((there - begin).abs() < 700., "it jumped on getting to the bar: {begin} {there}");
+    let low = vec2(x, app.0.v.frame.body.bottom() + 40.);
+    go(&mut host, &mut app, vec2(x, at.y), low);
+    assert!(bar(&app) && was(&app) > there + 2_000., "slow: {}", was(&app));
+    for _ in 0..120 {
+        host.step(&mut app, 0.016, &[]);
+    }
+    let end = was(&app);
+    assert!(end > 20_000., "the page doesn't follow: {end}");
+    assert!(app.0.v.carry.is_some(), "it fell");
+    go(&mut host, &mut app, low, vec2(x, 500.));
+    let half = was(&app);
+    assert!(half > end * 0.2 && half < end * 0.9, "half way is {half} of {end}");
+    // Away from the edge it's only a carried song again: it stays there.
+    let mid = vec2(150., 500.);
+    go(&mut host, &mut app, vec2(x, 500.), mid);
+    assert!((was(&app) - half).abs() < 400., "it went on by itself");
+    let slot = app.0.v.carry.as_ref().unwrap().slot();
+    assert!(slot > 60 && slot < 370, "left at {slot}");
+    host.step(&mut app, 0.016, &[Touch(Up, mid)]);
+}
+
 /// The bar at the edge comes while the page moves, and takes it as far as the finger goes.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "GPU gallery, requires RUSTIFY_MIX_FIXTURE and synthetic credentials"]

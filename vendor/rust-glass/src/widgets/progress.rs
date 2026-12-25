@@ -207,24 +207,21 @@ impl Widget for Spinner {
         let r = ui.allocate_response(Vec2::splat(self.size), Sense::Hover);
         let t = ui.ctx.time as f32;
         let c = self.color.unwrap_or_else(|| ui.surface.text_color());
-        let n = 8;
-        let head = (t * 1.1).fract() * n as f32;
-        let mut p = ui.painter();
-        for i in 0..n {
-            let a = i as f32 / n as f32 * TAU - TAU / 4.0;
-            let dir = vec2(a.cos(), a.sin());
-            let age = (head - i as f32).rem_euclid(n as f32) / n as f32;
-            let k = self.size * 0.5;
-            p.line(
-                r.rect.center() + dir * k * 0.46,
-                r.rect.center() + dir * k * 0.86,
-                self.size * 0.10,
-                c.alpha(0.12 + 0.62 * (1.0 - age).powf(1.8)),
-            );
-        }
+        comet(&mut ui.painter(), r.rect.center(), self.size * 0.43, self.size * 0.11, t, c, c);
         ui.ctx.request_repaint();
         r
     }
+}
+
+/// A ring with a light that goes around it, its tail longer and shorter as it goes. Two shapes,
+/// so that turning at every frame costs next to nothing.
+pub fn comet(p: &mut crate::paint::Painter, mid: Vec2, radius: f32, width: f32, time: f32, tail: Color, head: Color) {
+    let breath = 0.5 - 0.5 * (time * 2.6).cos();
+    let sweep = TAU * (0.24 + 0.44 * breath);
+    // The head goes evenly: what stretches is what it leaves behind.
+    let end = (time * 0.95).fract() * TAU - TAU / 4.0;
+    p.arc(mid, radius, width, 0.0, TAU, head.fade(0.12), head.fade(0.12));
+    p.arc(mid, radius, width, end - sweep, sweep, tail.fade(0.0), head.fade(0.95));
 }
 
 impl Ui<'_> {

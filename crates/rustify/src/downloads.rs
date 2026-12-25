@@ -67,13 +67,14 @@ enum Miss {
 /// What stands between the account and its downloads, and asks again in case it no longer does.
 pub fn why_not() -> Option<&'static str> {
     let engine = rustify_youtube::engine();
-    if offline::allowed() || engine.is_premium() {
+    if !engine.lapsed() && (offline::allowed() || engine.is_premium()) {
         return None;
     }
     engine.recheck();
     Some(match engine.standing() {
         Standing::Out => "Vincula tu cuenta de YouTube Music en Ajustes para descargar",
         Standing::Asking => "Comprobando tu cuenta de YouTube. La descarga empieza sola",
+        Standing::Lapsed => "Tu sesión de YouTube terminó en este aparato. Entra otra vez y la descarga empieza sola",
         _ => "Tu cuenta de YouTube no tiene Premium, y sin él no deja descargar",
     })
 }
@@ -100,9 +101,9 @@ impl Jobs {
                         }
                     }
                     let now = offline::revision();
-                    let next = (now != seen && offline::allowed() && !offline::no_network() && !waits()).then(offline::take).flatten();
+                    let next = (now != seen && offline::allowed() && !rustify_youtube::engine().lapsed() && !offline::no_network() && !waits()).then(offline::take).flatten();
                     let Some(t) = next else {
-                        seen = if offline::no_network() || waits() { 0 } else { now };
+                        seen = if offline::no_network() || waits() || rustify_youtube::engine().lapsed() { 0 } else { now };
                         tokio::time::sleep(Duration::from_millis(if cfg!(target_os = "android") { 4_000 } else { 1_500 })).await;
                         continue;
                     };
@@ -162,7 +163,8 @@ impl Jobs {
         let got = rustify_youtube::engine().whole(id, &AudioCache::default_dir(), part).await;
         let (format, kbps, data) = match got {
             Ok(got) => got,
-            Err(_) if !offline::wanted(&t.uri) => return Err(Miss::Back),
+            // The session ended halfway: the song isn't to blame, and waits for the next one.
+            Err(_) if !offline::wanted(&t.uri) || rustify_youtube::engine().lapsed() => return Err(Miss::Back),
             Err(e) => {
                 eprintln!("download: {e}");
                 if reaches().await {
@@ -320,13 +322,19 @@ impl Desk {
         ctx.request_repaint();
     }
     /// Whether this account can take music offline. If not, it says what's missing.
-    pub fn may_download(&self, ctx: &mut Context) -> bool {
-        let why = why_not();
-        if let Some(why) = why {
-            ctx.toast(Some(Icon::Info), why);
+    pub fn may_download(&mut self, ctx: &mut Context) -> bool {
+        let Some(why) = why_not() else { return true };
+        ctx.toast(Some(Icon::Info), why);
+        match rustify_youtube::engine().standing() {
+            // Still asking: it's noted, and starts by itself.
+            Standing::Asking => true,
+            // What's missing is asked for right here, and what was wanted comes after it.
+            Standing::Out | Standing::Lapsed => {
+                self.youtube_sign_in();
+                true
+            }
+            _ => false,
         }
-        // Still asking: it's noted, and starts by itself.
-        why.is_none() || rustify_youtube::engine().standing() == Standing::Asking
     }
     pub fn download_list(&mut self, ctx: &mut Context, uri: &str) {
         if offline::has_list(uri) {
@@ -448,7 +456,7 @@ impl Desk {
         let (total, songs, coming) = (self.v.downloads.total, self.v.downloads.songs.clone(), self.v.downloads.coming.clone());
         let a = row(ui, 168.);
         surface(ui, a, 26., 0.35);
-        let premium = offline::allowed();
+        let premium = offline::allowed() && !rustify_youtube::engine().lapsed();
         let standing = if premium { Standing::Premium } else { rustify_youtube::engine().standing() };
         let mid = vec2(a.left() + 84., a.center().y);
         let part = ui.ctx.animate(ui.make_id("downloads-part"), if total.all == 0 { 0. } else { total.part() }, Tuning::SMOOTH);
@@ -465,6 +473,7 @@ impl Desk {
             (false, n) if n == 0 || standing != Standing::Asking => tr(match standing {
                 Standing::Asking => "Comprobando tu cuenta de YouTube…",
                 Standing::Out => "Falta tu cuenta de YouTube Music",
+                Standing::Lapsed => "Tu sesión de YouTube terminó",
                 _ => "Tu cuenta de YouTube no tiene Premium",
             })
             .to_owned(),
@@ -484,6 +493,8 @@ impl Desk {
         text(ui, sub(a, x, 22., w, 34.), &head, 24., Weight::Bold, WHITE);
         let about = if standing == Standing::Asking {
             tr("En cuanto responda, las descargas siguen solas.").to_owned()
+        } else if standing == Standing::Lapsed {
+            tr("Tu Premium sigue ahí. Entra otra vez en este aparato y todo continúa solo.").to_owned()
         } else if !premium {
             tr("Vincula esa cuenta en Ajustes. Las canciones de Spotify se guardan con su copia de allí.").to_owned()
         } else if offline::paused() {
@@ -513,8 +524,17 @@ impl Desk {
             return;
         }
         if !premium {
-            if button(ui, "downloads-link", "Abrir Ajustes", Icon::Gear, true) {
-                self.go(Route::Settings);
+            if matches!(standing, Standing::Out | Standing::Lapsed) {
+                if button(ui, "downloads-enter", "Iniciar sesión", Icon::User, true) {
+                    self.youtube_sign_in();
+                }
+            } else {
+                if button(ui, "downloads-ask", "Comprobar otra vez", Icon::Repeat, true) {
+                    rustify_youtube::engine().recheck();
+                }
+                if button(ui, "downloads-link", "Abrir Ajustes", Icon::Gear, false) {
+                    self.go(Route::Settings);
+                }
             }
             return;
         }

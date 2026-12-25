@@ -21,12 +21,49 @@ public final class Bridge {
     static final Handler UI = new Handler(Looper.getMainLooper());
 
     static native void event(String what, String with);
+    static native void context(Context app);
+    /** Music without the window: a button of the widget started the app only for that. */
+    private static boolean alone;
+
+    /** There is somebody to move the music. */
+    static boolean alive() {
+        return main != null || alone;
+    }
+
+    /** Read by the program before anything else. */
+    static void begin(Context c) {
+        try {
+            android.system.Os.setenv("XDG_DATA_HOME", c.getFilesDir().getAbsolutePath(), true);
+            android.system.Os.setenv("HOME", c.getFilesDir().getAbsolutePath(), true);
+            android.system.Os.setenv("TMPDIR", c.getCacheDir().getAbsolutePath(), true);
+            android.system.Os.setenv("RUSTIFYT_MUSIC", android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_MUSIC).getAbsolutePath(), true);
+            android.system.Os.setenv("RUSTIFYT_NAME", Build.MANUFACTURER + " " + Build.MODEL, true);
+            android.system.Os.setenv("TZ", java.util.TimeZone.getDefault().getID(), true);
+            android.system.Os.setenv("LANG", java.util.Locale.getDefault().toLanguageTag(), true);
+        } catch (android.system.ErrnoException ignored) {
+            // Then with what there is.
+        }
+        System.loadLibrary("rustifyt");
+    }
+
+    /** Starts the program with no window, to do what was pressed with the last song there was. */
+    static void rise(Context c, String press) {
+        alone = true;
+        begin(c);
+        context(c.getApplicationContext());
+        event("awaken", press);
+    }
     static native String qr(byte[] seen, int width, int height, int stride);
 
     /** What Rust asks for. Comes from any thread. */
     static String call(String what, String with) {
         final MainActivity a = main;
-        if (a == null) return null;
+        if (a == null) {
+            if (what.equals("media")) UI.post(() -> PlayService.say(null, with));
+            else if (what.equals("place")) UI.post(() -> PlayService.place(with));
+            else if (what.equals("asleep")) UI.post(PlayService::stuck);
+            return null;
+        }
         switch (what) {
             case "paste": {
                 final String[] out = new String[1];

@@ -1506,6 +1506,8 @@ struct Engine {
     overlap: u64,
     /// The song before, going out, and when it's gone.
     tail: Option<(AudioOutput, Instant)>,
+    /// The one that was passed by, going quiet by itself: the next one doesn't wait for it.
+    leaving: Option<(AudioOutput, Instant)>,
     autoplay_dry: usize,
     eq: Arc<EqShared>,
     /// The pending track was chosen by playback finishing, not by a user action.
@@ -1659,6 +1661,7 @@ impl Engine {
             autoplay_wait: None,
             overlap: 0,
             tail: None,
+            leaving: None,
             autoplay_dry: 0,
             eq,
             pending_auto: false,
@@ -2200,8 +2203,21 @@ impl Engine {
         }
     }
     fn fade_player(&mut self) {
+        const QUIET: Duration = Duration::from_millis(190);
+        self.let_go();
         if let Some(player) = self.player.take() {
-            player.fade_out(Duration::from_millis(190));
+            if self.pending.is_some() {
+                player.fade_out(Duration::ZERO);
+                self.leaving = Some((player, Instant::now() + QUIET));
+            } else {
+                player.fade_out(QUIET);
+            }
+        }
+    }
+    /// Closes the one that was passed by, once it can't be heard: cut before, it would click.
+    fn let_go(&mut self) {
+        if let Some((_old, until)) = self.leaving.take() {
+            std::thread::sleep(until.saturating_duration_since(Instant::now()));
         }
     }
 
@@ -3766,6 +3782,9 @@ impl Engine {
             if going.as_ref().is_some_and(|g| g.1.elapsed() > Duration::from_millis(250)) {
                 going = None;
             }
+            if self.leaving.as_ref().is_some_and(|l| Instant::now() >= l.1) {
+                self.leaving = None;
+            }
             if self.tail.as_ref().is_some_and(|t| Instant::now() >= t.1) {
                 self.tail = None;
             }
@@ -4012,6 +4031,7 @@ impl Engine {
         loop {
             // Wait for work while idle.
             if self.player.is_none() && self.pending.is_none() {
+                self.let_go();
                 match self.rx.recv() {
                     Ok(cmd @ (PlayerCommand::TogglePause | PlayerCommand::SetPaused(false)))
                         if matches!(cmd, PlayerCommand::TogglePause) || !self.state.audio_loading =>

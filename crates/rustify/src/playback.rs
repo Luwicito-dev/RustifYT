@@ -515,6 +515,29 @@ impl Desk {
     }
     /// The line of the song without its times, drawn as the style says.
     pub fn progress_line(&mut self, ui: &mut Ui, b: Rect) {
+        self.song_line(ui, b);
+        // While the song comes, a light goes along its line: it's the same line that waits.
+        let wait = ui.ctx.animate_bool(ui.make_id("line-waits"), self.audio.audio_loading, Tuning::new(0.35, 1.)).clamp(0., 1.);
+        if wait < 0.01 || self.extra.reduce {
+            return;
+        }
+        let tall = 3.4 * look::style().line_tall;
+        let line = rect(b.left(), b.center().y - tall * 0.5, b.width(), tall);
+        let long = (b.width() * 0.34).min(180.);
+        let go = (ui.ctx.time * 0.85).fract() as f32;
+        // Slow at both ends, as something that swings.
+        let go = go * go * (3. - 2. * go);
+        let x = b.left() - long + (b.width() + long) * go;
+        let (from, to) = (look::second(), accent_color().lerp(WHITE, 0.4).fade(wait));
+        let mut p = ui.painter();
+        let mask = p.add_mask(line, Corner::Capsule, false, Default::default());
+        p.with_mask(mask, |p| {
+            p.gradient(rect(x, line.top(), long * 0.7, tall), 0., from.fade(0.), to, vec2(1., 0.));
+            p.gradient(rect(x + long * 0.7, line.top(), long * 0.3, tall), 0., to, to.fade(0.), vec2(1., 0.));
+        });
+        ui.ctx.request_repaint();
+    }
+    fn song_line(&mut self, ui: &mut Ui, b: Rect) {
         let duration = self.audio.duration_ms.max(1);
         let mut pos = displayed_progress(self.audio.position_ms, duration, self.v.seek);
         let kind = look::style().line;

@@ -628,7 +628,13 @@ impl Desk {
         let v = &mut self.v.studio;
         let s = &mut self.extra.style;
         let pulse = look::pulse();
-        let time = 5. + pulse.time;
+        // Between one time the music is heard and the next these go on by themselves: they are
+        // small, and that way they move as smoothly as the screen does.
+        let ahead = if self.audio.is_playing() && !self.extra.reduce { (ui.ctx.time - self.v.felt_at).clamp(0., 0.07) as f32 * self.v.ear.drive } else { 0. };
+        if ahead > 0. && !phone::calm() {
+            ui.ctx.request_repaint();
+        }
+        let time = 5. + pulse.time + ahead;
         // Where: each place with the wave it has now.
         let old = v.place;
         // The chosen one leaves in its picture too, while it's being shown.
@@ -639,10 +645,11 @@ impl Desk {
             ui.painter().fill(pic, 11., Color::hex(0x0b0916));
             match w {
                 Some(w) => {
+                    let ahead = ahead * w.speed;
                     let mut p = ui.painter();
                     let m = p.add_mask(pic, 11., false, Default::default());
                     let life = if on { life } else { 1. };
-                    p.with_mask(m, |p| p.scene(pic, &rust_glass::Scene { life, ..sample(w, if on && pulse.show.is_some() { 5. + pulse.times[pulse.show.unwrap_or(0)] } else { time }) }));
+                    p.with_mask(m, |p| p.scene(pic, &rust_glass::Scene { life, ..sample(w, if on && pulse.show.is_some() { 5. + pulse.times[pulse.show.unwrap_or(0)] + ahead } else { time }) }));
                 }
                 None => ui.painter().icon(pic.center(), 18., none, MUTED),
             }

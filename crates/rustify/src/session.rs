@@ -325,7 +325,11 @@ impl Desk {
             let cache = cache.clone();
             std::thread::spawn(move || cache.tidy());
         }
-        let player = Player::spawn_with(s.clone(), cache);
+        #[cfg(target_os = "android")]
+        let on = droid::lent();
+        #[cfg(not(target_os = "android"))]
+        let on = None;
+        let player = on.unwrap_or_else(|| Player::spawn_with(s.clone(), cache));
         let audio = player.snapshot();
         player.set_volume(prefs.volume);
         player.send(PlayerCommand::SkipDjSpeech(extra.skip_dj_speech));
@@ -2124,7 +2128,8 @@ impl Desk {
             // On a phone what comes from outside wakes it: only the time that goes by is left.
             match (self.audio.is_playing(), cfg!(target_os = "android")) {
                 (true, false) => 125,
-                (true, true) => 250,
+                // Its line goes by itself where it's wide enough to see it go.
+                (true, true) => if self.v.expanded && !self.eco() { 125 } else { 250 },
                 (false, false) => 420,
                 (false, true) => 1_000,
             }

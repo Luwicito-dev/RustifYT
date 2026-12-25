@@ -63,7 +63,7 @@ pub fn beyond(quick: bool) -> usize {
 /// Where a song has to be for the next one to be brought: one that's being passed by isn't
 /// going to be heard to its end.
 pub fn next_from(position: u64, duration: u64) -> bool {
-    let from = if frugal() { 30_000 } else if cfg!(target_os = "android") { 5_000 } else { 250 };
+    let from = if frugal() { 30_000 } else if cfg!(target_os = "android") { 1_500 } else { 250 };
     position >= from || duration.saturating_sub(position) <= if frugal() { 25_000 } else { 12_000 }
 }
 

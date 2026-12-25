@@ -143,6 +143,18 @@ fn guest() -> PathBuf {
     user_data::data_dir().join("without-spotify")
 }
 impl Rustify {
+    fn new() -> Self {
+        Self {
+            window: None,
+            auth: Auth::Start(tr("Sign in to listen on this device.")),
+            rx: mpsc::channel().1,
+            task: None,
+            desk: None,
+            glow: None,
+            login_since: None,
+            css: css::CssWatcher::new(css::default_css_path()),
+        }
+    }
     fn sync_tray_visibility(&self) {
         if let Some(w) = &self.window {
             let shown = w.is_visible() != Some(false) && w.is_minimized() != Some(true);
@@ -435,6 +447,11 @@ impl App for Rustify {
         // Music alone, with nothing about to happen: the player goes on by itself, and this
         // only follows it.
         let steady = cfg!(target_os = "android") && self.desk.as_ref().is_some_and(Desk::steady);
+        // A button of the card was pressed: it doesn't wait for the next look.
+        #[cfg(target_os = "android")]
+        if droid::just() {
+            return Some(Duration::from_millis(60));
+        }
         Some(Duration::from_millis(if small { 120 } else if quiet { 5000 } else if steady { 1000 } else { 500 }))
     }
     fn floats(&self) -> Vec<rust_glass::Float> {
@@ -490,9 +507,11 @@ impl App for Rustify {
     fn frame_limit(&self) -> Option<Duration> {
         self.desk.as_ref().and_then(|d| {
             if cfg!(target_os = "android") && phone::calm() {
-                Some(Duration::from_millis(66))
+                Some(Duration::from_millis(33))
             } else if d.eco() && !phone::touched() {
-                Some(Duration::from_micros(33333))
+                // What saves is how seldom something moves by itself. What does, for the moment
+                // that it lasts, is as smooth as ever.
+                Some(d.extra.fps_limit.interval().unwrap_or_default().max(Duration::from_micros(if d.v.phone { 16666 } else { 33333 })))
             } else {
                 d.extra.fps_limit.interval()
             }
@@ -660,6 +679,15 @@ impl App for Rustify {
         true
     }
 }
+fn runtime() -> Result<tokio::runtime::Runtime, String> {
+    tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(4)
+        .enable_all()
+        .on_thread_start(rustify_youtube::behind_the_screen)
+        .build()
+        .map_err(|e| e.to_string())
+}
+
 fn run_app() -> Result<(), String> {
     #[cfg(windows)]
     if let Some(result) = setup::startup() {
@@ -677,25 +705,22 @@ fn run_app() -> Result<(), String> {
     };
     #[cfg(windows)]
     places::welcome();
-    let rt = tokio::runtime::Builder::new_multi_thread()
-        .worker_threads(4)
-        .enable_all()
-        .on_thread_start(rustify_youtube::behind_the_screen)
-        .build()
-        .map_err(|e| e.to_string())?;
-    let _enter = rt.enter();
-    let mut app = Rustify {
-        window: None,
-        auth: Auth::Start(tr("Sign in to listen on this device.")),
-        rx: mpsc::channel().1,
-        task: None,
-        desk: None,
-        glow: None,
-        login_since: None,
-        css: css::CssWatcher::new(css::default_css_path()),
+    #[cfg(target_os = "android")]
+    let (kept, playing) = droid::kept().map_or((None, None), |k| (Some(k.rt), k.playing));
+    #[cfg(not(target_os = "android"))]
+    let (kept, playing) = (None, None::<(AuthSession, Player)>);
+    let rt = match kept {
+        Some(rt) => rt,
+        None => runtime()?,
     };
+    let _enter = rt.enter();
+    let mut app = Rustify::new();
     // Signing in goes on while the window gets ready.
-    if guest().exists() {
+    if let Some((session, _player)) = playing {
+        #[cfg(target_os = "android")]
+        droid::lend(_player);
+        app.desk = Some(Desk::new(session));
+    } else if guest().exists() {
         app.desk = Some(Desk::new(AuthSession::guest()));
     } else if !signed_out().exists() {
         app.connect(false);
@@ -721,6 +746,11 @@ fn run_app() -> Result<(), String> {
 /// The program has no console: what breaks is written down in `crash.log`, with no names of
 /// songs, accounts or folders of the listener's.
 fn note_crashes() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    if ONCE.is_completed() {
+        return;
+    }
+    ONCE.call_once(|| ());
     let usual = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         use std::io::Write;

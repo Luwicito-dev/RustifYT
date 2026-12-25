@@ -468,19 +468,23 @@ impl Desk {
             "Entra en la ventana de Google; se cerrará sola"
         } else if !linked {
             "Une tus playlists y favoritas con las de Spotify"
+        } else if engine().lapsed() {
+            "Tu sesión terminó en este aparato: entra otra vez"
         } else if engine().is_premium() {
             "YouTube Music · Premium · hasta 256 kbps"
         } else {
             "YouTube Music · hasta 160 kbps"
         };
+        let again = linked && engine().lapsed();
         let button = match (self.v.youtube_busy, linked) {
             (true, _) => "",
+            _ if again => "Iniciar sesión",
             (_, true) => tr("Sign out"),
             _ => "Iniciar sesión",
         };
         let face = self.youtube_face().filter(|_| linked);
-        if self.account_card(ui, global_search::On::YouTube, name.as_deref().unwrap_or("YouTube Music"), status, face, (button, !linked)) {
-            if linked {
+        if self.account_card(ui, global_search::On::YouTube, name.as_deref().unwrap_or("YouTube Music"), status, face, (button, !linked || again)) {
+            if linked && !again {
                 engine().sign_out();
                 #[cfg(target_os = "android")]
                 droid::ask("forget", "");
@@ -546,6 +550,9 @@ impl Desk {
             }
             Err(e) => {
                 eprintln!("YouTube Music sign-in: {e}");
+                // What that page remembers didn't serve: the next time it asks for the account.
+                #[cfg(target_os = "android")]
+                droid::ask("forget", "");
                 ctx.toast(Some(Icon::Warning), tr("Couldn’t link YouTube Music. Check your connection and try again."));
             }
         }

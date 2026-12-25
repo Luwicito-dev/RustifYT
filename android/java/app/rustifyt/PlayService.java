@@ -38,21 +38,155 @@ public final class PlayService extends Service {
     private boolean focused, resume, playing, front;
     private String shown = "";
     private Bitmap cover;
+    /** The covers read last, with the ones that may come: turning the page doesn't wait for them. */
+    private static final java.util.LinkedHashMap<String, Bitmap> READ = new java.util.LinkedHashMap<String, Bitmap>(8, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, Bitmap> e) { return size() > 5; }
+    };
+    private static final java.util.concurrent.ExecutorService READER = java.util.concurrent.Executors.newSingleThreadExecutor();
+
+    private static Bitmap read(String art) {
+        if (art.isEmpty()) return null;
+        synchronized (READ) {
+            Bitmap b = READ.get(art);
+            if (b != null) return b;
+        }
+        Bitmap b = BitmapFactory.decodeFile(art);
+        if (b != null) synchronized (READ) { READ.put(art, b); }
+        return b;
+    }
+
+    private static void ready(JSONObject o) {
+        if (o == null) return;
+        String art = o.optString("art");
+        if (!art.isEmpty()) READER.execute(() -> read(art));
+    }
     private String coverAt = "", told = "";
     /** When it was said where the song goes: it goes on from there. */
     private static long since;
 
+    /** How everything was before something was pressed, and until when what's told as it was then
+     * is late news: the card shows what was pressed at once, and doesn't go back for a moment. */
+    private static final java.util.HashSet<String> before = new java.util.HashSet<>();
+    private static long until;
+    private static JSONObject late;
+    private static final Runnable settle = () -> {
+        until = 0;
+        if (late == null) return;
+        now = late;
+        late = null;
+        if (self != null) self.show();
+    };
+
+    private static String how(JSONObject o) {
+        return o.optString("title") + "\n" + o.optString("by") + "\n" + o.optBoolean("playing") + o.optBoolean("loved") + o.optBoolean("adored") + o.optBoolean("shuffle") + o.optBoolean("magic");
+    }
+
+    private static final String[] SONG = {"title", "by", "album", "art", "long", "from", "loved", "adored"};
+
+    private static JSONObject brief(JSONObject of) throws JSONException {
+        JSONObject o = new JSONObject();
+        for (String k : SONG) if (of.has(k)) o.put(k, of.get(k));
+        return o;
+    }
+
+    /** Where the song goes, by the clock. */
+    private static long at() {
+        return now.optLong("at") + (now.optBoolean("playing") && !now.optBoolean("loading") ? SystemClock.elapsedRealtime() - since : 0);
+    }
+
+    /** Does what was pressed, and shows it already: the music follows. */
+    private static void press(String what) {
+        Bridge.event("media", what);
+        if (now == null || self == null) return;
+        String was = how(now);
+        try {
+            JSONObject o = new JSONObject(now.toString());
+            o.put("at", at());
+            boolean loved = o.optBoolean("loved");
+            switch (what) {
+                case "play":
+                    o.put("playing", true);
+                    break;
+                case "pause":
+                    o.put("playing", false).put("loading", false);
+                    break;
+                case "love":
+                    o.put("loved", !loved).put("adored", false);
+                    break;
+                case "heart":
+                    if (loved) o.put("adored", !o.optBoolean("adored"));
+                    else o.put("loved", true);
+                    break;
+                case "magic": {
+                    boolean mixed = o.optBoolean("shuffle"), magic = o.optBoolean("magic");
+                    o.put("shuffle", !mixed || !magic).put("magic", mixed && !magic).put("picked", false);
+                    break;
+                }
+                case "next": {
+                    org.json.JSONArray next = o.optJSONArray("next");
+                    JSONObject to = next == null ? null : next.optJSONObject(0);
+                    if (to == null) return;
+                    o.put("back", brief(o));
+                    next.remove(0);
+                    go(o, to);
+                    break;
+                }
+                case "back": {
+                    if (o.optLong("at") > 3000) {
+                        o.put("at", 0);
+                        break;
+                    }
+                    JSONObject to = o.optJSONObject("back");
+                    if (to == null) return;
+                    org.json.JSONArray next = new org.json.JSONArray().put(brief(o));
+                    o.put("next", next).remove("back");
+                    go(o, to);
+                    break;
+                }
+                default:
+                    if (!what.startsWith("seek")) return;
+                    o.put("at", Long.parseLong(what.substring(4)));
+            }
+            now = o;
+        } catch (JSONException | NumberFormatException e) {
+            return;
+        }
+        since = SystemClock.elapsedRealtime();
+        if (!was.equals(how(now))) {
+            // Pressed twice in a row, neither of the ones before may come back.
+            if (since >= until) before.clear();
+            before.add(was);
+            before.remove(how(now));
+            late = null;
+            until = since + 1500;
+            Bridge.UI.removeCallbacks(settle);
+            Bridge.UI.postDelayed(settle, 1500);
+        }
+        self.show();
+    }
+
+    private static void go(JSONObject o, JSONObject to) throws JSONException {
+        for (String k : SONG) if (to.has(k)) o.put(k, to.get(k));
+        o.put("at", 0).put("loading", true).put("playing", true).put("picked", false);
+    }
+
     /** The song and how it goes. */
     static void say(MainActivity a, String with) {
         try {
-            now = new JSONObject(with);
+            JSONObject o = new JSONObject(with);
+            if (SystemClock.elapsedRealtime() < until && before.contains(how(o))) {
+                late = o;
+                return;
+            }
+            late = null;
+            now = o;
             since = SystemClock.elapsedRealtime();
         } catch (JSONException e) {
             return;
         }
         if (self != null) {
             self.show();
-        } else if (now.optBoolean("playing")) {
+        } else if (a != null && now.optBoolean("playing")) {
             a.askToTell();
             try {
                 a.startForegroundService(new Intent(a, PlayService.class));
@@ -61,6 +195,20 @@ public final class PlayService extends Service {
                 android.util.Log.w("RustifYT", "service", e);
             }
         }
+    }
+
+    /** There was nothing to go on with: the widget opens the app from now on. */
+    static void stuck() {
+        if (Bridge.main != null) return;
+        if (self != null) {
+            self.stopForeground(STOP_FOREGROUND_REMOVE);
+            Widget.asleep(self);
+            self.stopSelf();
+        }
+        // The next time begins from nothing.
+        Bridge.UI.postDelayed(() -> {
+            if (Bridge.main == null) android.os.Process.killProcess(android.os.Process.myPid());
+        }, 600);
     }
 
     /** It may be seen now, and what was said before wasn't. */
@@ -72,11 +220,11 @@ public final class PlayService extends Service {
 
     static boolean tell(Context c) {
         if (now == null || self == null) return false;
-        Widget.show(c, self.song(true));
+        Widget.show(c, self.song());
         return true;
     }
 
-    /** The app is closing: the widget keeps the song, to open it again. */
+    /** The app is closing: the widget keeps the song, to go on with it. */
     static void rest(Context c) {
         if (now == null) return;
         Widget.Song s = new Widget.Song();
@@ -89,14 +237,13 @@ public final class PlayService extends Service {
         Widget.show(c, s);
     }
 
-    private Widget.Song song(boolean running) {
+    private Widget.Song song() {
         Widget.Song s = new Widget.Song();
         s.title = now.optString("title");
         s.by = now.optString("by");
         s.from = now.optString("from");
         s.cover = cover;
         s.playing = playing;
-        s.running = running;
         s.liked = now.optBoolean("loved");
         s.loved = now.optBoolean("adored");
         return s;
@@ -104,7 +251,7 @@ public final class PlayService extends Service {
 
     /** Only where it goes, that changes much more often. */
     static void place(String ms) {
-        if (now == null || self == null) return;
+        if (now == null || self == null || SystemClock.elapsedRealtime() < until) return;
         try {
             now.put("at", Long.parseLong(ms));
             since = SystemClock.elapsedRealtime();
@@ -131,13 +278,13 @@ public final class PlayService extends Service {
         session.setSessionActivity(open());
         session.setPlaybackToLocal(what);
         session.setCallback(new MediaSession.Callback() {
-            @Override public void onPlay() { Bridge.event("media", "play"); }
-            @Override public void onPause() { resume = false; Bridge.event("media", "pause"); }
-            @Override public void onStop() { resume = false; Bridge.event("media", "pause"); }
-            @Override public void onSkipToNext() { Bridge.event("media", "next"); }
-            @Override public void onSkipToPrevious() { Bridge.event("media", "back"); }
-            @Override public void onSeekTo(long ms) { Bridge.event("media", "seek" + ms); }
-            @Override public void onCustomAction(String a, Bundle b) { Bridge.event("media", a); }
+            @Override public void onPlay() { press("play"); }
+            @Override public void onPause() { resume = false; press("pause"); }
+            @Override public void onStop() { resume = false; press("pause"); }
+            @Override public void onSkipToNext() { press("next"); }
+            @Override public void onSkipToPrevious() { press("back"); }
+            @Override public void onSeekTo(long ms) { press("seek" + ms); }
+            @Override public void onCustomAction(String a, Bundle b) { press(a); }
         });
         session.setActive(true);
         // Headphones that are taken off don't leave the music out loud.
@@ -148,7 +295,7 @@ public final class PlayService extends Service {
         @Override
         public void onReceive(Context c, Intent i) {
             resume = false;
-            Bridge.event("media", "pause");
+            press("pause");
         }
     };
 
@@ -157,17 +304,17 @@ public final class PlayService extends Service {
             case AudioManager.AUDIOFOCUS_LOSS:
                 focused = false;
                 resume = false;
-                Bridge.event("media", "pause");
+                press("pause");
                 break;
             case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT:
                 // A call: it goes on when that ends, if it was playing.
                 resume = playing;
                 focused = false;
-                Bridge.event("media", "pause");
+                press("pause");
                 break;
             case AudioManager.AUDIOFOCUS_GAIN:
                 focused = true;
-                if (resume) Bridge.event("media", "play");
+                if (resume) press("play");
                 resume = false;
                 break;
             default:
@@ -186,19 +333,36 @@ public final class PlayService extends Service {
     @Override
     public int onStartCommand(Intent i, int flags, int id) {
         String press = i == null ? null : i.getStringExtra("press");
-        if (Bridge.main == null) {
-            // Android closed the app while it rested and only this is left: there's no music to
-            // move. The card goes, and the widget opens the app.
+        JSONObject last = Bridge.alive() ? null : Widget.last(this);
+        if (last != null && press != null && !last.optString("title").isEmpty()) {
+            // Android closed the app while it rested. It starts again without its window, and
+            // the song goes on where it was: whoever pressed wanted music, not the app. One closed
+            // while it played still shows a pause, and there's nothing to pause.
+            if (press.equals("pause")) press = "play";
+            try {
+                last.put("playing", !press.equals("heart")).put("loading", true);
+            } catch (JSONException ignored) {
+                // Then as it was.
+            }
+            now = last;
+            since = SystemClock.elapsedRealtime();
+            front = false;
+            show();
+            Bridge.rise(this, press);
+            return START_NOT_STICKY;
+        }
+        if (!Bridge.alive()) {
+            // Nobody pressed anything, or there's no song: the card goes.
             startForeground(1, new Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.wave).setContentTitle("RustifYT").setContentIntent(open()).build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
             stopForeground(STOP_FOREGROUND_REMOVE);
             Widget.asleep(this);
             stopSelf();
             return START_NOT_STICKY;
         }
-        if (press != null) Bridge.event("media", press);
         // Whoever starts it this way has to be told each time that it is in front.
         front = false;
-        show();
+        if (press != null) press(press);
+        if (!front) show();
         return START_NOT_STICKY;
     }
 
@@ -218,14 +382,26 @@ public final class PlayService extends Service {
         return now.optBoolean("picked") ? R.drawable.magic_pick : R.drawable.magic;
     }
 
+    /** Since when it loads: only what takes long is said to be loading, or the button turns into
+     * a wheel at every song. */
+    private long loads;
+    private final Runnable slow = () -> { if (now != null) state(); };
+
     private void state() {
+        boolean loading = playing && now.optBoolean("loading");
+        if (!loading) loads = 0;
+        else if (loads == 0) {
+            loads = SystemClock.elapsedRealtime();
+            Bridge.UI.postDelayed(slow, 1600);
+        }
+        boolean waits = loading && SystemClock.elapsedRealtime() - loads > 1500;
         boolean loved = now.optBoolean("loved");
         long can = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP
             | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO;
-        int is = playing ? now.optBoolean("loading") ? PlaybackState.STATE_BUFFERING : PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED;
+        int is = playing ? waits ? PlaybackState.STATE_BUFFERING : PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED;
         session.setPlaybackState(new PlaybackState.Builder()
             .setActions(can)
-            .setState(is, now.optLong("at"), playing ? (float) now.optDouble("speed", 1) : 0, since)
+            .setState(is, now.optLong("at"), playing && !loading ? (float) now.optDouble("speed", 1) : 0, since)
             .addCustomAction(new PlaybackState.CustomAction.Builder("love", now.optString("love"), now.optBoolean("adored") ? R.drawable.heart_two : loved ? R.drawable.heart_on : R.drawable.heart).build())
             .addCustomAction(new PlaybackState.CustomAction.Builder("magic", now.optString("mix"), mix()).build())
             .build());
@@ -236,14 +412,10 @@ public final class PlayService extends Service {
         playing = now.optBoolean("playing");
         String title = now.optString("title"), by = now.optString("by"), art = now.optString("art");
         if (!art.equals(coverAt)) {
-            Bitmap b = art.isEmpty() ? null : BitmapFactory.decodeFile(art);
+            Bitmap b = read(art);
             cover = b;
             // One that couldn't be read is tried again.
             coverAt = b == null ? "" : art;
-        }
-        if (playing && !focused) {
-            focused = audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
-            if (!focused) Bridge.event("media", "pause");
         }
         if (playing) wake.acquire(6 * 60 * 60 * 1000L);
         else if (wake.isHeld()) wake.release();
@@ -257,10 +429,20 @@ public final class PlayService extends Service {
         }
         state();
         String is = title + "\n" + by + "\n" + coverAt + playing + now.optString("from") + now.optBoolean("loved") + now.optBoolean("adored");
-        if (front && is.equals(shown)) return;
-        shown = is;
-        Widget.keep(this, now);
-        card(title, by);
+        if (!front || !is.equals(shown)) {
+            shown = is;
+            Widget.keep(this, now);
+            card(title, by);
+        }
+        ready(now.optJSONObject("back"));
+        org.json.JSONArray next = now.optJSONArray("next");
+        if (next != null) ready(next.optJSONObject(0));
+        // Only once it's in front: Android 15 denies the sound to who asks for it from behind,
+        // and the music stopped as soon as it was asked for.
+        if (playing && !focused) {
+            focused = audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+            if (!focused && Bridge.alive()) Bridge.event("media", "pause");
+        }
     }
 
     private void describe(String title, String by) {
@@ -274,7 +456,7 @@ public final class PlayService extends Service {
     }
 
     private void card(String title, String by) {
-        Widget.show(this, song(true));
+        Widget.show(this, song());
         Notification.Builder n = new Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.wave)
             .setContentTitle(title)
@@ -305,6 +487,7 @@ public final class PlayService extends Service {
     public void onDestroy() {
         self = null;
         Bridge.UI.removeCallbacks(idle);
+        Bridge.UI.removeCallbacks(slow);
         unregisterReceiver(unplugged);
         audio.abandonAudioFocusRequest(focus);
         session.release();

@@ -33,7 +33,20 @@ pub struct Carry {
     moved: bool,
     /// The list has it in its new place already.
     placed: bool,
+    /// Where the list began in the frame before.
+    top: Option<f32>,
+    /// It goes along the bar at the edge, and the page with it.
+    bar: bool,
     pub frame: u64,
+}
+#[cfg(test)]
+impl Carry {
+    pub fn slot(&self) -> usize {
+        self.slot
+    }
+    pub fn bar(&self) -> bool {
+        self.bar
+    }
 }
 /// How long it's held before it lifts by itself, in seconds.
 const HOLD: f64 = 0.24;
@@ -89,6 +102,8 @@ impl Desk {
             phase: if touch { Phase::Drag } else { Phase::Hold },
             moved: touch,
             placed: false,
+            top: None,
+            bar: false,
             frame: ui.ctx.frame,
         });
         ui.ctx.request_repaint();
@@ -104,6 +119,11 @@ impl Desk {
         let (now, dt) = (ui.ctx.time, ui.ctx.dt);
         if c.y.value.is_nan() {
             c.y = Spring::new(step * c.from as f32);
+        }
+        // It stays under the finger however fast the page goes by.
+        let went = area.top() - c.top.replace(area.top()).unwrap_or(area.top());
+        if c.phase == Phase::Drag {
+            c.y.value -= went;
         }
         let mut done = None;
         let pointer = ui.ctx.input.pointer.unwrap_or(c.press);
@@ -137,7 +157,14 @@ impl Desk {
             } else {
                 0.
             };
-            if c.moved && push != 0. {
+            // At the edge it takes the bar, with the song in the hand.
+            let edge = ui.ctx.screen.right() - pointer.x;
+            let far = area.height() > (low - high) * 1.6;
+            let came = c.press.x < ui.ctx.screen.right() - 34. || away.y.abs() > 30.;
+            c.bar = ui.ctx.input.touch && c.moved && far && edge < if c.bar { 64. } else { 34. } && (c.bar || came);
+            if c.bar && ui.ctx.input.down {
+                ui.ctx.grip_lead = Some(pointer);
+            } else if c.moved && push != 0. {
                 // A nudge at the start of the edge, a run at its end, and flying past it.
                 let p = push.clamp(-1.5, 1.5);
                 ui.ctx.scroll_push = p.signum() * (24. + 1500. * p.abs().powf(2.6)) * dt;
@@ -176,6 +203,10 @@ impl Desk {
         }
         let c = self.v.carry.as_ref().unwrap();
         let goal = way(was, c.from, c.slot) * step;
+        if ui.ctx.rush {
+            // Rows that go by this fast don't step aside: they are already there.
+            ui.ctx.set(list.with(("way", c.turn, was)), Spring::new(goal));
+        }
         let v = ui.ctx.animate(list.with(("way", c.turn, was)), goal, Tuning::new(0.26, 0.82));
         (if c.placed { v - goal } else { v }, 1.)
     }
@@ -201,6 +232,9 @@ impl Desk {
         let h = step - 2.;
         let small = h < 50.;
         // Its place, lit.
+        if ui.ctx.rush {
+            ui.ctx.set(list.with(("slot", c.turn)), Spring::new(step * c.slot as f32));
+        }
         let slot = ui.ctx.animate(list.with(("slot", c.turn)), step * c.slot as f32, Tuning::new(0.2, 0.86));
         let b = rect(area.left(), area.top() + slot, area.width(), h);
         {

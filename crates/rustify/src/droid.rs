@@ -100,9 +100,126 @@ fn control(what: &str) {
     }
 }
 
+/// The music with no window: a button of the widget starts the app only for that. When the window
+/// opens it takes what's playing, and goes on from there.
+static ALONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static LEAVE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// What was pressed, until there's a song to do it with.
+static WANTED: Mutex<Option<String>> = Mutex::new(None);
+static STIR: (Mutex<bool>, std::sync::Condvar) = (Mutex::new(false), std::sync::Condvar::new());
+static KEPT: (Mutex<Option<Kept>>, std::sync::Condvar) = (Mutex::new(None), std::sync::Condvar::new());
+static LENT: Mutex<Option<Player>> = Mutex::new(None);
+static SOUND: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// What the window takes from the music that was on without it.
+pub struct Kept {
+    pub rt: tokio::runtime::Runtime,
+    pub playing: Option<(AuthSession, Player)>,
+}
+fn stir() {
+    *lock(&STIR.0) = true;
+    STIR.1.notify_all();
+}
+/// The player that was already on, for the desk that is about to be made.
+pub fn lent() -> Option<Player> {
+    lock(&LENT).take()
+}
+pub fn lend(player: Player) {
+    *lock(&LENT) = Some(player);
+}
+/// Ends what was on without a window, and hands it over.
+pub fn kept() -> Option<Kept> {
+    use std::sync::atomic::Ordering::SeqCst;
+    if !ALONE.load(SeqCst) {
+        return None;
+    }
+    LEAVE.store(true, SeqCst);
+    stir();
+    let held = KEPT.1.wait_timeout_while(lock(&KEPT.0), Duration::from_secs(8), |k| k.is_none());
+    held.unwrap_or_else(|e| e.into_inner()).0.take()
+}
+fn awaken(press: String) {
+    *lock(&WANTED) = Some(press);
+    if ALONE.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return stir();
+    }
+    rustify_core::data::away(true);
+    let _ = std::thread::Builder::new().name("alone".into()).stack_size(8 << 20).spawn(|| {
+        note_crashes();
+        let _ = i18n::init_for_launch();
+        session::use_proxy();
+        let Ok(rt) = runtime() else { return };
+        let playing = {
+            let _in = rt.enter();
+            alone(&rt)
+        };
+        *lock(&KEPT.0) = Some(Kept { rt, playing });
+        KEPT.1.notify_all();
+    });
+}
+fn alone(rt: &tokio::runtime::Runtime) -> Option<(AuthSession, Player)> {
+    use std::sync::atomic::Ordering::SeqCst;
+    let began = Instant::now();
+    let session = if guest().exists() {
+        Some(AuthSession::guest())
+    } else if signed_out().exists() {
+        None
+    } else {
+        let (tx, rx) = mpsc::channel();
+        rt.spawn(async move { tx.send(AuthSession::from_default().await.ok()) });
+        loop {
+            match rx.recv_timeout(Duration::from_millis(40)) {
+                Ok(s) => break s,
+                Err(mpsc::RecvTimeoutError::Disconnected) => break None,
+                Err(_) if LEAVE.load(SeqCst) => return None,
+                Err(_) => (),
+            }
+        }
+    };
+    let Some(session) = session else {
+        ask("asleep", "");
+        return None;
+    };
+    let mut app = Rustify::new();
+    let mut d = Desk::new(session.clone());
+    d.media = Some(Media::start(&d.player, d.jobs.clone()));
+    d.v.media_tried = true;
+    let player = d.player.clone();
+    app.desk = Some(d);
+    let mut ctx = Context::new();
+    while !LEAVE.load(SeqCst) {
+        ctx.time = began.elapsed().as_secs_f64();
+        rust_glass::app::App::minimized_update_with_context(&mut app, &mut ctx);
+        let waiting = if player.snapshot().now_playing.is_some() {
+            if let Some(press) = lock(&WANTED).take() {
+                control(&press);
+            }
+            false
+        } else {
+            lock(&WANTED).is_some()
+        };
+        if waiting && began.elapsed() > Duration::from_secs(40) {
+            // Nothing to go on with, or no way to it: the next press opens the app.
+            *lock(&WANTED) = None;
+            ask("asleep", "");
+        }
+        let rest = if waiting { Duration::from_millis(60) } else { rust_glass::app::App::minimized_interval(&app).unwrap_or(Duration::from_millis(500)) };
+        let held = STIR.1.wait_timeout_while(lock(&STIR.0), rest, |on| !*on);
+        *held.unwrap_or_else(|e| e.into_inner()).0 = false;
+    }
+    if let Some(mut d) = app.desk.take() {
+        d.save();
+        d.connect.close();
+    }
+    Some((session, player))
+}
+
 /// Something was asked for from outside a moment ago: what comes of it is waited for.
 pub fn lately() -> bool {
     lock(&ASKED).is_some_and(|at| at.elapsed() < Duration::from_secs(5))
+}
+/// This very moment: what it does is told to the card as soon as it's done.
+pub fn just() -> bool {
+    lock(&ASKED).is_some_and(|at| at.elapsed() < Duration::from_millis(1500))
 }
 static ASKED: Mutex<Option<Instant>> = Mutex::new(None);
 
@@ -140,8 +257,21 @@ fn event(what: &str, with: String) {
             phone::set_low(with.parse().unwrap_or(0));
             rust_glass::app::wake();
         }
+        "awaken" => awaken(with),
+        // The window is about to have its own.
+        "hello" => {
+            if SOUND.swap(false, std::sync::atomic::Ordering::SeqCst) {
+                unsafe { ndk_context::release_android_context() }
+            }
+        }
         "media" => {
-            control(&with);
+            let mut wanted = lock(&WANTED);
+            if wanted.is_some() {
+                *wanted = Some(with);
+            } else {
+                drop(wanted);
+                control(&with);
+            }
             // Its card shows what was pressed at once.
             rust_glass::app::wake();
         }
@@ -184,6 +314,22 @@ fn event(what: &str, with: String) {
         _ => (),
     }
     rust_glass::app::wake();
+    stir();
+}
+
+/// The app itself, for the sound to ask Android about its outputs with no window to do it with.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_rustifyt_Bridge_context<'a>(mut env: EnvUnowned<'a>, _class: JClass<'a>, app: jni::objects::JObject<'a>) {
+    env.with_env(|env| -> jni::errors::Result<()> {
+        if !SOUND.swap(true, std::sync::atomic::Ordering::SeqCst) {
+            let vm = env.get_java_vm()?;
+            // Kept for as long as the process lives.
+            let app = env.new_global_ref(&app)?.into_raw();
+            unsafe { ndk_context::initialize_android_context(vm.get_raw().cast(), app.cast()) };
+        }
+        Ok(())
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
 }
 
 #[unsafe(no_mangle)]
@@ -278,10 +424,15 @@ pub struct Media {
     pub loved: bool,
     /// One of the best loved.
     pub adored: bool,
+    /// The same of the ones around it: its address, whether it's liked, and among the best loved.
+    hearts: Vec<(String, bool, bool)>,
+    /// What sounded before, the last one at the end, and what sounds.
+    was: Vec<Track>,
+    on: Option<Track>,
     last: String,
     at: (u64, Instant),
-    /// The cover's address, and the file Android reads it from.
-    cover: Arc<Mutex<(String, String)>>,
+    /// Addresses of covers, and the files Android reads them from. Empty while they come.
+    covers: Arc<Mutex<Vec<(String, String)>>>,
     pub direction: Arc<std::sync::atomic::AtomicI8>,
 }
 impl Drop for Media {
@@ -293,37 +444,60 @@ impl Media {
     pub fn start(player: &Player, jobs: Jobs) -> Self {
         let direction = Arc::<std::sync::atomic::AtomicI8>::default();
         *lock(&PLAYER) = Some((player.clone(), direction.clone()));
-        Self { jobs, loved: false, adored: false, last: String::new(), at: (0, Instant::now()), cover: Arc::default(), direction }
+        Self { jobs, loved: false, adored: false, hearts: Vec::new(), was: Vec::new(), on: None, last: String::new(), at: (0, Instant::now()), covers: Arc::default(), direction }
     }
     fn picture(&self, art: &ImageSet) -> String {
         let Some(url) = art.pick(640) else { return String::new() };
-        let mut held = lock(&self.cover);
-        if held.0 == url {
-            return held.1.clone();
+        let mut held = lock(&self.covers);
+        if let Some(n) = held.iter().position(|c| c.0 == url) {
+            // The ones that are looked at stay.
+            let one = held.remove(n);
+            held.push(one.clone());
+            return one.1;
         }
-        *held = (url.clone(), String::new());
-        let (cover, jobs) = (self.cover.clone(), self.jobs.clone());
+        if held.len() >= 8 {
+            held.remove(0);
+        }
+        held.push((url.clone(), String::new()));
+        let (covers, jobs) = (self.covers.clone(), self.jobs.clone());
         tokio::spawn(async move {
             let Some(data) = jobs.cover_file(&url).await else {
                 // Without a network for a moment, the song isn't left grey to its end.
                 tokio::time::sleep(Duration::from_secs(10)).await;
-                let mut held = lock(&cover);
-                if held.0 == url {
-                    held.0.clear();
-                }
+                lock(&covers).retain(|c| c.0 != url);
                 return;
             };
             let _ = tokio::task::spawn_blocking(move || {
                 let Some(jpeg) = photo::cover(&data, url.contains("ytimg.com/")) else { return };
-                // In turns, so the one that's being read isn't written.
-                static TURN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-                let turn = TURN.fetch_add(1, std::sync::atomic::Ordering::Relaxed) % 24;
-                let path = std::env::temp_dir().join(format!("cover{turn}.jpg"));
+                // Each has a name of its own, also after the app starts again: Android keeps the
+                // ones it read by their names, and would show the picture of another song.
+                static TURN: Mutex<(u128, std::collections::VecDeque<PathBuf>)> = Mutex::new((0, std::collections::VecDeque::new()));
+                let dir = std::env::temp_dir();
+                let path = {
+                    let mut turn = lock(&TURN);
+                    if turn.0 == 0 {
+                        let mut old: Vec<_> = std::fs::read_dir(&dir).into_iter().flatten().flatten().map(|f| f.path()).filter(|p| p.extension().is_some_and(|e| e == "jpg") && p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("cover"))).collect();
+                        old.sort_by_key(|p| p.metadata().and_then(|m| m.modified()).ok());
+                        turn.1.extend(old);
+                    }
+                    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis());
+                    turn.0 = now.max(turn.0 + 1);
+                    let path = dir.join(format!("cover{}.jpg", turn.0));
+                    turn.1.push_back(path.clone());
+                    while turn.1.len() > 24 {
+                        if let Some(old) = turn.1.pop_front() {
+                            let _ = std::fs::remove_file(old);
+                        }
+                    }
+                    path
+                };
                 if std::fs::write(&path, jpeg).is_ok() {
-                    let mut held = lock(&cover);
-                    if held.0 == url {
-                        held.1 = path.to_string_lossy().into_owned();
+                    let mut held = lock(&covers);
+                    if let Some(c) = held.iter_mut().find(|c| c.0 == url) {
+                        c.1 = path.to_string_lossy().into_owned();
+                        drop(held);
                         rust_glass::app::wake();
+                        stir();
                     }
                 }
             })
@@ -331,10 +505,45 @@ impl Media {
         });
         String::new()
     }
+    /// A song that may come, as its card shows it: whoever presses sees it at once, before
+    /// it's here to be heard.
+    fn brief(&self, t: &Track) -> serde_json::Value {
+        let hearts = self.hearts.iter().find(|h| h.0 == t.uri).map_or((false, false), |h| (h.1, h.2));
+        serde_json::json!({
+            "from": if crate::youtube::is_youtube(&t.uri) { "youtube" } else if t.uri.starts_with("spotify:") { "spotify" } else { "" },
+            "title": t.title, "by": t.artist_names, "album": t.album.as_ref().map_or("", |a| a.name.as_str()),
+            "art": self.picture(&t.art), "long": t.duration_ms, "loved": hearts.0, "adored": hearts.1,
+        })
+    }
+    /// The ones that may come next, and the one before.
+    fn around(&self, a: &PlayerState) -> (Vec<Track>, Option<Track>) {
+        let next = a.upcoming.iter().filter(|u| u.track.narration.is_none()).take(2).map(|u| u.track.clone()).collect();
+        (next, self.was.last().cloned())
+    }
+    fn follow(&mut self, song: &Track) {
+        if self.on.as_ref().is_some_and(|t| t.uri == song.uri) {
+            return;
+        }
+        let old = self.on.replace(song.clone());
+        if self.was.last().is_some_and(|t| t.uri == song.uri) {
+            self.was.pop();
+        } else if let Some(old) = old {
+            self.was.push(old);
+            if self.was.len() > 30 {
+                self.was.remove(0);
+            }
+        }
+    }
     pub fn sync(&mut self, a: &PlayerState) -> Result<(), ()> {
         let Some(song) = &a.now_playing else {
             return Ok(());
         };
+        self.follow(song);
+        // With paid data, and while songs are being passed by, only what's sure to be seen comes.
+        let ahead = rustify_core::data::next_from(a.position_ms, a.duration_ms) || !rustify_core::data::frugal();
+        let (next, back) = if ahead { self.around(a) } else { (Vec::new(), None) };
+        let next: Vec<_> = next.iter().map(|t| self.brief(t)).collect();
+        let back = back.map(|t| self.brief(&t));
         let on = a.is_on();
         // Where it sounds from, which may be the copy of the other service.
         let heard = if a.opened.is_empty() { &song.uri } else { &a.opened };
@@ -344,6 +553,7 @@ impl Media {
             "title": song.title, "by": song.artist_names, "album": song.album.as_ref().map_or("", |a| a.name.as_str()),
             "art": self.picture(&song.art), "long": a.duration_ms, "playing": on, "loading": a.audio_loading,
             "loved": self.loved, "adored": self.adored, "shuffle": a.shuffle, "magic": a.magic, "picked": a.magic && a.suggested.contains(&song.uri),
+            "next": next, "back": back,
             "love": tr("Like"), "mix": tr(if a.magic { "Aleatorio mágico" } else { "Shuffle" }),
             "say_back": tr("Previous"), "say_next": tr("Next"), "say_play": tr("Play"), "say_pause": tr("Pause"),
         });
@@ -372,6 +582,16 @@ impl Desk {
         if let Some(m) = &mut self.media {
             m.loved = loved;
             m.adored = adored;
+        }
+        let a = &self.audio;
+        let (next, back) = self.media.as_ref().map_or_else(Default::default, |m| m.around(a));
+        let hearts = next.iter().chain(&back).map(|t| {
+            let on = self.saved(&t.uri);
+            (t.uri.clone(), on, on && self.loved(t))
+        });
+        let hearts: Vec<_> = hearts.collect();
+        if let Some(m) = &mut self.media {
+            m.hearts = hearts;
         }
     }
     /// What came from outside since the last frame.
