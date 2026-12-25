@@ -557,7 +557,29 @@ impl Desk {
             }
         }
     }
-    fn youtube_changed(&mut self) {
+    /// Google ended this session, but its page here may still know who the person is: a new one
+    /// is asked for behind, with nothing to see. Without that, it's theirs to sign in.
+    pub fn youtube_renew(&mut self) {
+        self.v.renewed = Some(Instant::now());
+        #[cfg(target_os = "android")]
+        {
+            if self.v.renewing || self.v.youtube_busy || rustify_core::data::is_away() {
+                return;
+            }
+            self.v.renewing = true;
+            let jobs = self.jobs.clone();
+            tokio::spawn(async move {
+                let asked = tokio::task::spawn_blocking(|| droid::wait("renew", "renewed"));
+                let cookie = tokio::time::timeout(Duration::from_secs(40), asked).await.ok().and_then(Result::ok).flatten();
+                let back = match cookie {
+                    Some(cookie) => engine().renew(cookie).await.is_ok(),
+                    None => false,
+                };
+                jobs.send(Event::YouTubeBack(back));
+            });
+        }
+    }
+    pub fn youtube_changed(&mut self) {
         self.extra.youtube_me = None;
         self.youtube_who();
         forget_account();

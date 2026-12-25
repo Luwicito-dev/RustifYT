@@ -285,7 +285,7 @@ fn event(what: &str, with: String) {
             // Its card shows what was pressed at once.
             rust_glass::app::wake();
         }
-        "cookie" | "photo" | "music" => {
+        "cookie" | "renewed" | "photo" | "music" => {
             lock(&WAITS).retain(|(k, tx)| {
                 let mine = *k == what;
                 if mine {

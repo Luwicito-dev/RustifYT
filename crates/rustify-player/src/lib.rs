@@ -205,6 +205,8 @@ pub enum PlayerCommand {
     },
     Next,
     Previous,
+    /// The song before, however far this one has gone.
+    Back,
     SeekMs(u64),
     SetVolume(f32),
     SetEqualizer {
@@ -3212,7 +3214,7 @@ impl Engine {
                         self.empty_next();
                     }
                 }
-                PlayerCommand::Previous => {
+                PlayerCommand::Previous | PlayerCommand::Back => {
                     if let Some(t) = self.queue.previous_track() {
                         self.sync_queue_state();
                         self.pending = Some(t);
@@ -3486,7 +3488,7 @@ impl Engine {
                     return true;
                 }
             }
-            PlayerCommand::Previous => {
+            PlayerCommand::Previous | PlayerCommand::Back => {
                 if let Some(t) = self.queue.previous_track() {
                     self.sync_queue_state();
                     self.pending = Some(t);
@@ -3710,14 +3712,14 @@ impl Engine {
                             return;
                         }
                     }
-                    PlayerCommand::Previous => {
+                    cmd @ (PlayerCommand::Previous | PlayerCommand::Back) => {
                         let pos = self
                             .player
                             .as_ref()
                             .map(|p| p.position_ms())
                             .unwrap_or(0);
                         let start = self.start_of_song();
-                        if pos.abs_diff(start) > 3000 {
+                        if pos.abs_diff(start) > 3000 && matches!(cmd, PlayerCommand::Previous) {
                             if let Some(player) = self.player.as_ref() {
                                 let _ = player.seek_ms(start);
                             }

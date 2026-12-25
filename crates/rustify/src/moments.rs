@@ -13,6 +13,8 @@ const MOST: usize = 24;
 const FADE: u64 = 900;
 /// After this long without finding the moment, one that's usual is heard.
 const PATIENCE: Duration = Duration::from_secs(25);
+/// The same on a phone, where who passes from one to the next doesn't wait that long.
+const LOOK: Duration = Duration::from_secs(if cfg!(target_os = "android") { 7 } else { 25 });
 
 /// The clip that's being heard, or about to be.
 #[derive(Clone, PartialEq, Debug)]
@@ -225,6 +227,25 @@ impl Desk {
     fn clip_over(&mut self) {
         if self.extra.clips.after == 2 { self.end_clip() } else { self.next_clip() }
     }
+    /// The song that was just asked for, while its moment is looked for: what sounds is still the
+    /// other one, but this is the one to show.
+    pub fn clip_coming(&self) -> Option<Track> {
+        self.v.best.as_ref().filter(|p| p.looking && !self.current(&p.uri))?;
+        self.clip_song()
+    }
+    /// The clip before this one, or this one again if it's the first. False with no clips.
+    pub fn clip_before(&mut self) -> bool {
+        let Some(uri) = self.v.best.as_ref().map(|p| p.uri.clone()) else { return false };
+        let list = &self.v.tryouts.queue;
+        match list.iter().position(|t| t.uri == uri) {
+            Some(n) if n > 0 => {
+                let t = list[n - 1].clone();
+                self.play_clip(&t);
+                true
+            }
+            _ => self.replay_clip() || self.v.best.is_some(),
+        }
+    }
     /// Hears the clip again from its start, or the one before if it has just begun.
     pub fn replay_clip(&mut self) -> bool {
         let Some(p) = self.v.best.clone().filter(|p| !p.looking) else { return false };
@@ -271,7 +292,7 @@ impl Desk {
                     // Its lyrics may still tell where the chorus is.
                     self.ensure(&Route::Lyrics(t.uri.clone()));
                 }
-                if p.asked.elapsed() < if unknown { Duration::from_secs(3) } else { PATIENCE } {
+                if p.asked.elapsed() < if unknown { Duration::from_secs(3) } else { LOOK } {
                     return;
                 }
                 // Where the stores cut when nobody chooses.

@@ -140,6 +140,11 @@ impl Session {
         Self { page_id, ..self.clone() }
     }
 
+    /// This session, acting as the same channel as `other`.
+    pub fn acting_as(self, other: &Self) -> Self {
+        Self { page_id: other.page_id.clone(), ..self }
+    }
+
     /// `None` when signed out. A session saved by an older version is carried over.
     pub fn load(data_dir: &Path) -> Option<Self> {
         if let Some(mut s) = crate::vault::get(VAULT, data_dir).and_then(|b| serde_json::from_slice::<Self>(&b).ok()) {

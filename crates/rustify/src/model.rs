@@ -711,6 +711,11 @@ pub struct View {
     pub magic: magic::Magic,
     /// The Google sign-in window is open.
     pub youtube_busy: bool,
+    /// The session that ended is being looked for behind, and when it last was.
+    pub renewing: bool,
+    pub renewed: Option<Instant>,
+    /// The whole player was opened by a finger that's still down.
+    pub slid: bool,
     /// The start offers to link the YouTube account.
     pub ask_accounts: bool,
     pub ask_since: Option<f64>,

@@ -288,6 +288,10 @@ fn count(s: &Sum) -> String {
 
 impl Desk {
     pub fn downloads_tick(&mut self, ctx: &mut Context) {
+        // A session that ended comes back by itself if it can, before anybody misses it.
+        if rustify_youtube::engine().lapsed() && !offline::no_network() && self.v.renewed.is_none_or(|at| at.elapsed() > Duration::from_secs(1800)) {
+            self.youtube_renew();
+        }
         let down = offline::no_network();
         if down != self.v.downloads.down {
             self.v.downloads.down = down;
@@ -334,19 +338,26 @@ impl Desk {
         }
         ctx.request_repaint();
     }
-    /// Whether this account can take music offline. If not, it says what's missing.
-    pub fn may_download(&mut self, ctx: &mut Context) -> bool {
-        let Some(why) = why_not() else { return true };
-        ctx.toast(Some(Icon::Info), why);
+    /// What to say of something asked for, or nothing if this account can't take music offline.
+    /// Nobody is taken out of here for it: it's noted, and the page of downloads has what's
+    /// missing, for whoever wants to press it.
+    pub fn may_download(&mut self, ctx: &mut Context) -> Option<&'static str> {
+        let Some(why) = why_not() else { return Some("") };
         match rustify_youtube::engine().standing() {
-            // Still asking: it's noted, and starts by itself.
-            Standing::Asking => true,
-            // What's missing is asked for right here, and what was wanted comes after it.
-            Standing::Out | Standing::Lapsed => {
-                self.youtube_sign_in();
-                true
+            // Still asking: it starts by itself.
+            Standing::Asking => Some(why),
+            standing @ (Standing::Out | Standing::Lapsed) => {
+                if standing == Standing::Lapsed {
+                    self.youtube_renew();
+                }
+                self.v.expanded = false;
+                self.go(Route::Downloads);
+                Some(if standing == Standing::Out { "Apuntada. Se descarga en cuanto vincules YouTube Music" } else { "Apuntada. Se descarga en cuanto tu sesión de YouTube vuelva" })
             }
-            _ => false,
+            _ => {
+                ctx.toast(Some(Icon::Info), why);
+                None
+            }
         }
     }
     pub fn download_list(&mut self, ctx: &mut Context, uri: &str) {
@@ -354,18 +365,23 @@ impl Desk {
             self.popup(ctx, Menu::Drop(uri.to_owned()));
             return;
         }
-        if !self.may_download(ctx) {
-            return;
+        let Some(note) = self.may_download(ctx) else { return };
+        if !note.is_empty() {
+            ctx.toast(Some(Icon::Info), note);
         }
         match self.pages.get(&Route::item(uri)).and_then(|p| list_of(p)).filter(|l| !l.tracks.is_empty()) {
             Some(l) => {
-                ctx.toast(Some(Icon::Download), tf("Descargando «{name}» a la máxima calidad", &[("name", &l.title)]));
+                if note.is_empty() {
+                    ctx.toast(Some(Icon::Download), tf("Descargando «{name}» a la máxima calidad", &[("name", &l.title)]));
+                }
                 offline::keep_list(l);
             }
             // Its songs aren't known yet: they're asked for first.
             None => {
                 let (j, r) = (self.jobs.clone(), Route::item(uri));
-                ctx.toast(Some(Icon::Download), "Preparando la descarga…");
+                if note.is_empty() {
+                    ctx.toast(Some(Icon::Download), "Preparando la descarga…");
+                }
                 tokio::spawn(async move {
                     match j.read(&r).await.ok().and_then(|p| list_of(&p)).filter(|l| !l.tracks.is_empty()) {
                         Some(l) => offline::keep_list(l),
@@ -379,9 +395,13 @@ impl Desk {
         if offline::state(&t.uri) != State::No {
             let gone = offline::drop_song(&t.uri);
             ctx.toast(Some(if gone { Icon::Trash } else { Icon::Info }), if gone { "Quitada de las descargas" } else { "Es de una playlist descargada: quita la playlist" });
-        } else if self.may_download(ctx) {
+        } else if let Some(note) = self.may_download(ctx) {
             offline::keep_song(t);
-            ctx.toast(Some(Icon::Download), "Se descarga a la máxima calidad");
+            if note.is_empty() {
+                ctx.toast(Some(Icon::Download), "Se descarga a la máxima calidad");
+            } else {
+                ctx.toast(Some(Icon::Info), note);
+            }
         }
     }
     /// The mark of a song in a row, and how much room it takes from what follows.
@@ -467,21 +487,9 @@ impl Desk {
     }
     fn downloads_hero(&mut self, ui: &mut Ui) {
         let (total, songs, coming) = (self.v.downloads.total, self.v.downloads.songs.clone(), self.v.downloads.coming.clone());
-        let a = row(ui, 168.);
-        surface(ui, a, 26., 0.35);
         let premium = offline::allowed() && !rustify_youtube::engine().lapsed();
         let standing = if premium { Standing::Premium } else { rustify_youtube::engine().standing() };
-        let mid = vec2(a.left() + 84., a.center().y);
-        let part = ui.ctx.animate(ui.make_id("downloads-part"), if total.all == 0 { 0. } else { total.part() }, Tuning::SMOOTH);
         let full = total.whole();
-        let mut p = ui.painter();
-        p.shadow(Rect::from_center_size(mid, vec2(70., 70.)), Corner::Capsule, 30., GREEN.lerp(accent_color(), 1. - part).fade(0.28));
-        ring(&mut p, mid, 52., 7., part);
-        p.icon(mid - vec2(0., if total.all > 0 { 11. } else { 0. }), 30., if full { Icon::Check } else { Icon::Download }, WHITE);
-        if total.all > 0 {
-            center(ui, Rect::from_center_size(mid + vec2(0., 17.), vec2(80., 20.)), &format!("{:.0} %", part * 100.), 14., Weight::Bold, WHITE);
-        }
-        let (x, w) = (158., a.width() - 176.);
         let head = match (premium, total.all) {
             (false, n) if n == 0 || standing != Standing::Asking => tr(match standing {
                 Standing::Asking => "Comprobando tu cuenta de YouTube…",
@@ -494,22 +502,14 @@ impl Desk {
             (_, n) if full => tf("{count} canciones", &[("count", &n.saturating_sub(total.never).to_string())]),
             _ => tf("{here} de {all} canciones", &[("here", &total.here.to_string()), ("all", &total.all.to_string())]),
         };
-        if premium && total.all == 0 {
-            // Nothing to press here yet: the words stay in the middle.
-            let style = TextStyle::new(14.).wrap(w);
-            let tall = ui.layout_text(tr("Elige una playlist de aquí abajo, o pulsa la flecha en cualquier playlist, álbum o canción."), &style);
-            let top = a.center().y - (36. + tall.size.y) * 0.5;
-            text(ui, rect(a.left() + x, top, w, 32.), &head, 24., Weight::Bold, WHITE);
-            ui.painter().text(vec2(a.left() + x, top + 38.), &tall, MUTED);
-            return;
-        }
-        text(ui, sub(a, x, 22., w, 34.), &head, 24., Weight::Bold, WHITE);
         let about = if standing == Standing::Asking {
             tr("En cuanto responda, las descargas siguen solas.").to_owned()
         } else if standing == Standing::Lapsed {
             tr("Tu Premium sigue ahí. Entra otra vez en este aparato y todo continúa solo.").to_owned()
         } else if !premium {
             tr("Vincula esa cuenta en Ajustes. Las canciones de Spotify se guardan con su copia de allí.").to_owned()
+        } else if total.all == 0 {
+            tr("Elige una playlist de aquí abajo, o pulsa la flecha en cualquier playlist, álbum o canción.").to_owned()
         } else if offline::paused() {
             format!("{}  ·  {}", weight(total.bytes), tr("Descargas en pausa"))
         } else if waits() && !full {
@@ -522,51 +522,86 @@ impl Desk {
             let best = songs.iter().filter_map(|t| offline::copy(&t.uri)).map(|c| c.kbps).max().unwrap_or(256);
             format!("{}  ·  {}", weight(total.bytes), tf("Hasta {kbps} kbps", &[("kbps", &best.to_string())]))
         };
-        text(ui, sub(a, x, 57., w, 24.), &about, 14., Weight::Regular, MUTED);
-        let mut at = x;
-        let mut button = |ui: &mut Ui, key: &str, label: &str, icon: Icon, on: bool| {
+        // What can be done now.
+        let mut can: Vec<(&str, String, Icon, bool)> = Vec::new();
+        let paused = offline::paused();
+        match standing {
+            Standing::Asking => (),
+            Standing::Out | Standing::Lapsed => can.push(("downloads-enter", "Iniciar sesión".into(), Icon::User, true)),
+            _ if !premium => {
+                can.push(("downloads-ask", "Comprobar otra vez".into(), Icon::Repeat, true));
+                can.push(("downloads-link", "Abrir Ajustes".into(), Icon::Gear, false));
+            }
+            _ => {
+                if !songs.is_empty() {
+                    can.push(("downloads-play", "Escuchar todo".into(), Icon::Play, true));
+                }
+                if total.all > 0 && !full {
+                    can.push(("downloads-pause", if paused { "Seguir descargando" } else { "Pausar" }.into(), if paused { Icon::Download } else { Icon::Pause }, false));
+                }
+                if total.never > 0 {
+                    can.push(("downloads-again", tf("Reintentar {count}", &[("count", &total.never.to_string())]), Icon::Repeat, false));
+                }
+                if total.all > 0 {
+                    can.push(("downloads-clear", "Quitar todas".into(), Icon::Trash, false));
+                }
+            }
+        }
+        // Everything is said and can be pressed however narrow it is: what doesn't fit goes on
+        // in the next line, never away.
+        let slim = self.v.phone;
+        let (wide, ring_at, r) = (ui.available_width(), if slim { 56. } else { 84. }, if slim { 36. } else { 52. });
+        let x = if slim { 110. } else { 158. };
+        let w = wide - x - 18.;
+        let title = ui.layout_text(&head, &TextStyle::new(if slim { 20. } else { 24. }).weight(Weight::Bold).wrap(w));
+        let said = ui.layout_text(&about, &TextStyle::new(if slim { 13.5 } else { 14. }).wrap(w));
+        let words = title.size.y + 5. + said.size.y;
+        let first = if slim { 18. } else { x };
+        let mut spots = Vec::new();
+        let (mut at, mut line) = (first, 0.);
+        for (_, label, ..) in &can {
             let long = ui.ctx.measure(i18n::literal(label).unwrap_or(label), 14., Weight::Semibold).x + 51.;
-            if at + long > a.width() - 14. {
-                return false;
+            if at > first && at + long > wide - 14. {
+                (at, line) = (first, line + 48.);
             }
-            let b = sub(a, at, 104., long, 40.);
+            spots.push((at, line, long));
             at += long + 9.;
-            pill(ui, key, b, label, Some(icon), on)
+        }
+        let buttons = if can.is_empty() { 0. } else { line + 40. };
+        let tall = if slim {
+            18. + words.max(r * 2. + 8.) + if buttons > 0. { 16. + buttons } else { 0. } + 18.
+        } else {
+            (words + if buttons > 0. { 16. + buttons } else { 0. } + 44.).max(168.)
         };
-        if standing == Standing::Asking {
-            return;
+        let a = row(ui, tall);
+        surface(ui, a, 26., 0.35);
+        let top = if slim { 18. + (r * 2. + 8. - words).max(0.) * 0.5 } else { (tall - words - if buttons > 0. { 16. + buttons } else { 0. }) * 0.5 };
+        let mid = vec2(a.left() + ring_at, if slim { a.top() + 18. + words.max(r * 2. + 8.) * 0.5 } else { a.center().y });
+        let part = ui.ctx.animate(ui.make_id("downloads-part"), if total.all == 0 { 0. } else { total.part() }, Tuning::SMOOTH);
+        let mut p = ui.painter();
+        p.shadow(Rect::from_center_size(mid, vec2(70., 70.)), Corner::Capsule, 30., GREEN.lerp(accent_color(), 1. - part).fade(0.28));
+        ring(&mut p, mid, r, if slim { 5.5 } else { 7. }, part);
+        p.icon(mid - vec2(0., if total.all > 0 { if slim { 9. } else { 11. } } else { 0. }), if slim { 22. } else { 30. }, if full { Icon::Check } else { Icon::Download }, WHITE);
+        p.text(vec2(a.left() + x, a.top() + top), &title, WHITE);
+        p.text(vec2(a.left() + x, a.top() + top + title.size.y + 5.), &said, MUTED);
+        drop(p);
+        if total.all > 0 {
+            center(ui, Rect::from_center_size(mid + vec2(0., if slim { 12. } else { 17. }), vec2(80., 20.)), &format!("{:.0} %", part * 100.), if slim { 12. } else { 14. }, Weight::Bold, WHITE);
         }
-        if !premium {
-            if matches!(standing, Standing::Out | Standing::Lapsed) {
-                if button(ui, "downloads-enter", "Iniciar sesión", Icon::User, true) {
-                    self.youtube_sign_in();
-                }
-            } else {
-                if button(ui, "downloads-ask", "Comprobar otra vez", Icon::Repeat, true) {
-                    rustify_youtube::engine().recheck();
-                }
-                if button(ui, "downloads-link", "Abrir Ajustes", Icon::Gear, false) {
-                    self.go(Route::Settings);
-                }
+        let low = if slim { 18. + words.max(r * 2. + 8.) } else { top + words } + 16.;
+        for ((key, label, icon, on), (at, line, long)) in can.iter().zip(spots) {
+            if !pill(ui, *key, sub(a, at, low + line, long, 40.), label, Some(*icon), *on) {
+                continue;
             }
-            return;
-        }
-        if !songs.is_empty() {
-            if button(ui, "downloads-play", "Escuchar todo", Icon::Play, true) {
-                self.start("Sin conexión", HERE, &songs, 0);
+            match *key {
+                "downloads-enter" => self.youtube_sign_in(),
+                "downloads-ask" => rustify_youtube::engine().recheck(),
+                "downloads-link" => self.go(Route::Settings),
+                "downloads-play" => self.start("Sin conexión", HERE, &songs, 0),
+                "downloads-pause" => offline::pause(!paused),
+                "downloads-again" => offline::again(),
+                _ => self.popup(ui.ctx, Menu::Drop(String::new())),
             }
-        }
-        if total.all > 0 && !full {
-            let paused = offline::paused();
-            if button(ui, "downloads-pause", if paused { "Seguir descargando" } else { "Pausar" }, if paused { Icon::Download } else { Icon::Pause }, false) {
-                offline::pause(!paused);
-            }
-        }
-        if total.never > 0 && button(ui, "downloads-again", &tf("Reintentar {count}", &[("count", &total.never.to_string())]), Icon::Repeat, false) {
-            offline::again();
-        }
-        if total.all > 0 && button(ui, "downloads-clear", "Quitar todas", Icon::Trash, false) {
-            self.popup(ui.ctx, Menu::Drop(String::new()));
         }
     }
     fn download_cards(&mut self, ui: &mut Ui, items: &[(LibraryItem, Sum)], cols: usize, kept: bool) {

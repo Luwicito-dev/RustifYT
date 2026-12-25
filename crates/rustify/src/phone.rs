@@ -132,6 +132,22 @@ pub fn frame(s: Vec2, e: Edges, mini: usize) -> frame::Frame {
 }
 
 /// How far a finger has gone down, when it's going down.
+/// Which way a finger turned the song: 1 for the next, -1 for the one before, 0 if it stays.
+/// A quick flick is enough, and so is taking it far; going back on it isn't.
+fn turned(by: Vec2, speed: Vec2, far: f32) -> i8 {
+    let quick = speed.x.abs() > 260.;
+    if by.x.abs() < 14. || quick && speed.x.signum() != by.x.signum() || !quick && by.x.abs() < far {
+        return 0;
+    }
+    if by.x < 0. { 1 } else { -1 }
+}
+#[test]
+fn a_finger_turns_the_song() {
+    assert_eq!(turned(vec2(-30., 4.), vec2(-600., 0.), 48.), 1);
+    assert_eq!(turned(vec2(55., 4.), Vec2::ZERO, 48.), -1);
+    assert_eq!(turned(vec2(30., 0.), Vec2::ZERO, 48.), 0);
+    assert_eq!(turned(vec2(-90., 0.), vec2(700., 0.), 48.), 0);
+}
 fn pulled(by: Vec2) -> f32 {
     if by.y > 0. && by.y > by.x.abs() { by.y } else { 0. }
 }
@@ -308,7 +324,15 @@ impl Desk {
 
     /// The song that sounds, at the foot of every page. Up opens it; to the sides it's another.
     pub fn phone_bar(&mut self, ui: &mut Ui, a: Rect) {
-        let audio = self.audio.clone();
+        let mut audio = self.audio.clone();
+        // What was just asked for shows at once, not when it's ready to sound.
+        let coming = self.clip_coming();
+        let waits = coming.is_some();
+        if let Some(t) = coming {
+            let shown = Arc::make_mut(&mut audio);
+            (shown.position_ms, shown.duration_ms, shown.audio_loading) = (0, t.duration_ms, true);
+            shown.now_playing = Some(t);
+        }
         let id = ui.make_id("mini");
         let r = ui.interact(id, a, Sense::Click);
         let kind = look::style().bar_phone;
@@ -337,12 +361,15 @@ impl Desk {
         };
         let mut dx = 0.;
         if let Some(s) = ui.ctx.swipe().filter(|s| a.expand(6.).contains(s.from) && !(kind == 2 && line.expand(4.).contains(s.from))) {
-            if s.by.x.abs() > s.by.y.abs() {
+            // A thumb goes in an arc: what's nearly sideways is sideways.
+            if s.by.x.abs() * 1.3 > s.by.y.abs() {
                 dx = s.by.x * 0.6;
-                if s.done && (s.by.x.abs() > 70. || s.speed.x.abs() > 500.) {
-                    self.skip(if s.by.x < 0. { 1 } else { -1 });
+                let way = if s.done { turned(s.by, s.speed, 48.) } else { 0 };
+                if way != 0 {
+                    self.turn(way);
                 }
-            } else if !self.v.expanded && (s.by.y < -26. || s.done && s.speed.y < -300.) {
+            } else if !self.v.expanded && (s.by.y < -26. || s.done && s.by.y < 0. && s.speed.y < -300.) {
+                self.v.slid = true;
                 self.expand_player(ui.ctx.time);
             }
         }
@@ -391,7 +418,7 @@ impl Desk {
             rect(a.right() - 52., y - 21., 42., 42.)
         };
         if play(ui, "play", button, audio.is_playing(), loading) {
-            self.toggle();
+            if waits { self.end_clip() } else { self.toggle() }
         }
         let part = audio.position_ms as f32 / audio.duration_ms.max(1) as f32;
         match kind {
@@ -422,7 +449,9 @@ impl Desk {
         let ui = &mut ui;
         let free = self.v.pane == Pane::None && self.v.menu.is_none() && self.v.pop.is_none() && !self.dj.open;
         let mut slip = Vec2::ZERO;
-        if let Some(s) = ui.ctx.swipe().filter(|_| free && self.v.expanded) {
+        // The finger that opened it is still down: what's left of its way isn't for the queue.
+        self.v.slid &= ui.ctx.swipe().is_some();
+        if let Some(s) = ui.ctx.swipe().filter(|_| free && self.v.expanded && !self.v.slid) {
             let down = pulled(s.by);
             if down > 0. {
                 slip.y = down;
@@ -431,8 +460,11 @@ impl Desk {
                 }
             } else if s.by.x.abs() > s.by.y.abs() {
                 slip.x = s.by.x;
-                if s.done && (s.by.x.abs() > 80. || s.speed.x.abs() > 550.) {
-                    self.skip(if s.by.x < 0. { 1 } else { -1 });
+                let way = if s.done { turned(s.by, s.speed, 60.) } else { 0 };
+                if way != 0 {
+                    self.turn(way);
+                }
+                if s.done {
                     slip.x = 0.;
                 }
             } else if s.done && (s.by.y < -90. || s.speed.y < -650.) {

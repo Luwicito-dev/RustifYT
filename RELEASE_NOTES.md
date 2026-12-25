@@ -1,9 +1,15 @@
-# RustifYT 1.0.4
+# RustifYT 1.0.5
 
 Spotify y YouTube Music en un solo reproductor de cristal.
 
 ## What’s new
 
+- Descargar ya no te saca a YouTube: lo que pides queda apuntado y empieza solo. Si la sesión caducó, la app intenta recuperarla por detrás.
+- Reproductor flotante: deslizar funciona siempre, también con un toque rápido o en curva, y en Shazam enseña la canción nueva al momento.
+- Deslizar hacia la derecha va a la canción anterior, en lugar de empezar otra vez la misma.
+- Sin conexión: en el celular ya se ven los títulos enteros y todos los botones, como Pausar y Quitar todas.
+- Al iniciar sesión con Google, la app vuelve sola sin enseñar la página de YouTube Music.
+- Arreglado: abrir el reproductor con un deslizamiento largo podía abrir también la cola.
 - A dos dedos: con uno sostienes la canción y con el otro llevas la barrita, o deslizas la lista, hasta donde quieras dejarla.
 - El widget sigue con la última canción que oías, en el mismo segundo y con lo que venía después, aunque Android haya cerrado la app.
 - Widget: anterior y siguiente están más separados de la pausa y se aciertan mejor.

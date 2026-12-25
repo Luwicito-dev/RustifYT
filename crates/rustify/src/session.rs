@@ -2022,6 +2022,13 @@ impl Desk {
                     }
                 }
                 Event::YouTubeAccount(result) => self.youtube_signed_in(ctx, result),
+                Event::YouTubeBack(back) => {
+                    self.v.renewing = false;
+                    if back {
+                        self.youtube_changed();
+                        downloads::BACK.notify_waiters();
+                    }
+                }
                 Event::MixExport(Ok(dir))=>css::open_folder(&dir.join("Mix.json")),
                 Event::MixExport(Err(e))=>ctx.toast(Some(Icon::Warning),e.to_string()),
                 Event::Picked(Some(path)) => self.add_folder(path),

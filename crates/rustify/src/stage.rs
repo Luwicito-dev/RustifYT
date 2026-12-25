@@ -104,6 +104,16 @@ impl Desk {
             self.player.next()
         }
     }
+    /// A finger turned the song over, as a page: back is the one before, not this one again.
+    pub fn turn(&mut self, step: i8) {
+        if step > 0 || self.remote_target().is_some() {
+            return self.skip(step);
+        }
+        self.v.stage.requested = step;
+        if !self.clip_before() {
+            self.player.send(PlayerCommand::Back);
+        }
+    }
     pub fn show_mode(&mut self, mode: usize, now: f64) {
         if mode != self.v.stage.mode {
             self.v.stage.mode_since = now;

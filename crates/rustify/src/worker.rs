@@ -16,6 +16,9 @@ pub enum Event {
     /// What each source recommends for the context of that revision.
     Magic(u64, Vec<Vec<Track>>),
     YouTubeAccount(Result<bool, String>),
+    /// The session that had ended is back by itself, or it isn't.
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    YouTubeBack(bool),
     /// The name and photo of the YouTube account.
     YouTubeWho(String, String),
     Said(String, words::Said),

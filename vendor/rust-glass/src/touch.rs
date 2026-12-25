@@ -84,9 +84,16 @@ pub(crate) struct Touch {
 impl Touch {
     fn velocity(&self, now: f64) -> Vec2 {
         let recent = |t: f64| now - t < 0.09;
-        let (Some(first), Some(last)) = (self.trail.iter().find(|s| recent(s.0)), self.trail.last()) else { return Vec2::ZERO };
+        let (Some(at), Some(last)) = (self.trail.iter().position(|s| recent(s.0)), self.trail.last()) else { return Vec2::ZERO };
+        let first = self.trail[at];
         let dt = (last.0 - first.0) as f32;
-        if dt < 0.004 { Vec2::ZERO } else { (last.1 - first.1) / dt }
+        if dt >= 0.004 {
+            return (last.1 - first.1) / dt;
+        }
+        // All that's recent came in one frame: a quick flick, or a slow frame. It's measured
+        // from what there was before, or from where the finger went down.
+        let before = self.trail[at.saturating_sub(1)];
+        (last.1 - before.1) / ((last.0 - before.0) as f32).max(0.05)
     }
 }
 
@@ -154,7 +161,8 @@ impl Context {
     pub(crate) fn touch_events(&mut self, events: &[Event], time: f64) -> Vec<Event> {
         self.touch.old_claims = std::mem::take(&mut self.touch.claims);
         self.touch.old_holds = std::mem::take(&mut self.touch.holds);
-        self.touch.swipe = None;
+        // A finger that stays still for a frame is still there, with what it had gone.
+        self.touch.swipe = (self.touch.mode == Mode::Swipe).then(|| Swipe { from: self.touch.from, by: self.touch.at - self.touch.from, speed: self.touch.velocity(time), done: false });
         let mut out = Vec::with_capacity(events.len() + 2);
         // The finger isn't anywhere once lifted, but what it let go had to see where.
         if self.input.touch && !self.input.down && matches!(self.touch.mode, Mode::Idle | Mode::Dead) && self.input.pointer.is_some() {
@@ -534,5 +542,21 @@ mod tests {
         p.rest(1);
         assert!(p.ctx.swipe().is_none());
         assert_eq!((p.clicks, p.offset), (0, 0.0));
+    }
+
+    #[test]
+    fn a_still_finger_keeps_its_swipe_and_a_flick_in_one_frame_has_speed() {
+        let mut p = Page::new();
+        p.touch(TouchPhase::Down, 100.0, 300.0);
+        p.touch(TouchPhase::Move, 160.0, 300.0);
+        p.rest(12);
+        let s = p.ctx.swipe().expect("it's still down");
+        assert!(!s.done && s.by.x == 60.0 && s.speed.x == 0.0);
+        p.touch(TouchPhase::Up, 160.0, 300.0);
+        p.rest(3);
+        let at = |x: f32| vec2(x, 300.0);
+        p.step(&[Event::Touch(TouchPhase::Down, at(200.0)), Event::Touch(TouchPhase::Move, at(180.0)), Event::Touch(TouchPhase::Move, at(160.0)), Event::Touch(TouchPhase::Up, at(160.0))]);
+        let s = p.ctx.swipe().unwrap();
+        assert!(s.done && s.speed.x < -500.0, "{s:?}");
     }
 }

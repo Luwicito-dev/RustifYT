@@ -320,6 +320,21 @@ impl Engine {
         .await
     }
 
+    /// A new session of the account there is, whose own ended. Another account's isn't taken.
+    pub async fn renew(&'static self, cookie: String) -> Result<(), String> {
+        self.run(async move {
+            let session = self.api.session_from_cookie(&cookie).await?;
+            let here = self.api.account().filter(|_| self.lapsed()).ok_or_else(|| anyhow::anyhow!("nothing to renew"))?;
+            anyhow::ensure!(here.user.is_some() && here.user == session.user, "it's another account");
+            anyhow::ensure!(self.api.sign_in(session.acting_as(&here)), "the credential store refused the session");
+            self.account_changed();
+            self.check_premium().await;
+            self.recheck();
+            Ok(())
+        })
+        .await
+    }
+
     /// The account as it is here, for the person's own phone: it goes sealed over their network.
     pub fn export_account(&self) -> Option<String> {
         serde_json::to_string(&*self.api.account()?).ok()

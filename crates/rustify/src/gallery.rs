@@ -728,6 +728,10 @@ async fn gallery() {
             words(d, 0, 1);
             (d.extra.lyric_size, d.extra.lyric_high) = (3, true);
         }),
+        ("offline-out", |d| {
+            rustify_core::offline::allow(false);
+            d.go(Route::Downloads);
+        }),
         ("offline-none", |d| {
             rustify_core::offline::allow(true);
             d.go(Route::Downloads);
@@ -1275,6 +1279,53 @@ async fn a_second_finger_takes_the_bar() {
         host.step(&mut app, 0.016, &[]);
     }
     assert!(app.0.v.carry.is_none(), "it stays in the air");
+}
+
+/// The little player: a flick is another song, seen at once, and up opens it and nothing else.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "GPU gallery, requires RUSTIFY_MIX_FIXTURE and synthetic credentials"]
+async fn a_finger_turns_the_little_player() {
+    use rust_glass::input::{Event::Touch, TouchPhase::*};
+    let (mut host, mut app) = phone_host().await;
+    let songs: Vec<Track> = (0..6).map(|i| Track { uri: format!("spotify:track:clip{i}"), title: format!("Clip {i}"), ..song(i) }).collect();
+    app.0.v.tryouts.for_you = Arc::new(songs.clone());
+    app.0.go(Route::Moments);
+    host.settle(&mut app, 0.6);
+    app.0.clip_pressed(&songs, &songs[1], false);
+    host.step(&mut app, 0.016, &[]);
+    let bar = app.0.v.bar_cover;
+    let from = vec2(host.ctx.screen.center().x, bar.center().y - 10.);
+    let now = |app: &Show| app.0.clip_song().map(|t| t.title);
+    assert_eq!(now(&app).as_deref(), Some("Clip 1"));
+    // How a finger goes: slow and short, quick, all in one frame, and with a stop in the middle.
+    let mut flick = |app: &mut Show, by: &[Vec2], once: bool| {
+        let mut ev = vec![Touch(Down, from)];
+        ev.extend(by.iter().map(|b| Touch(Move, from + *b)));
+        ev.push(Touch(Up, from + by[by.len() - 1]));
+        if once {
+            host.step(app, 0.016, &ev);
+        } else {
+            for e in ev {
+                host.step(app, 0.016, &[e]);
+            }
+        }
+        for _ in 0..3 {
+            host.step(app, 0.016, &[]);
+        }
+    };
+    flick(&mut app, &[vec2(-20., 3.), vec2(-40., 6.)], false);
+    assert_eq!(now(&app).as_deref(), Some("Clip 2"));
+    assert_eq!(app.0.clip_coming().map(|t| t.title).as_deref(), Some("Clip 2"), "it shows what's coming");
+    flick(&mut app, &[vec2(-25., 0.), vec2(-45., 0.)], true);
+    assert_eq!(now(&app).as_deref(), Some("Clip 3"));
+    flick(&mut app, &[vec2(-20., 18.), vec2(-60., 50.)], false);
+    assert_eq!(now(&app).as_deref(), Some("Clip 4"), "a thumb goes in an arc");
+    flick(&mut app, &[vec2(30., 0.), vec2(60., 0.)], false);
+    assert_eq!(now(&app).as_deref(), Some("Clip 3"), "back is the one before");
+    assert!(!app.0.v.expanded);
+    let up: Vec<Vec2> = (1..=14).map(|n| vec2(0., -20. * n as f32)).collect();
+    flick(&mut app, &up, false);
+    assert!(app.0.v.expanded && app.0.v.pane == Pane::None, "it opened more than the player");
 }
 
 /// The bar at the edge comes while the page moves, and takes it as far as the finger goes.
