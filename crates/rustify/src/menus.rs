@@ -22,6 +22,8 @@ pub enum Menu {
     Delete(String, String),
     Logout,
     Clear,
+    /// Asks before downloads are thrown away: a list's, or all of them when empty.
+    Drop(String),
     Song(Box<Track>, Option<(String, String)>),
     Artist {
         uri: String,
@@ -75,6 +77,7 @@ impl Menu {
             Mixed(u, _) => format!("mixed:{u}"),
             Logout => "logout".into(),
             Clear => "clear".into(),
+            Drop(u) => format!("drop:{u}"),
         }
     }
     pub fn same_target(&self, other: &Self) -> bool {
@@ -719,7 +722,7 @@ impl Desk {
     }
 
     fn menu_dims(&self, ctx: &mut Context, m: &Menu, entries: &[Entry]) -> (f32, f32, f32) {
-        let dialog = matches!(m, Edit { .. } | Delete(..) | Clear);
+        let dialog = matches!(m, Edit { .. } | Delete(..) | Clear | Drop(_));
         let list = matches!(m, Edit { folder: false, .. });
         let narrow = ctx.screen.width() - 24.;
         let w = if list {
@@ -746,7 +749,7 @@ impl Desk {
             Edit { folder: false, .. } if w < 520. => 470.,
             Edit { folder: false, .. } => 318.,
             Edit { .. } => 200.,
-            Delete(..) | Clear => 206.,
+            Delete(..) | Clear | Drop(_) => 206.,
             _ => (content + pad * 2. + 2.).clamp(62., (ctx.screen.height() - 24.).max(62.)),
         };
         (w, h, pad)
@@ -880,7 +883,7 @@ impl Desk {
                 .find(|(rect, _)| rect.contains(pointer))
                 .map(|(_, menu)| menu.clone());
             let (w, h, _) = self.menu_dims(ctx, &m, &entries);
-            let area = if matches!(m, Edit { .. } | Delete(..) | Clear | Logout) {
+            let area = if matches!(m, Edit { .. } | Delete(..) | Clear | Drop(_) | Logout) {
                 Rect::from_center_size(ctx.screen.center(), vec2(w, h))
             } else {
                 Rect::from_min_size(self.v.menu_pos, vec2(w, h))
@@ -967,7 +970,7 @@ impl Desk {
             ctx.set_focus(None);
             ctx.request_repaint();
         }
-        let dialog = matches!(m, Edit { .. } | Delete(..) | Clear);
+        let dialog = matches!(m, Edit { .. } | Delete(..) | Clear | Drop(_));
         let (w, h, pad) = self.menu_dims(ctx, &m, &entries);
         let area = if dialog {
             Rect::from_center_size(ctx.screen.center(), vec2(w, h))
@@ -1078,7 +1081,7 @@ impl Desk {
                             }))
                         }
                     }
-                    Delete(..) | Clear => {
+                    Delete(..) | Clear | Drop(_) => {
                         let (label, body, ok) = match &m {
                             Delete(u, n) => (
                                 tr("Remove from library?"),
@@ -1091,6 +1094,15 @@ impl Desk {
                                     tf("Remove “{name}” from your library?", &[("name", &n)])
                                 },
                                 tr("Delete"),
+                            ),
+                            Drop(u) => (
+                                tr("¿Estás seguro?"),
+                                if u.is_empty() {
+                                    tr("Se borrarán todas tus descargas de este aparato.").into()
+                                } else {
+                                    tr("Se borrará la descarga de esta playlist de este aparato.").into()
+                                },
+                                tr("Quitar"),
                             ),
                             _ => (
                                 tr("Clear audio cache?"),
@@ -1106,6 +1118,8 @@ impl Desk {
                                 Delete(u, _) => {
                                     selected = Some(Do::Change(Change::Delete(u.clone())))
                                 }
+                                Drop(u) if u.is_empty() => rustify_core::offline::drop_all(),
+                                Drop(u) => rustify_core::offline::drop_list(u),
                                 _ => self.jobs.cache(true),
                             }
                             close = true

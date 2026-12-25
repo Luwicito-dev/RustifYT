@@ -729,6 +729,10 @@ pub struct Magic {
 /// Skipping several this soon, in seconds, is looking for something, not disliking them.
 const GLANCE: u64 = 10;
 impl Magic {
+    /// What was learned came from another device: it's read again.
+    pub fn reload(&mut self) {
+        (self.loaded, self.judged) = (false, false);
+    }
     fn load(&mut self) {
         if !std::mem::replace(&mut self.loaded, true) {
             self.taste = user_data::read_whole(&path()).unwrap_or_default();

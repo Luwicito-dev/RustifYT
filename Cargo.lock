@@ -1711,6 +1711,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "g2gen"
+version = "1.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c5a7e0eb46f83a20260b850117d204366674e85d3a908d90865c78df9a6b1dfc"
+dependencies = [
+ "g2poly",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "g2p"
+version = "1.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "539e2644c030d3bf4cd208cb842d2ce2f80e82e6e8472390bcef83ceba0d80ad"
+dependencies = [
+ "g2gen",
+ "g2poly",
+]
+
+[[package]]
+name = "g2poly"
+version = "1.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "312d2295c7302019c395cfb90dacd00a82a2eabd700429bba9c7a3f38dbbe11b"
+
+[[package]]
 name = "gdk"
 version = "0.18.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2691,6 +2719,15 @@ name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
+
+[[package]]
+name = "lru"
+version = "0.18.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ef9ac18847474e638e3702b76c65d4eb93428471a74778ef0f1be711717f89b5"
+dependencies = [
+ "hashbrown 0.17.2",
+]
 
 [[package]]
 name = "lru-slab"
@@ -3983,6 +4020,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9d5207175643fe365c695fd1305b42d6092df342c55a9e9468fed7f65b6ad54f"
 
 [[package]]
+name = "qrcodegen"
+version = "1.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4339fc7a1021c9c1621d87f5e3505f2805c8c105420ba2f2a4df86814590c142"
+
+[[package]]
 name = "quick-error"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4365,6 +4408,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "rqrr"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8d084c50c5cfa397a081850da329566c8667b0b6c4e81da16abff1fef27de93b"
+dependencies = [
+ "g2p",
+ "lru",
+]
+
+[[package]]
 name = "rquickjs"
 version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4437,7 +4490,7 @@ dependencies = [
 
 [[package]]
 name = "rustify"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "base64 0.22.1",
  "block2 0.6.2",
@@ -4455,8 +4508,10 @@ dependencies = [
  "objc2-media-player",
  "protobuf",
  "protobuf-codegen",
+ "qrcodegen",
  "reqwest",
  "ring",
+ "rqrr",
  "rust-glass",
  "rust_h264",
  "rustify-core",
@@ -4478,7 +4533,7 @@ dependencies = [
 
 [[package]]
 name = "rustify-audio"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "claxon",
  "cpal",
@@ -4489,7 +4544,7 @@ dependencies = [
 
 [[package]]
 name = "rustify-cli"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "rustify-audio",
  "rustify-core",
@@ -4501,7 +4556,7 @@ dependencies = [
 
 [[package]]
 name = "rustify-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "base64 0.22.1",
  "flate2",
@@ -4519,7 +4574,7 @@ dependencies = [
 
 [[package]]
 name = "rustify-player"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "futures-util",
  "reqwest",
@@ -4533,11 +4588,11 @@ dependencies = [
 
 [[package]]
 name = "rustify-proto"
-version = "0.2.0"
+version = "0.2.1"
 
 [[package]]
 name = "rustify-youtube"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "base64 0.22.1",

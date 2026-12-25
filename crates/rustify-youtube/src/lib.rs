@@ -44,6 +44,19 @@ pub(crate) fn unix_secs() -> u64 {
     unix_ms() / 1000
 }
 
+/// Android hands every new thread the priority of the one that draws. The threads that bring
+/// things go back to the normal one, so a long download doesn't take the screen's turn.
+pub fn behind_the_screen() {
+    #[cfg(target_os = "android")]
+    {
+        unsafe extern "C" {
+            fn setpriority(which: i32, who: u32, priority: i32) -> i32;
+        }
+        // SAFETY: zero is this very thread, and it only changes its own turn.
+        unsafe { setpriority(0, 0, 0) };
+    }
+}
+
 /// What a song's stream is, for the player's quality label.
 #[derive(Clone, Copy, Debug)]
 pub struct Info {
@@ -134,6 +147,7 @@ impl Engine {
         let _ = std::fs::create_dir_all(&dir);
         let rt = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
+            .on_thread_start(behind_the_screen)
             .thread_name("youtube")
             .enable_all()
             .build()

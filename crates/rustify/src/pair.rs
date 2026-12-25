@@ -31,6 +31,50 @@ pub struct Bundle {
     /// The key that opens the updates, so it isn't typed twice.
     #[serde(default)]
     update_key: Option<String>,
+    /// The computer is in Spotify: the phone asks for its own way in, and it's said yes there.
+    spotify: bool,
+    /// The best loved, the likes kept here, what the magic shuffle learned and what was heard.
+    loved: Vec<String>,
+    likes: Vec<Track>,
+    taste: Option<String>,
+    heard: Option<String>,
+    /// The covers that were put on the mixed playlists: file name and picture.
+    photos: Vec<(String, String)>,
+}
+
+/// The page of Spotify where the computer says yes to the phone, when it was asked to.
+static PAGE: Mutex<Option<String>> = Mutex::new(None);
+/// The phone got into Spotify: the app starts again with that account.
+static SPOTIFY_IN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub fn spotify_came() -> bool {
+    SPOTIFY_IN.swap(false, SeqCst)
+}
+
+/// Nothing else is opened because a phone says so.
+fn spotify_page(url: &str) -> bool {
+    ["https://spotify.com/", "https://www.spotify.com/", "https://accounts.spotify.com/"].iter().any(|p| url.starts_with(p)) && url.len() < 400 && !url.contains(char::is_whitespace)
+}
+
+/// Waits for the yes that was given on the computer and keeps the session.
+async fn enter_spotify(d: rustify_core::login::DeviceCode) {
+    use rustify_core::login;
+    let end = Instant::now() + Duration::from_secs(d.expires_in.min(900));
+    while Instant::now() < end {
+        tokio::time::sleep(Duration::from_secs(d.interval.clamp(1, 60))).await;
+        match login::poll_device_token(&d.device_code).await {
+            Ok(login::DevicePoll::Pending) => (),
+            Ok(login::DevicePoll::Approved(mut session)) => {
+                session.username = login::fetch_current_username(&session.access_token).await;
+                if login::save_stored_session(&session).is_ok() {
+                    SPOTIFY_IN.store(true, SeqCst);
+                    #[cfg(target_os = "android")]
+                    rust_glass::app::wake();
+                }
+                return;
+            }
+            _ => return,
+        }
+    }
 }
 
 #[derive(Default)]
@@ -104,11 +148,30 @@ fn serve(mut phone: TcpStream, code: &str, bundle: &[u8]) -> io::Result<bool> {
     }
     let sealed = lock_with(&key, 2, bundle).ok_or(io::ErrorKind::InvalidData)?;
     send(&mut phone, &sealed)?;
+    // It may ask for the page of Spotify to be opened here. An older one just leaves.
+    let asked = receive(&mut phone, 512).ok().and_then(|m| open_with(&key, 3, &m)).and_then(|b| String::from_utf8(b).ok());
+    if let Some(url) = asked.filter(|u| spotify_page(u)) {
+        *PAGE.lock().unwrap_or_else(|e| e.into_inner()) = Some(url);
+    }
     Ok(true)
 }
 
+/// What came and the way back, to ask for one thing more.
+struct Came {
+    bytes: Vec<u8>,
+    pc: TcpStream,
+    key: Vec<u8>,
+}
+impl Came {
+    fn ask(mut self, page: &str) {
+        if let Some(sealed) = lock_with(&self.key, 3, page.as_bytes()) {
+            let _ = send(&mut self.pc, &sealed);
+        }
+    }
+}
+
 /// The phone's part. `None`: that wasn't the code.
-fn fetch(at: SocketAddr, code: &str) -> io::Result<Option<Vec<u8>>> {
+fn fetch(at: SocketAddr, code: &str) -> io::Result<Option<Came>> {
     let mut pc = TcpStream::connect_timeout(&at, Duration::from_secs(5))?;
     pc.set_read_timeout(Some(Duration::from_secs(20)))?;
     pc.set_write_timeout(Some(Duration::from_secs(10)))?;
@@ -121,7 +184,7 @@ fn fetch(at: SocketAddr, code: &str) -> io::Result<Option<Vec<u8>>> {
     send(&mut pc, &proof)?;
     // Hung up on: it wasn't the code.
     let Ok(sealed) = receive(&mut pc, BIG) else { return Ok(None) };
-    Ok(open_with(&key, 2, &sealed))
+    Ok(open_with(&key, 2, &sealed).map(|bytes| Came { bytes, pc, key }))
 }
 
 /// Waits for the phone until it comes, the time is over or it fails too often.
@@ -159,17 +222,37 @@ fn wait(turn: u32, code: String, listener: TcpListener, calls: Option<UdpSocket>
     }
 }
 
-/// Where the computer is: by calling out to the network, or the address that was written.
-fn find(address: &str) -> Option<SocketAddr> {
+/// What the square code on the screen says: the number and where to ask.
+fn link(code: &str, at: &str) -> String {
+    format!("rustifyt://pair?c={code}&a={at}")
+}
+
+/// The code and the addresses of such a link. Nothing but numbers gets through.
+pub fn read_link(text: &str) -> Option<(String, String)> {
+    let (code, at) = text.strip_prefix("rustifyt://pair?c=")?.split_once("&a=")?;
+    let fine = code.len() == 8 && code.chars().all(|c| c.is_ascii_digit()) && at.len() < 80 && at.chars().all(|c| c.is_ascii_digit() || c == '.' || c == ',');
+    fine.then(|| (code.into(), at.into()))
+}
+
+/// A link that came from outside is waiting for the person's yes.
+static OFFERED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub fn offered() -> bool {
+    OFFERED.load(SeqCst)
+}
+
+/// Where the computer is: by calling out to the network, or the addresses that were given.
+fn find(addresses: &str) -> Option<SocketAddr> {
     let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
     socket.set_broadcast(true).ok()?;
     socket.set_read_timeout(Some(Duration::from_millis(700))).ok()?;
-    let to: Ipv4Addr = match address.trim() {
-        "" => Ipv4Addr::BROADCAST,
-        a => a.parse().ok().filter(|a: &Ipv4Addr| a.is_private())?,
-    };
-    for _ in 0..4 {
-        socket.send_to(ASK, (to, PORT)).ok()?;
+    // Only addresses of the home network.
+    let mut to: Vec<Ipv4Addr> = addresses.split(',').filter_map(|a| a.trim().parse().ok()).filter(|a: &Ipv4Addr| a.is_private()).collect();
+    if to.is_empty() && !addresses.trim().is_empty() {
+        return None;
+    }
+    to.push(Ipv4Addr::BROADCAST);
+    for turn in 0..to.len() * 3 {
+        let _ = socket.send_to(ASK, (to[turn % to.len()], PORT));
         let mut port = [0; 2];
         if let Ok((2, from)) = socket.recv_from(&mut port) {
             return Some(SocketAddr::new(from.ip(), u16::from_be_bytes(port)));
@@ -178,12 +261,38 @@ fn find(address: &str) -> Option<SocketAddr> {
     None
 }
 
-/// The address of this computer in its own network. Nothing is sent to find it out.
+/// The addresses of this computer in its own networks. Nothing is sent to find them out: only
+/// which way each would go is asked. With several cards, the phone tries them all.
 fn own_address() -> String {
-    UdpSocket::bind("0.0.0.0:0")
-        .and_then(|s| s.connect("192.168.0.1:9").and_then(|_| s.local_addr()))
-        .map(|a| a.ip().to_string())
-        .unwrap_or_default()
+    let mut found: Vec<String> = Vec::new();
+    for way in ["8.8.8.8:9", "192.168.0.1:9", "192.168.1.1:9", "10.0.0.1:9"] {
+        let at = UdpSocket::bind("0.0.0.0:0").and_then(|s| s.connect(way).and_then(|_| s.local_addr()));
+        if let Ok(std::net::IpAddr::V4(ip)) = at.map(|a| a.ip()) {
+            if ip.is_private() && !found.contains(&ip.to_string()) && found.len() < 3 {
+                found.push(ip.to_string());
+            }
+        }
+    }
+    found.join(",")
+}
+
+/// The square code: black on white with its margin, which is what cameras read best.
+fn square_code(ui: &mut Ui, text: &str) {
+    let Ok(code) = qrcodegen::QrCode::encode_text(text, qrcodegen::QrCodeEcc::Medium) else { return };
+    let whole = row(ui, 236.);
+    let side = whole.height().min(whole.width());
+    let card = sub(whole, (whole.width() - side) / 2., 0., side, side);
+    ui.painter().fill(card, 18., WHITE);
+    // A whole number of pixels to each little square, or thin lines show between them.
+    let unit = (side / (code.size() + 6) as f32).floor().max(1.);
+    let edge = (side - unit * code.size() as f32) / 2.;
+    for y in 0..code.size() {
+        for x in 0..code.size() {
+            if code.get_module(x, y) {
+                ui.painter().fill(sub(card, edge + x as f32 * unit, edge + y as f32 * unit, unit, unit), 0., Color::BLACK);
+            }
+        }
+    }
 }
 
 fn new_code() -> Option<String> {
@@ -216,6 +325,38 @@ fn read_lists() -> Vec<(String, u64, String)> {
     .collect()
 }
 
+/// A cover's file name, and nothing that goes anywhere else.
+fn picture(name: &str) -> bool {
+    name.strip_suffix(".jpg").is_some_and(|n| !n.is_empty() && n.len() <= 80 && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'))
+}
+
+/// The covers those lists name, as many as fit in the parcel.
+fn read_photos(dir: &std::path::Path, lists: &[(String, u64, String)]) -> Vec<(String, String)> {
+    use base64::Engine;
+    let mut room = BIG / 2;
+    lists
+        .iter()
+        .filter_map(|(_, _, held)| {
+            let name = serde_json::from_str::<serde_json::Value>(held).ok()?.get("photo")?.as_str()?.to_owned();
+            let data = picture(&name).then(|| std::fs::read(dir.join(&name)).ok()).flatten()?;
+            let text = base64::engine::general_purpose::STANDARD.encode(data);
+            room = room.checked_sub(text.len())?;
+            Some((name, text))
+        })
+        .collect()
+}
+
+fn keep_photos(dir: &std::path::Path, photos: &[(String, String)]) {
+    use base64::Engine;
+    let _ = std::fs::create_dir_all(dir);
+    for (name, text) in photos {
+        let data = base64::engine::general_purpose::STANDARD.decode(text);
+        if let Some(data) = data.ok().filter(|_| picture(name) && !dir.join(name).exists()) {
+            let _ = rustify_core::user_data::write_whole(&dir.join(name), &data);
+        }
+    }
+}
+
 /// Keeps the lists that are new, or newer than the ones here. How many.
 fn keep_lists(dir: &std::path::Path, lists: &[(String, u64, String)]) -> usize {
     let _ = std::fs::create_dir_all(dir);
@@ -236,7 +377,20 @@ impl Desk {
         let mut styles = self.extra.styles.clone();
         styles.retain(|(n, _)| n != "Mi PC");
         styles.push(("Mi PC".into(), self.extra.style.clone()));
-        let bundle = Bundle { youtube: rustify_youtube::engine().export_account(), lists: read_lists(), styles, update_key: updater::key() };
+        let data = |name: &str| std::fs::read_to_string(rustify_core::user_data::data_dir().join(name)).ok();
+        let lists = read_lists();
+        let bundle = Bundle {
+            youtube: rustify_youtube::engine().export_account(),
+            photos: read_photos(&lists_dir(), &lists),
+            lists,
+            styles,
+            update_key: updater::key(),
+            spotify: !self.jobs.guest,
+            loved: self.extra.loved.iter().cloned().collect(),
+            likes: kept::all(),
+            taste: data("taste.json"),
+            heard: data("heard.json"),
+        };
         let ready = (|| {
             let code = new_code()?;
             let listener = TcpListener::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
@@ -259,11 +413,26 @@ impl Desk {
             return set(turn, State::Said("El código tiene 8 números."));
         }
         set(turn, State::Looking);
+        // Without Spotify here, it's asked for in the same go.
+        let wants = self.jobs.guest;
+        let rt = tokio::runtime::Handle::current();
         std::thread::spawn(move || {
             let came = match find(&address) {
                 None => State::Said("No encuentro tu PC. Usa el mismo wifi, o escribe la dirección que muestra."),
                 Some(at) => match fetch(at, &code) {
-                    Ok(Some(bytes)) => serde_json::from_slice(&bytes).map_or(State::Said("Lo que llegó no se entiende. Actualiza las dos apps."), |b| State::Came(Box::new(b))),
+                    Ok(Some(came)) => match serde_json::from_slice::<Bundle>(&came.bytes) {
+                        Ok(b) => {
+                            let login = (wants && b.spotify).then(|| rt.block_on(rustify_core::login::start_device_login(rustify_core::login::DEFAULT_SCOPES)).ok()).flatten();
+                            let page = login.as_ref().map(|d| if d.verification_uri_complete.is_empty() { d.verification_uri.clone() } else { d.verification_uri_complete.clone() });
+                            came.ask(page.as_deref().unwrap_or_default());
+                            set(turn, State::Came(Box::new(b)));
+                            if let Some(d) = login {
+                                rt.block_on(enter_spotify(d));
+                            }
+                            return;
+                        }
+                        Err(_) => State::Said("Lo que llegó no se entiende. Actualiza las dos apps."),
+                    },
                     Ok(None) => State::Said("Ese no es el código."),
                     Err(_) => State::Said("Se cortó la conexión. Inténtalo otra vez."),
                 },
@@ -272,7 +441,21 @@ impl Desk {
         });
     }
 
+    /// The square code was read. With our own camera it goes at once; a link from anywhere
+    /// else only fills the boxes in, and the person says yes.
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    pub fn pair_link(&mut self, text: &str, ours: bool) {
+        let Some((code, at)) = read_link(text) else { return };
+        *TYPED.lock().unwrap_or_else(|e| e.into_inner()) = (code, at);
+        self.go(Route::Settings);
+        OFFERED.store(true, SeqCst);
+        if ours {
+            self.pair_fetch();
+        }
+    }
+
     fn pair_keep(&mut self, b: Bundle) {
+        keep_photos(&lists_dir(), &b.photos);
         keep_lists(&lists_dir(), &b.lists);
         if let Some(key) = &b.update_key {
             updater::keep_key(key);
@@ -285,6 +468,19 @@ impl Desk {
         if let Some(account) = b.youtube {
             tokio::spawn(async move { rustify_youtube::engine().import_account(account).await });
         }
+        self.extra.loved.extend(b.loved);
+        for t in b.likes.iter().rev() {
+            let _ = kept::set(t, true);
+        }
+        let dir = rustify_core::user_data::data_dir();
+        let _ = std::fs::create_dir_all(&dir);
+        for (name, held) in [("taste.json", &b.taste), ("heard.json", &b.heard)] {
+            if let Some(held) = held.as_ref().filter(|h| serde_json::from_str::<serde_json::Value>(h).is_ok()) {
+                let _ = rustify_core::user_data::write_whole(&dir.join(name), held.as_bytes());
+            }
+        }
+        self.v.magic.reload();
+        self.v.heard.reload();
         for r in [Route::library(), Route::Mixes] {
             if self.pages.contains_key(&r) {
                 self.reload(r);
@@ -292,13 +488,23 @@ impl Desk {
         }
         self.save();
         let turn = TURN.load(SeqCst);
-        set(turn, State::Said(if account { "Listo: llegaron tu cuenta de YouTube, tus playlists y tus estilos." } else { "Listo: llegaron tus playlists y tus estilos." }));
+        set(turn, State::Said(if b.spotify && self.jobs.guest {
+            "Llegaron tus cosas. Pulsa «Aceptar» en la página de Spotify que se abrió en tu PC."
+        } else if account {
+            "Listo: llegaron tu cuenta de YouTube, tus playlists, tus me encanta y tus estilos."
+        } else {
+            "Listo: llegaron tus playlists, tus me encanta y tus estilos."
+        }));
     }
 
     /// Its part of the settings.
     pub fn pair_settings(&mut self, ui: &mut Ui) {
         let phone = cfg!(target_os = "android");
         heading(ui, if phone { "Traer mis cosas de la PC" } else { "Pasar mis cosas al celular" });
+        if let Some(url) = PAGE.lock().unwrap_or_else(|e| e.into_inner()).take() {
+            ui.ctx.host_commands.push(rust_glass::context::HostCommand::OpenUrl(url));
+            *STATE.lock().unwrap_or_else(|e| e.into_inner()) = State::Said("Pulsa «Aceptar» en la página de Spotify y tu celular entra solo.");
+        }
         let mut came = None;
         let (mut again, mut close, mut editing) = (false, false, false);
         {
@@ -310,7 +516,9 @@ impl Desk {
             }
             match &*state {
                 State::Showing { code, at, since } => {
-                    para(ui, "En el celular abre Ajustes, «Traer mis cosas de la PC», y escribe este código. Los dos en el mismo wifi.");
+                    para(ui, "En el celular abre Ajustes, pulsa «Escanear el código QR» y apunta aquí. Los dos en el mismo wifi.");
+                    square_code(ui, &link(code, at));
+                    para(ui, "O escribe allí estos 8 números:");
                     let a = row(ui, 62.);
                     center(ui, a, &format!("{} {}", &code[..4], &code[4..]), 40., Weight::Bold, WHITE);
                     if !at.is_empty() {
@@ -333,6 +541,12 @@ impl Desk {
                     }
                     if phone {
                         para(ui, "En la PC abre Ajustes y pulsa «Vincular el celular». Spotify se conecta aquí con su propio código.");
+                        let a = row(ui, 48.);
+                        if pill(ui, "pair-scan", a, "Escanear el código QR", Some(Icon::Connect), true) {
+                            #[cfg(target_os = "android")]
+                            droid::ask("scan", "");
+                        }
+                        para(ui, "O escribe el código a mano:");
                         let mut typed = TYPED.lock().unwrap_or_else(|e| e.into_inner());
                         let a = row(ui, 46.);
                         ui.in_rect("pair-code", a, |ui| editing |= ui.add(TextEdit::new(&mut typed.0).hint("Código de 8 números").width(a.width())).focused);
@@ -349,6 +563,9 @@ impl Desk {
             }
         }
         self.v.editing |= editing;
+        if again {
+            OFFERED.store(false, SeqCst);
+        }
         if close {
             TURN.fetch_add(1, SeqCst);
             *STATE.lock().unwrap_or_else(|e| e.into_inner()) = State::Closed;
@@ -373,8 +590,27 @@ mod tests {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let at = listener.local_addr().unwrap();
         let pc = std::thread::spawn(move || serve(listener.accept().unwrap().0, "12345678", b"mine").unwrap_or(false));
-        let got = fetch(at, typed).unwrap();
+        let got = fetch(at, typed).unwrap().map(|came| came.bytes);
         (got, pc.join().unwrap())
+    }
+    #[test]
+    fn the_square_code_is_read_back() {
+        let said = link("24681357", "192.168.1.20,10.0.0.5");
+        let code = qrcodegen::QrCode::encode_text(&said, qrcodegen::QrCodeEcc::Medium).unwrap();
+        let side = (code.size() as usize + 8) * 4;
+        let mut seen = rqrr::PreparedImage::prepare_from_greyscale(side, side, |x, y| if code.get_module(x as i32 / 4 - 4, y as i32 / 4 - 4) { 0 } else { 255 });
+        let (_, text) = seen.detect_grids()[0].decode().unwrap();
+        assert_eq!(read_link(&text), Some(("24681357".into(), "192.168.1.20,10.0.0.5".into())));
+        for bad in ["rustifyt://pair?c=1234&a=", "rustifyt://pair?c=24681357&a=evil.example", "https://x", "rustifyt://dj"] {
+            assert_eq!(read_link(bad), None, "{bad}");
+        }
+    }
+    #[test]
+    fn only_spotifys_pages_are_opened_for_a_phone() {
+        assert!(spotify_page("https://spotify.com/pair?code=ABC"));
+        for bad in ["http://spotify.com/pair", "https://spotify.com.evil.example/", "file:///c:/x", "https://evil.example/"] {
+            assert!(!spotify_page(bad), "{bad}");
+        }
     }
     #[test]
     fn only_the_right_code_gets_anything() {
@@ -387,11 +623,21 @@ mod tests {
     fn serve_for_a_phone() {
         let listener = TcpListener::bind("0.0.0.0:0").unwrap();
         let calls = UdpSocket::bind(("0.0.0.0", PORT)).unwrap();
-        let made = Bundle { youtube: None, lists: vec![("abc0-1.json".into(), 1, r#"{"name":"Prueba de vinculo","created":1,"songs":[]}"#.into())], styles: Vec::new(), update_key: None };
+        let made = Bundle { lists: vec![("abc0-1.json".into(), 1, r#"{"name":"Prueba de vinculo","created":1,"songs":[]}"#.into())], ..Default::default() };
         let turn = TURN.fetch_add(1, SeqCst) + 1;
         wait(turn, "24681357".into(), listener, Some(calls), serde_json::to_vec(&made).unwrap());
         let state = STATE.lock().unwrap();
         assert!(matches!(&*state, State::Said(s) if s.starts_with("Listo")));
+    }
+    #[test]
+    fn a_list_takes_its_cover_with_it() {
+        let (from, to) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        std::fs::write(from.path().join("abc-1.jpg"), b"picture").unwrap();
+        let lists = [("a.json".to_owned(), 1, r#"{"photo":"abc-1.jpg"}"#.to_owned()), ("b.json".to_owned(), 1, r#"{"photo":"../x.jpg"}"#.to_owned())];
+        let photos = read_photos(from.path(), &lists);
+        assert_eq!(photos.len(), 1);
+        keep_photos(to.path(), &photos);
+        assert_eq!(std::fs::read(to.path().join("abc-1.jpg")).unwrap(), b"picture");
     }
     #[test]
     fn nothing_from_outside_chooses_where_it_is_written() {

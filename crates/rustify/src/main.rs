@@ -379,6 +379,25 @@ impl Rustify {
                         self.auth = Auth::Checking;
                         return;
                     }
+                    // A phone with a computer at hand: everything comes from there.
+                    #[cfg(target_os = "android")]
+                    {
+                        let words = tr("Escanear el código QR de tu PC");
+                        let wide = ui.ctx.measure(words, 14.5, Weight::Semibold).x + 34.;
+                        let scan = sub(a, (w - wide) * 0.5, 372., wide, 38.);
+                        let (r, h) = hit(ui, "scan-first", scan, words);
+                        ui.painter().fill(scan, Corner::Capsule, Color::white(0.1 + 0.09 * h));
+                        center(ui, scan, words, 14.5, Weight::Semibold, WHITE);
+                        if r.clicked() {
+                            let _ = std::fs::create_dir_all(user_data::data_dir());
+                            let _ = std::fs::write(guest(), b"");
+                            self.desk = Some(Desk::new(AuthSession::guest()));
+                            self.login_since = None;
+                            self.auth = Auth::Checking;
+                            droid::ask("scan", "");
+                            return;
+                        }
+                    }
                     let slot = if retry {
                         primary
                     } else {
@@ -439,6 +458,9 @@ impl App for Rustify {
         self.pump_tray();
         if let Some(d) = &mut self.desk {
             let a = d.player.snapshot();
+            // Its hearts show outside the app too.
+            #[cfg(target_os = "android")]
+            d.tell_loved();
             if let Some(media) = &mut d.media {
                 d.v.media_error = media.sync(&a).is_err();
             }
@@ -462,6 +484,8 @@ impl App for Rustify {
         self.desk.as_ref().and_then(|d| {
             if d.eco() {
                 Some(Duration::from_micros(33333))
+            } else if cfg!(target_os = "android") && phone::calm() {
+                Some(Duration::from_millis(66))
             } else {
                 d.extra.fps_limit.interval()
             }
@@ -504,6 +528,8 @@ impl App for Rustify {
             if ctx.input.pressed || ctx.input.released || ctx.swipe().is_some() {
                 at.0 = ctx.time;
             }
+            // Left alone, what moves by itself is drawn half as often.
+            phone::set_calm(ctx.time - at.0 > 15.);
             // Long enough for what was flung to stop.
             let fast = ctx.time - at.0 < 2.5 && at.0 > 0.;
             if fast != at.1 {
@@ -517,6 +543,16 @@ impl App for Rustify {
         #[cfg(windows)]
         taskbar::sync(self.desk.as_mut(), ctx);
         let barred = began.elapsed().as_secs_f32() * 1000.;
+        // The computer said yes: the phone starts again with its Spotify.
+        if pair::spotify_came() {
+            let _ = std::fs::remove_file(signed_out());
+            let _ = std::fs::remove_file(guest());
+            if let Some(mut d) = self.desk.take() {
+                d.shutdown(ctx);
+                ready::forget();
+            }
+            self.connect(false);
+        }
         while let Ok(event) = self.rx.try_recv() {
             match event {
                 Auth::Ready(s) => {
@@ -636,6 +672,7 @@ fn run_app() -> Result<(), String> {
     let rt = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(4)
         .enable_all()
+        .on_thread_start(rustify_youtube::behind_the_screen)
         .build()
         .map_err(|e| e.to_string())?;
     let _enter = rt.enter();

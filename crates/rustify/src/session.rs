@@ -1449,6 +1449,9 @@ impl Desk {
         }
         // By place, not by name: a list may have the same song twice.
         let start = ts.iter().take(idx).filter(|t| !self.track_blocked(t)).count().min(tracks.len() - 1);
+        if self.beam(label, uri, &tracks, start, self.audio.shuffle) {
+            return;
+        }
         self.player
             .play_context(label.into(), uri.into(), tracks, start)
     }
@@ -1460,7 +1463,20 @@ impl Desk {
         self.v.started = true;
         self.v.pending_play = None;
         self.v.restore = None;
+        if self.beam(&t.title, &t.uri, std::slice::from_ref(t), 0, false) {
+            return;
+        }
         self.player.play_track(t.clone())
+    }
+    /// While another device sounds, what's picked here sounds there, as with Spotify: this one
+    /// is its remote. Between two RustifYT the songs of YouTube go too. `false`: it plays here.
+    fn beam(&mut self, label: &str, uri: &str, ts: &[Track], start: usize, shuffle: bool) -> bool {
+        let Some(to) = self.remote_target().map(str::to_owned) else { return false };
+        let ours = self.v.connect.cluster.as_ref().and_then(|c| c.active()).is_some_and(|d| d.ours());
+        if !ours && ts.get(start).is_none_or(|t| !t.uri.starts_with("spotify:")) {
+            return false;
+        }
+        connect::Handoff::list(label, uri, ts, start, shuffle).is_some_and(|h| self.connect.hand(&to, &h))
     }
     pub fn play_route(&mut self, ctx: &mut Context, r: Route) {
         if r.uri() == rustify_core::dj::URI {

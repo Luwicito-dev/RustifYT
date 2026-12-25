@@ -11,43 +11,207 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
 import android.graphics.Shader;
+import android.os.Bundle;
 import android.widget.RemoteViews;
 
-/** The player on the home screen. It only changes when the song does: it costs no battery by itself. */
-public final class Widget extends AppWidgetProvider {
+/** The player on the home screen, as a bar and as a disc. They only change when the song does
+ * or its heart: they cost no battery by themselves. */
+public class Widget extends AppWidgetProvider {
+    /** What they show. */
+    static final class Song {
+        String title = "", by = "", from = "";
+        Bitmap cover;
+        boolean playing, running, liked, loved;
+    }
+
+    private static Song last = new Song();
+
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
         // Put there while a song plays, it shows it at once.
-        if (!PlayService.tell(c)) show(c, "", "", null, false, "", false);
+        if (!PlayService.tell(c)) show(c, last);
     }
 
-    /** `from` is where it sounds from: "spotify", "youtube" or neither.
-     * With the app running its buttons move the music; without it, they all open it. */
-    static void show(Context c, String title, String by, Bitmap cover, boolean playing, String from, boolean running) {
+    @Override
+    public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle options) {
+        onUpdate(c, m, new int[] {id});
+    }
+
+    static void show(Context c, Song s) {
+        last = s;
         AppWidgetManager m = AppWidgetManager.getInstance(c);
-        ComponentName here = new ComponentName(c, Widget.class);
-        if (m == null || m.getAppWidgetIds(here).length == 0) return;
+        if (m == null) return;
+        int[] bars = m.getAppWidgetIds(new ComponentName(c, Widget.class));
+        int[] discs = m.getAppWidgetIds(new ComponentName(c, Disc.class));
+        if (bars.length > 0) m.updateAppWidget(bars, bar(c, s));
+        for (int id : discs) m.updateAppWidget(id, disc(c, s, m.getAppWidgetOptions(id)));
+    }
+
+    private static PendingIntent open(Context c) {
+        return PendingIntent.getActivity(c, 10, new Intent(c, MainActivity.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** With the app running the buttons move the music; without it, they all open it. */
+    private static PendingIntent press(Context c, Song s, String what, int code) {
+        if (!s.running) return open(c);
+        return PendingIntent.getBroadcast(c, code, new Intent(c, Press.class).putExtra("press", what), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    private static RemoteViews bar(Context c, Song s) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
-        PendingIntent open = PendingIntent.getActivity(c, 10, new Intent(c, MainActivity.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), PendingIntent.FLAG_IMMUTABLE);
-        v.setTextViewText(R.id.title, title.isEmpty() ? "RustifYT" : title);
-        v.setTextViewText(R.id.by, by);
-        if (cover != null) v.setImageViewBitmap(R.id.cover, round(cover));
+        v.setTextViewText(R.id.title, s.title.isEmpty() ? "RustifYT" : s.title);
+        v.setTextViewText(R.id.by, s.by);
+        if (s.cover != null) v.setImageViewBitmap(R.id.cover, rounded(s.cover, 192, 0.14f));
         else v.setImageViewResource(R.id.cover, R.mipmap.icon);
         // The whole card takes the colour of the cover.
-        v.setInt(R.id.tint, "setColorFilter", colour(cover));
-        v.setImageViewBitmap(R.id.logo, logo(from));
-        v.setImageViewResource(R.id.play, playing ? R.drawable.pause_dark : R.drawable.play_dark);
-        v.setOnClickPendingIntent(R.id.all, open);
-        v.setOnClickPendingIntent(R.id.back, running ? press(c, "back", 11) : open);
-        v.setOnClickPendingIntent(R.id.play, running ? press(c, playing ? "pause" : "play", playing ? 12 : 13) : open);
-        v.setOnClickPendingIntent(R.id.next, running ? press(c, "next", 14) : open);
-        m.updateAppWidget(here, v);
+        int back = colour(s.cover);
+        v.setInt(R.id.tint, "setColorFilter", back);
+        v.setImageViewBitmap(R.id.back, skip(false));
+        v.setImageViewBitmap(R.id.next, skip(true));
+        v.setImageViewBitmap(R.id.play, round(0xFFECEAEA, back, s.playing, 0.5f));
+        v.setImageViewBitmap(R.id.logo, logo(s.from));
+        v.setOnClickPendingIntent(R.id.all, open(c));
+        v.setOnClickPendingIntent(R.id.back, press(c, s, "back", 11));
+        v.setOnClickPendingIntent(R.id.play, press(c, s, s.playing ? "pause" : "play", s.playing ? 12 : 13));
+        v.setOnClickPendingIntent(R.id.next, press(c, s, "next", 14));
+        return v;
     }
 
-    private static PendingIntent press(Context c, String what, int code) {
-        return PendingIntent.getBroadcast(c, code, new Intent(c, Press.class).putExtra("press", what), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    private static RemoteViews disc(Context c, Song s, Bundle options) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.disc);
+        // Kept square, so the buttons stay on the edge of the circle.
+        int w = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH), h = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
+        if (w > 0 && h > 0) {
+            float d = c.getResources().getDisplayMetrics().density;
+            int side = (int) (Math.abs(w - h) / 2f * d);
+            v.setViewPadding(R.id.all, w > h ? side : 0, h > w ? side : 0, w > h ? side : 0, h > w ? side : 0);
+        }
+        v.setImageViewBitmap(R.id.cover, s.cover != null ? rounded(s.cover, 384, 0.5f) : rounded(plain(), 384, 0.5f));
+        int tone = colour(s.cover);
+        float[] hsv = new float[3];
+        Color.colorToHSV(tone, hsv);
+        // A pale shade of the cover for the buttons, and a deep one for what's on them.
+        int pale = Color.HSVToColor(new float[] {hsv[0], Math.min(hsv[1], 0.16f), 0.99f});
+        int deep = Color.HSVToColor(new float[] {hsv[0], Math.min(1f, hsv[1] + 0.05f), 0.38f});
+        v.setImageViewBitmap(R.id.play, square(pale, deep, s.playing));
+        v.setImageViewBitmap(R.id.heart, heart(pale, deep, s.liked, s.loved));
+        v.setOnClickPendingIntent(R.id.cover, open(c));
+        v.setOnClickPendingIntent(R.id.play, press(c, s, s.playing ? "pause" : "play", s.playing ? 12 : 13));
+        v.setOnClickPendingIntent(R.id.heart, press(c, s, "heart", 15));
+        return v;
+    }
+
+    private static Paint paint(int colour) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(colour);
+        return p;
+    }
+
+    private static Bitmap blank(int side) {
+        return Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
+    }
+
+    /** Play, or the two bars of pause, centred and `size` of the side tall. */
+    private static void mark(Canvas g, int side, int colour, boolean playing, float size) {
+        float m = side / 2f, t = side * size / 2f;
+        Paint p = paint(colour);
+        if (playing) {
+            float w = t * 0.46f, gap = t * 0.28f;
+            g.drawRoundRect(m - gap - w, m - t * 0.8f, m - gap, m + t * 0.8f, w * 0.25f, w * 0.25f, p);
+            g.drawRoundRect(m + gap, m - t * 0.8f, m + gap + w, m + t * 0.8f, w * 0.25f, w * 0.25f, p);
+        } else {
+            Path path = new Path();
+            path.moveTo(m - t * 0.52f, m - t * 0.82f);
+            path.lineTo(m + t * 0.82f, m);
+            path.lineTo(m - t * 0.52f, m + t * 0.82f);
+            path.close();
+            softly(p, side * 0.035f);
+            g.drawPath(path, p);
+        }
+    }
+
+    /** Fills and also goes round the edge, so the corners aren't needles. */
+    private static void softly(Paint p, float width) {
+        p.setStyle(Paint.Style.FILL_AND_STROKE);
+        p.setStrokeJoin(Paint.Join.ROUND);
+        p.setStrokeWidth(width);
+    }
+
+    private static Bitmap round(int back, int front, boolean playing, float size) {
+        Bitmap out = blank(144);
+        Canvas g = new Canvas(out);
+        g.drawCircle(72, 72, 72, paint(back));
+        mark(g, 144, front, playing, size);
+        return out;
+    }
+
+    private static Bitmap square(int back, int front, boolean playing) {
+        Bitmap out = blank(192);
+        Canvas g = new Canvas(out);
+        g.drawRoundRect(0, 0, 192, 192, 66, 66, paint(back));
+        mark(g, 192, front, playing, 0.34f);
+        return out;
+    }
+
+    private static Bitmap skip(boolean next) {
+        Bitmap out = blank(120);
+        Canvas g = new Canvas(out);
+        if (!next) g.scale(-1, 1, 60, 60);
+        Paint p = paint(0xFFECEAEA);
+        Path path = new Path();
+        path.moveTo(30, 34);
+        path.lineTo(72, 60);
+        path.lineTo(30, 86);
+        path.close();
+        softly(p, 7);
+        g.drawPath(path, p);
+        g.drawRoundRect(78, 30, 92, 90, 4, 4, paint(0xFFECEAEA));
+        return out;
+    }
+
+    /** A heart as wide as `w`, with its middle at x, y. */
+    private static Path heartAt(float x, float y, float w) {
+        Path p = new Path();
+        p.moveTo(x, y + w * 0.42f);
+        p.cubicTo(x - w * 0.72f, y - w * 0.02f, x - w * 0.46f, y - w * 0.62f, x, y - w * 0.22f);
+        p.cubicTo(x + w * 0.46f, y - w * 0.62f, x + w * 0.72f, y - w * 0.02f, x, y + w * 0.42f);
+        p.close();
+        return p;
+    }
+
+    /** Empty, liked, or two hearts for the ones that are loved. */
+    private static Bitmap heart(int back, int front, boolean liked, boolean loved) {
+        Bitmap out = blank(168);
+        Canvas g = new Canvas(out);
+        g.drawCircle(84, 84, 84, paint(back));
+        Paint p = paint(front);
+        if (loved) {
+            g.drawPath(heartAt(70, 90, 64), p);
+            // The second one is cut out of the first with the colour of the button.
+            Paint edge = paint(back);
+            softly(edge, 10);
+            g.drawPath(heartAt(108, 70, 46), edge);
+            g.drawPath(heartAt(108, 70, 46), p);
+        } else {
+            if (!liked) {
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(8);
+                p.setStrokeJoin(Paint.Join.ROUND);
+            }
+            g.drawPath(heartAt(84, 86, 72), p);
+        }
+        return out;
+    }
+
+    private static Bitmap plain() {
+        Bitmap out = blank(64);
+        out.eraseColor(0xFF2E2750);
+        return out;
     }
 
     /** The cover's, dark enough for white letters. */
@@ -67,43 +231,44 @@ public final class Widget extends AppWidgetProvider {
             all += w;
         }
         Color.RGBToHSV((int) (r / all), (int) (g / all), (int) (b / all), hsv);
-        hsv[1] = hsv[1] < 0.12f ? hsv[1] : Math.max(0.35f, Math.min(0.65f, hsv[1]));
-        hsv[2] = Math.max(0.26f, Math.min(0.46f, hsv[2]));
+        hsv[1] = hsv[1] < 0.12f ? hsv[1] : Math.max(0.35f, Math.min(0.62f, hsv[1]));
+        hsv[2] = Math.max(0.34f, Math.min(0.58f, hsv[2]));
         return Color.HSVToColor(hsv);
     }
 
     /** RustifYT's own mark: green when it sounds from Spotify, red from YouTube, both halves otherwise. */
     private static Bitmap logo(String from) {
-        int side = 96;
-        Bitmap out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
+        Bitmap out = blank(96);
         Canvas g = new Canvas(out);
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         int green = 0xFF1ED760, red = 0xFFFF2D46;
-        p.setColor(from.equals("youtube") ? red : green);
-        g.drawCircle(48, 48, 48, p);
-        if (!from.equals("youtube") && !from.equals("spotify")) {
-            p.setColor(red);
-            g.drawArc(0, 0, side, side, -90, 180, true, p);
-        }
-        p.setColor(Color.WHITE);
+        g.drawCircle(48, 48, 48, paint(from.equals("youtube") ? red : green));
+        if (!from.equals("youtube") && !from.equals("spotify")) g.drawArc(0, 0, 96, 96, -90, 180, true, paint(red));
+        Paint white = paint(Color.WHITE);
         float[] tall = {16, 34, 52, 30, 14};
         for (int i = 0; i < 5; i++) {
             float x = 24 + i * 12;
-            g.drawRoundRect(x - 3.5f, 48 - tall[i] / 2, x + 3.5f, 48 + tall[i] / 2, 3.5f, 3.5f, p);
+            g.drawRoundRect(x - 3.5f, 48 - tall[i] / 2, x + 3.5f, 48 + tall[i] / 2, 3.5f, 3.5f, white);
         }
         return out;
     }
 
-    private static Bitmap round(Bitmap b) {
-        int side = Math.min(256, Math.min(b.getWidth(), b.getHeight()));
+    /** The middle square of the picture, `side` pixels, its corners `corner` of the side. */
+    private static Bitmap rounded(Bitmap b, int side, float corner) {
         int cut = Math.min(b.getWidth(), b.getHeight());
-        Bitmap middle = Bitmap.createBitmap(b, (b.getWidth() - cut) / 2, (b.getHeight() - cut) / 2, cut, cut);
-        Bitmap small = Bitmap.createScaledBitmap(middle, side, side, true);
-        Bitmap out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setShader(new BitmapShader(small, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
-        new Canvas(out).drawRoundRect(0, 0, side, side, side * 0.32f, side * 0.32f, p);
+        BitmapShader shader = new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        Matrix m = new Matrix();
+        m.setTranslate(-(b.getWidth() - cut) / 2f, -(b.getHeight() - cut) / 2f);
+        m.postScale(side / (float) cut, side / (float) cut);
+        shader.setLocalMatrix(m);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        p.setShader(shader);
+        Bitmap out = blank(side);
+        new Canvas(out).drawRoundRect(new RectF(0, 0, side, side), side * corner, side * corner, p);
         return out;
+    }
+
+    /** The round one. */
+    public static final class Disc extends Widget {
     }
 
     /** A button of the widget. If the system closed the app meanwhile, there is nobody to tell. */

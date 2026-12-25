@@ -16,6 +16,15 @@ pub fn set_edges(n: [f32; 5]) {
 }
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 static LOW: AtomicBool = AtomicBool::new(false);
+static CALM: AtomicBool = AtomicBool::new(false);
+/// Nobody has touched the screen for a while.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub fn set_calm(on: bool) {
+    CALM.store(on, Relaxed);
+}
+pub fn calm() -> bool {
+    CALM.load(Relaxed)
+}
 /// The phone says it's short of battery, or that it's saving it.
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 pub fn set_low(on: bool) {

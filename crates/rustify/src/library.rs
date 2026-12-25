@@ -492,6 +492,10 @@ impl Desk {
     }
     pub fn settings(&mut self, ui: &mut Ui) {
         title(ui, tr("Settings"));
+        // Come from the square code: its part goes first.
+        if pair::offered() {
+            self.pair_settings(ui);
+        }
         let a = row(ui, 42.);
         if self.sift(ui, sub(a, 0., 0., a.width().min(420.), 40.)) {
             self.sifted(ui);
@@ -512,6 +516,9 @@ impl Desk {
         }
     }
     fn settings_accounts(&mut self, ui: &mut Ui) {
+        if !pair::offered() {
+            self.pair_settings(ui);
+        }
         let (name, face) = match self.pages.get(&Route::Profile).map(AsRef::as_ref) {
             Some(Page::Profile(user)) => (user.display_name.clone(), Some(user.avatar.clone())),
             _ => (tr("Spotify account").to_owned(), None),
@@ -966,7 +973,6 @@ impl Desk {
         if self.v.proxy_new {
             para(ui, "Se usa al volver a abrir RustifYT. Spotify Connect y la ventana de Google van aparte.");
         }
-        self.pair_settings(ui);
         heading(ui, tr("Storage"));
         let a = self.setting(ui, tr("Cache limit after restart"));
         let limits = [512, 1024, 2048, 4096, 8192];
@@ -1050,11 +1056,19 @@ impl Desk {
             let b = self.setting(ui, "Llave de GitHub (si el repositorio es privado)");
             let r = ui.in_rect("update-key", b, |ui| ui.add(TextEdit::new(&mut self.v.update_key).hint("github_pat_…").width(b.width())));
             self.v.editing |= r.focused;
-            if r.focused && !self.v.update_key.trim().is_empty() {
-                updater::keep_key(self.v.update_key.trim());
+            let typed = self.v.update_key.trim();
+            if r.focused && !typed.is_empty() && updater::key().as_deref() != Some(typed) {
+                updater::keep_key(typed);
+                // Once it's whole, it's tried at once.
+                if typed.len() >= 40 {
+                    self.updater.check_now();
+                }
             }
             if updater::key().is_some() {
                 para(ui, "Ya hay una llave guardada. Al vincular el celular se le pasa sola.");
+            } else {
+                ui.hyperlink(tr("Crear la llave en GitHub"), updater::NEW_KEY);
+                para(ui, "En esa página elige «Only select repositories», marca RustifYT, pulsa «Generate token» y pega aquí la llave.");
             }
         }
         para(ui, "RustifYT no pertenece a Spotify ni a YouTube. Nació del código libre de Rustify (licencia MIT).");

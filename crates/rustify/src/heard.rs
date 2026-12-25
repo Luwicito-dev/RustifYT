@@ -35,6 +35,9 @@ pub fn now() -> u64 {
     SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 impl Heard {
+    pub fn reload(&mut self) {
+        self.loaded = false;
+    }
     fn load(&mut self) {
         if !std::mem::replace(&mut self.loaded, true) && !cfg!(test) {
             self.list = user_data::read_whole(&path()).unwrap_or_default();

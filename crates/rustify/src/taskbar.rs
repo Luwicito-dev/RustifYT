@@ -24,7 +24,7 @@ pub const ACTIONS: [&str; 9] = [
     "Aleatorio mágico",
     "Aleatorio",
     "Repetir",
-    "Ir al mejor momento",
+    "Empezar en el mejor momento",
 ];
 /// The ones there are before anything is chosen.
 pub const USUAL: [usize; 6] = [0, 5, 1, 2, 3, 8];
@@ -191,7 +191,8 @@ fn draw(kind: usize, side: usize) -> Vec<u32> {
     let color = match kind & !ON {
         5 => 0x0062db99,
         6 if kind & ON != 0 => 0x00ff5c8a,
-        11 => 0x00ffcf4d,
+        11 if kind & ON != 0 => 0x00ffcf4d,
+        11 => 0x00ffffff,
         _ if kind & ON != 0 => 0x0062db99,
         _ => 0x00ffffff,
     };
@@ -256,7 +257,14 @@ pub fn sync(mut desk: Option<&mut Desk>, ctx: &mut Context) {
                     d.player.set_shuffle(on);
                 }
                 7 => d.cycle_repeat_active(),
-                _ => d.go_best(ctx),
+                // A switch: on, this one goes to its best moment and the next ones start there.
+                _ => {
+                    let on = !d.extra.star_mode;
+                    d.set_star_mode(ctx, on);
+                    if on && d.best_now().is_some() {
+                        d.go_best(ctx);
+                    }
+                }
             }
         }
     }
@@ -277,6 +285,7 @@ pub fn sync(mut desk: Option<&mut Desk>, ctx: &mut Context) {
                 shuffle: d.audio.shuffle && !d.audio.magic,
                 repeat: d.audio.repeat != rustify_player::RepeatMode::Off,
                 one: d.audio.repeat == rustify_player::RepeatMode::Track,
+                star: d.extra.star_mode,
             };
             chosen(&d.extra.taskbar)
                 .into_iter()
@@ -314,6 +323,7 @@ pub fn sync(mut desk: Option<&mut Desk>, ctx: &mut Context) {
             let label = match (action, kind) {
                 (0, 5) => "Quitar de biblioteca",
                 (2, 4) => "Pausar",
+                (8, k) if k & ON != 0 => "Mejor momento activado: pulsa para quitarlo",
                 _ => ACTIONS[action],
             };
             for (slot, c) in button.szTip.iter_mut().zip(crate::i18n::tr(label).encode_utf16().take(259)) {
@@ -352,6 +362,7 @@ struct Now {
     shuffle: bool,
     repeat: bool,
     one: bool,
+    star: bool,
 }
 /// The drawing of a button as things are.
 fn picture(action: usize, now: &Now) -> usize {
@@ -365,7 +376,7 @@ fn picture(action: usize, now: &Now) -> usize {
         5 => 7 | lit(now.magic),
         6 => 8 | lit(now.shuffle),
         7 => (if now.one { 10 } else { 9 }) | lit(now.repeat),
-        _ => 11,
+        _ => 11 | lit(now.star),
     }
 }
 

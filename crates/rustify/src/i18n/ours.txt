@@ -847,7 +847,6 @@ Para llevarte contigo|To take with you|Zum Mitnehmen|Do zabrania ze sobą|Воз
 Preparando la descarga…|Preparing the download…|Download wird vorbereitet…|Przygotowywanie pobierania…|Подготовка к загрузке…
 Quitada de las descargas|Removed from downloads|Aus den Downloads entfernt|Usunięto z pobranych|Удалено из загрузок
 Quitar todas|Remove all|Alle entfernen|Usuń wszystkie|Удалить все
-¿Quitar todas?|Remove all?|Alle entfernen?|Usunąć wszystkie?|Удалить все?
 Reintentar {count}|Retry {count}|{count} erneut versuchen|Ponów {count}|Повторить {count}
 Se descarga a la máxima calidad|Downloading at the highest quality|Wird in höchster Qualität geladen|Pobieranie w najwyższej jakości|Скачивается в лучшем качестве
 Seguir descargando|Keep downloading|Weiter herunterladen|Pobieraj dalej|Продолжить загрузку
@@ -1095,3 +1094,20 @@ La calidad de tus audífonos (24 bits, 96 kHz o más) se elige en Windows; Rusti
 Abrir los ajustes de sonido de Windows|Open Windows sound settings|Windows-Soundeinstellungen öffnen|Otwórz ustawienia dźwięku Windows|Открыть настройки звука Windows
 Llave de GitHub (si el repositorio es privado)|GitHub key (if the repository is private)|GitHub-Schlüssel (bei privatem Repository)|Klucz GitHub (gdy repozytorium jest prywatne)|Ключ GitHub (если репозиторий приватный)
 Ya hay una llave guardada. Al vincular el celular se le pasa sola.|A key is already saved. Linking the phone passes it on.|Ein Schlüssel ist gespeichert. Beim Koppeln geht er ans Handy.|Klucz jest zapisany. Przy łączeniu trafi na telefon.|Ключ сохранён. При связывании он перейдёт на телефон.
+Falta la llave de GitHub|The GitHub key is missing|Der GitHub-Schlüssel fehlt|Brakuje klucza GitHub|Нет ключа GitHub
+Crear la llave en GitHub|Create the key on GitHub|Schlüssel auf GitHub erstellen|Utwórz klucz na GitHubie|Создать ключ на GitHub
+En esa página elige «Only select repositories», marca RustifYT, pulsa «Generate token» y pega aquí la llave.|On that page choose “Only select repositories”, tick RustifYT, press “Generate token” and paste the key here.|Wähle dort „Only select repositories“, markiere RustifYT, drücke „Generate token“ und füge den Schlüssel hier ein.|Na tej stronie wybierz „Only select repositories”, zaznacz RustifYT, naciśnij „Generate token” i wklej klucz tutaj.|На той странице выберите «Only select repositories», отметьте RustifYT, нажмите «Generate token» и вставьте ключ сюда.
+En el celular abre Ajustes, pulsa «Escanear el código QR» y apunta aquí. Los dos en el mismo wifi.|On the phone open Settings, press “Scan the QR code” and point it here. Both on the same Wi-Fi.|Öffne am Handy die Einstellungen, tippe auf „QR-Code scannen“ und richte es hierher. Beide im selben WLAN.|Na telefonie otwórz Ustawienia, naciśnij „Zeskanuj kod QR” i skieruj tutaj. Oba w tej samej sieci Wi-Fi.|На телефоне откройте настройки, нажмите «Сканировать QR-код» и наведите сюда. Оба в одной сети Wi-Fi.
+O escribe allí estos 8 números:|Or type these 8 digits there:|Oder gib dort diese 8 Ziffern ein:|Albo wpisz tam te 8 cyfr:|Или введите там эти 8 цифр:
+Escanear el código QR|Scan the QR code|QR-Code scannen|Zeskanuj kod QR|Сканировать QR-код
+Escanear el código QR de tu PC|Scan your computer’s QR code|QR-Code deines PCs scannen|Zeskanuj kod QR z komputera|Сканировать QR-код компьютера
+O escribe el código a mano:|Or type the code:|Oder gib den Code ein:|Albo wpisz kod:|Или введите код:
+Llegaron tus cosas. Pulsa «Aceptar» en la página de Spotify que se abrió en tu PC.|Your things arrived. Press “Accept” on the Spotify page opened on your computer.|Deine Sachen sind da. Tippe auf der Spotify-Seite am PC auf „Akzeptieren“.|Twoje rzeczy dotarły. Naciśnij „Akceptuję” na stronie Spotify na komputerze.|Ваши данные получены. Нажмите «Принять» на странице Spotify на компьютере.
+Pulsa «Aceptar» en la página de Spotify y tu celular entra solo.|Press “Accept” on the Spotify page and your phone signs in by itself.|Tippe auf der Spotify-Seite auf „Akzeptieren“, dann meldet sich dein Handy an.|Naciśnij „Akceptuję” na stronie Spotify, a telefon zaloguje się sam.|Нажмите «Принять» на странице Spotify, и телефон войдёт сам.
+Listo: llegaron tu cuenta de YouTube, tus playlists, tus me encanta y tus estilos.|Done: your YouTube account, playlists, loved songs and styles arrived.|Fertig: YouTube-Konto, Playlists, Lieblingssongs und Stile sind da.|Gotowe: konto YouTube, playlisty, ulubione i style dotarły.|Готово: аккаунт YouTube, плейлисты, любимые песни и стили получены.
+Listo: llegaron tus playlists, tus me encanta y tus estilos.|Done: your playlists, loved songs and styles arrived.|Fertig: Playlists, Lieblingssongs und Stile sind da.|Gotowe: playlisty, ulubione i style dotarły.|Готово: плейлисты, любимые песни и стили получены.
+Empezar en el mejor momento|Start at the best moment|Am besten Moment beginnen|Zaczynaj od najlepszego momentu|Начинать с лучшего момента
+Mejor momento activado: pulsa para quitarlo|Best moment is on: click to turn it off|Bester Moment ist an: klicken zum Ausschalten|Najlepszy moment włączony: kliknij, aby wyłączyć|Лучший момент включён: нажмите, чтобы отключить
+¿Estás seguro?|Are you sure?|Bist du sicher?|Na pewno?|Вы уверены?
+Se borrarán todas tus descargas de este aparato.|All your downloads will be removed from this device.|Alle Downloads werden von diesem Gerät entfernt.|Wszystkie pobrane pliki zostaną usunięte z tego urządzenia.|Все загрузки будут удалены с этого устройства.
+Se borrará la descarga de esta playlist de este aparato.|This playlist's download will be removed from this device.|Der Download dieser Playlist wird von diesem Gerät entfernt.|Pobrana playlista zostanie usunięta z tego urządzenia.|Загрузка этого плейлиста будет удалена с этого устройства.

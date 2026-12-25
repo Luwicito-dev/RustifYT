@@ -42,12 +42,15 @@ uuid = { version = "1", features = ["v4"] }
 spake2 = "0.4"
 chacha20poly1305 = "0.10"
 getrandom = "0.2"
+qrcodegen = "1.8"
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 tokio-tungstenite = { version = "0.28", features = ["native-tls"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "0.22"
+# Reads the code the computer shows, for the camera.
+rqrr = { version = "0.11", default-features = false }
 # Its fast kernel is only for the newest processors, and closes the app on the others.
 fxtranslate = { version = "0.5.1", features = ["portable"] }
 tokio-tungstenite = { version = "0.28", features = ["rustls-tls-webpki-roots"] }
@@ -64,6 +67,7 @@ rust_h264 = "0.6.1"
 libc = "0.2"
 
 [dev-dependencies]
+rqrr = { version = "0.11", default-features = false }
 tempfile = "3"
 rust_h264 = "0.6.1"
 

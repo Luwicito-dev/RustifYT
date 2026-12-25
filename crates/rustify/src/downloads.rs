@@ -23,8 +23,8 @@ pub struct Downloads {
     /// Lists on their way, to say so when they're whole.
     awaited: HashSet<String>,
     down: bool,
-    /// Asked once to remove everything.
-    sure: f64,
+    /// When it was last worked out: a big list downloading changes many times a second.
+    seen_at: Option<Instant>,
 }
 
 /// Whether the system has any network at all. It asks nobody outside.
@@ -67,7 +67,12 @@ impl Jobs {
             let j = self.clone();
             tokio::spawn(async move {
                 let mut seen = 0;
+                let mut tried = Instant::now();
                 loop {
+                    if n == 0 && tried.elapsed() > Duration::from_secs(45) {
+                        tried = Instant::now();
+                        offline::retry_later();
+                    }
                     if n == 0 {
                         if !wired() {
                             offline::network(false);
@@ -262,14 +267,16 @@ impl Desk {
             }
         }
         let now = offline::revision();
-        if now == self.v.downloads.revision {
-            if !self.v.downloads.coming.is_empty() {
+        let soon = self.v.downloads.seen_at.is_some_and(|at| at.elapsed() < Duration::from_secs(1));
+        if now == self.v.downloads.revision || soon {
+            if soon || !self.v.downloads.coming.is_empty() {
                 ctx.request_repaint_after(Duration::from_millis(200));
             }
             return;
         }
         let d = &mut self.v.downloads;
         d.revision = now;
+        d.seen_at = Some(Instant::now());
         d.lists = offline::lists().into_iter().map(|l| { let s = offline::sum(&l.tracks); (l, s) }).collect();
         d.songs = Arc::new(offline::all_here());
         d.total = offline::total();
@@ -303,8 +310,7 @@ impl Desk {
     }
     pub fn download_list(&mut self, ctx: &mut Context, uri: &str) {
         if offline::has_list(uri) {
-            offline::drop_list(uri);
-            ctx.toast(Some(Icon::Trash), "Quitada de las descargas");
+            self.popup(ctx, Menu::Drop(uri.to_owned()));
             return;
         }
         if !self.may_download(ctx) {
@@ -372,6 +378,10 @@ impl Desk {
             tooltip(ui.ctx, r.id, a, label);
         }
         if r.clicked() {
+            // What didn't come gets another turn; a list that's kept asks before going.
+            if kept {
+                offline::again();
+            }
             self.download_list(ui.ctx, uri);
         }
     }
@@ -489,16 +499,8 @@ impl Desk {
         if total.never > 0 && button(ui, "downloads-again", &tf("Reintentar {count}", &[("count", &total.never.to_string())]), Icon::Repeat, false) {
             offline::again();
         }
-        if total.all > 0 {
-            let sure = ui.ctx.time - self.v.downloads.sure < 4. && self.v.downloads.sure > 0.;
-            if button(ui, "downloads-clear", if sure { "¿Quitar todas?" } else { "Quitar todas" }, Icon::Trash, false) {
-                if sure {
-                    offline::drop_all();
-                    self.v.downloads.sure = 0.;
-                } else {
-                    self.v.downloads.sure = ui.ctx.time;
-                }
-            }
+        if total.all > 0 && button(ui, "downloads-clear", "Quitar todas", Icon::Trash, false) {
+            self.popup(ui.ctx, Menu::Drop(String::new()));
         }
     }
     fn download_cards(&mut self, ui: &mut Ui, items: &[(LibraryItem, Sum)], cols: usize, kept: bool) {

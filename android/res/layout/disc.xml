@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/all" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/cover" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_margin="6dp" android:scaleType="fitCenter" android:src="@mipmap/icon" />
+    <ImageView android:id="@+id/heart" android:layout_width="52dp" android:layout_height="52dp" android:layout_gravity="top|end" android:scaleType="fitCenter" />
+    <ImageView android:id="@+id/play" android:layout_width="62dp" android:layout_height="62dp" android:layout_gravity="bottom|start" android:scaleType="fitCenter" />
+</FrameLayout>

@@ -70,6 +70,30 @@ impl Handoff {
             when: timestamp(),
         })
     }
+    /// A list picked here to sound in another device, from the chosen song on. Shuffled, that
+    /// one goes first and the rest after it in any order: there they're played as they come.
+    pub fn list(label: &str, uri: &str, ts: &[Track], start: usize, shuffle: bool) -> Option<Self> {
+        let picked = ts.get(start)?;
+        let mut rest: Vec<&Track> = ts[start + 1..].iter().collect();
+        if shuffle {
+            rest.extend(&ts[..start]);
+            let mut seed = timestamp() | 1;
+            for i in (1..rest.len()).rev() {
+                seed ^= seed << 13;
+                seed ^= seed >> 7;
+                seed ^= seed << 17;
+                rest.swap(i, (seed % (i as u64 + 1)) as usize);
+            }
+        }
+        let state = PlayerState {
+            now_playing: Some(picked.clone()),
+            upcoming: std::sync::Arc::new(rest.into_iter().take(MOST).enumerate().map(|(i, t)| rustify_player::UpcomingItem { source: rustify_player::UpcomingSource::Context(i), track: t.clone() }).collect()),
+            context_uri: uri.into(),
+            context_label: label.into(),
+            ..Default::default()
+        };
+        Self::of(&state, false)
+    }
     pub fn pack(&self) -> Option<String> {
         let mut z = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
         z.write_all(&serde_json::to_vec(self).ok()?).ok()?;
@@ -140,6 +164,17 @@ mod tests {
         let uris: Vec<_> = back.tracks.iter().map(|t| t.uri.as_str()).collect();
         assert!(uris.starts_with(&["youtube:track:a", "spotify:track:b", "youtube:track:c"]) && uris.ends_with(&["spotify:track:d"]));
         assert!(Handoff::unpack("no").is_none() && Handoff::of(&PlayerState::default(), false).is_none());
+    }
+    #[test]
+    fn a_list_picked_from_far_goes_from_the_chosen_song() {
+        let ts: Vec<Track> = ["spotify:track:a", "youtube:track:b", "spotify:track:c", "youtube:track:d"].iter().map(|u| song(u)).collect();
+        let uris = |h: Handoff| h.tracks.iter().map(|t| t.uri.clone()).collect::<Vec<_>>();
+        assert_eq!(uris(Handoff::list("x", "rustify:mixed:1", &ts, 1, false).unwrap()), ["youtube:track:b", "spotify:track:c", "youtube:track:d"]);
+        let mut all = uris(Handoff::list("x", "rustify:mixed:1", &ts, 1, true).unwrap());
+        assert_eq!(all[0], "youtube:track:b");
+        all.sort();
+        assert_eq!(all.len(), 4);
+        assert!(Handoff::list("x", "y", &ts, 9, false).is_none());
     }
     #[test]
     fn a_long_queue_goes_in_a_small_parcel() {

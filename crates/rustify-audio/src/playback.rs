@@ -12,6 +12,8 @@ const FADE_SECS: f32 = 0.12;
 
 pub struct Player {
     inner: PlayerInner,
+    /// Its output is stopped: nothing is sent, and the device may sleep.
+    resting: AtomicBool,
 }
 
 enum PlayerInner {
@@ -341,6 +343,7 @@ impl Player {
             .map_err(|e| format!("build output stream: {e}"))?;
         stream.play().map_err(|e| format!("play stream: {e}"))?;
         Ok(Self {
+            resting: AtomicBool::new(false),
             inner: PlayerInner::Full(FullInner {
                 _stream: stream,
                 _device: device,
@@ -498,6 +501,7 @@ impl Player {
         let feed = Feed::new(reader, out_rate, out_channels as usize);
         thread::spawn(move || run_stream_producer(feed, producer_shared, out_rate, out_channels));
         Ok(Self {
+            resting: AtomicBool::new(false),
             inner: PlayerInner::Stream(StreamInner {
                 _stream: stream,
                 _device: device,
@@ -588,7 +592,35 @@ impl Player {
         }
     }
 
+    /// Stops the output of a player that's paused and already silent. A stream left running,
+    /// even with silence, keeps a phone's audio hardware awake and drains its battery.
+    pub fn rest(&self) {
+        let (playing, gain) = match &self.inner {
+            PlayerInner::Full(f) => (f.playing.load(Ordering::Relaxed), f.gain.load(Ordering::Relaxed)),
+            PlayerInner::Stream(s) => (s.shared.playing.load(Ordering::Relaxed), s.shared.gain.load(Ordering::Relaxed)),
+        };
+        if !playing && f32::from_bits(gain) <= 0.0001 && !self.resting.load(Ordering::Relaxed) && self.stream().pause().is_ok() {
+            self.resting.store(true, Ordering::Relaxed);
+        }
+    }
+    fn stream(&self) -> &cpal::Stream {
+        match &self.inner {
+            PlayerInner::Full(f) => &f._stream,
+            PlayerInner::Stream(s) => &s._stream,
+        }
+    }
+    fn rouse(&self) {
+        if self.resting.swap(false, Ordering::Relaxed) && self.stream().play().is_err() {
+            // It can't be started again: it's opened anew, as when the output goes away.
+            match &self.inner {
+                PlayerInner::Full(f) => f.lost.store(true, Ordering::Relaxed),
+                PlayerInner::Stream(s) => s.shared.lost.store(true, Ordering::Relaxed),
+            }
+        }
+    }
+
     pub fn toggle_pause(&self) -> bool {
+        self.rouse();
         match &self.inner {
             PlayerInner::Full(f) => {
                 let now = !f.playing.load(Ordering::Relaxed);
@@ -627,6 +659,7 @@ impl Player {
     }
 
     pub fn resume(&self) {
+        self.rouse();
         match &self.inner {
             PlayerInner::Full(f) => f.playing.store(true, Ordering::Relaxed),
             PlayerInner::Stream(s) => s.shared.playing.store(true, Ordering::Relaxed),

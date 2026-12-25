@@ -1,9 +1,17 @@
-# RustifYT 0.2.0
+# RustifYT 0.2.1
 
 Spotify y YouTube Music en un solo reproductor de cristal.
 
 ## What’s new
 
+- Descargas: una canción que falla un momento se reintenta sola y ya no sale con ✕ ni cuenta como descargada; quitar descargas pide confirmación con «¿Estás seguro?».
+- Descargar una playlist grande ya no le quita el procesador a la pantalla del celular.
+- Desde el celular puedes controlar la PC también con canciones de YouTube: lo que eliges suena allá.
+- Vincular el celular con un código QR: pasa cuentas, playlists mixtas con su portada y descripción, me encanta y lo aprendido.
+- La estrella de la barra de tareas ahora enciende y apaga «empezar en el mejor momento».
+- Widgets nuevos en el celular: la barra con botones grandes y un disco redondo con la portada, pausa y corazón (dos corazones si te encanta).
+- Gasta bastante menos batería: en pausa suelta la salida de audio y deja dormir al celular, y si no tocas la pantalla dibuja a la mitad de ritmo.
+- La llave de las actualizaciones se crea con un enlace ya rellenado, en Ajustes.
 - La app se actualiza sola: avisa cuando hay versión nueva, la baja, comprueba que sea la publicada y se reinicia (en Android, tras tu confirmación). Si tu repositorio es privado, necesita una llave de GitHub en Ajustes.
 - Botones de la barra de tareas de Windows a tu gusto, hasta siete: corazón, me encanta, aleatorio mágico, anterior, pausa, siguiente, repetir y la estrella del mejor momento.
 - El aleatorio mágico aprende de más cosas: lo que guardas o metes en una lista, los «me encanta», los álbumes, cuánto de cada artista sueles oír entero, la duración que te va y en qué servicio acierta más.

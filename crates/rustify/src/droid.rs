@@ -21,7 +21,11 @@ static NEWS: Mutex<Vec<News>> = Mutex::new(Vec::new());
 pub enum News {
     /// The heart and the shuffle of the notification.
     Love,
+    /// The heart of the widget: like it, and once liked, love it or not.
+    Heart,
     Mix,
+    /// What the camera read off the computer's screen.
+    Scanned(String),
     /// A link opened with the app, or shared with it.
     Link(String),
     Voice(Heard),
@@ -86,6 +90,7 @@ fn control(what: &str) {
             player.previous()
         }
         "love" => lock(&NEWS).push(News::Love),
+        "heart" => lock(&NEWS).push(News::Heart),
         "magic" => lock(&NEWS).push(News::Mix),
         _ => {
             if let Some(ms) = what.strip_prefix("seek").and_then(|n| n.parse::<u64>().ok()) {
@@ -133,6 +138,7 @@ fn event(what: &str, with: String) {
             });
         }
         "link" => lock(&NEWS).push(News::Link(with)),
+        "scanned" => lock(&NEWS).push(News::Scanned(with)),
         "away" => {
             if !with.is_empty() {
                 lock(&NEWS).push(News::Away)
@@ -170,6 +176,24 @@ pub extern "system" fn Java_app_rustifyt_Bridge_event<'a>(mut env: EnvUnowned<'a
         }
         event(&what.try_to_string(env)?, with.try_to_string(env)?);
         Ok(())
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+/// One picture of the camera, as brightness only: what the square code in it says, if any.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_rustifyt_Bridge_qr<'a>(mut env: EnvUnowned<'a>, _class: JClass<'a>, seen: jni::objects::JByteArray<'a>, width: i32, height: i32, stride: i32) -> JString<'a> {
+    env.with_env(|env| -> jni::errors::Result<JString<'a>> {
+        let bytes = env.convert_byte_array(&seen)?;
+        let (w, h, stride) = (width.max(0) as usize, height.max(0) as usize, stride.max(0) as usize);
+        if w == 0 || h == 0 || stride < w || bytes.len() < stride * (h - 1) + w {
+            return Ok(JString::default());
+        }
+        let mut image = rqrr::PreparedImage::prepare_from_greyscale(w, h, |x, y| bytes[y * stride + x]);
+        match image.detect_grids().iter().find_map(|g| g.decode().ok()) {
+            Some((_, text)) => JString::from_str(env, text),
+            None => Ok(JString::default()),
+        }
     })
     .resolve::<ThrowRuntimeExAndDefault>()
 }
@@ -231,6 +255,8 @@ fn android_main(app: AndroidApp) {
 pub struct Media {
     jobs: Jobs,
     pub loved: bool,
+    /// One of the best loved.
+    pub adored: bool,
     last: String,
     at: (u64, Instant),
     /// The cover's address, and the file Android reads it from.
@@ -246,7 +272,7 @@ impl Media {
     pub fn start(player: &Player, jobs: Jobs) -> Self {
         let direction = Arc::<std::sync::atomic::AtomicI8>::default();
         *lock(&PLAYER) = Some((player.clone(), direction.clone()));
-        Self { jobs, loved: false, last: String::new(), at: (0, Instant::now()), cover: Arc::default(), direction }
+        Self { jobs, loved: false, adored: false, last: String::new(), at: (0, Instant::now()), cover: Arc::default(), direction }
     }
     fn picture(&self, art: &ImageSet) -> String {
         let Some(url) = art.pick(640) else { return String::new() };
@@ -288,7 +314,7 @@ impl Media {
             "from": from,
             "title": song.title, "by": song.artist_names, "album": song.album.as_ref().map_or("", |a| a.name.as_str()),
             "art": self.picture(&song.art), "long": a.duration_ms, "playing": on, "loading": a.audio_loading,
-            "loved": self.loved, "shuffle": a.shuffle, "love": tr("Like"), "mix": tr("Shuffle"),
+            "loved": self.loved, "adored": self.adored, "shuffle": a.shuffle, "love": tr("Like"), "mix": tr("Shuffle"),
             "say_back": tr("Previous"), "say_next": tr("Next"), "say_play": tr("Play"), "say_pause": tr("Pause"),
         });
         let text = said.to_string();
@@ -312,8 +338,10 @@ impl Media {
 impl Desk {
     pub fn tell_loved(&mut self) {
         let loved = self.audio.now_playing.as_ref().is_some_and(|t| self.saved(&t.uri));
+        let adored = loved && self.audio.now_playing.as_ref().is_some_and(|t| self.loved(t));
         if let Some(m) = &mut self.media {
             m.loved = loved;
+            m.adored = adored;
         }
     }
     /// What came from outside since the last frame.
@@ -329,7 +357,25 @@ impl Desk {
                         self.like(ctx, &t)
                     }
                 }
+                News::Heart => {
+                    if let Some(t) = self.audio.now_playing.clone() {
+                        if self.saved(&t.uri) {
+                            let on = !self.loved(&t);
+                            self.love(ctx, &t, on)
+                        } else {
+                            self.like(ctx, &t)
+                        }
+                    }
+                }
                 News::Mix => self.player.toggle_shuffle(),
+                News::Scanned(text) => {
+                    self.v.expanded = false;
+                    self.pair_link(&text, true)
+                }
+                News::Link(text) if text.starts_with("rustifyt://pair?") => {
+                    self.v.expanded = false;
+                    self.pair_link(&text, false)
+                }
                 News::Link(text) => {
                     // The shortcuts that come out of the icon when it's held.
                     if let Some(to) = text.strip_prefix("rustifyt://") {

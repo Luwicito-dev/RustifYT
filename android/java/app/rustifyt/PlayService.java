@@ -57,13 +57,34 @@ public final class PlayService extends Service {
 
     static boolean tell(Context c) {
         if (now == null || self == null) return false;
-        Widget.show(c, now.optString("title"), now.optString("by"), self.cover, self.playing, now.optString("from"), true);
+        Widget.show(c, self.song(true));
         return true;
     }
 
     /** The app is closing: the widget keeps the song, to open it again. */
     static void rest(Context c) {
-        if (now != null) Widget.show(c, now.optString("title"), now.optString("by"), self == null ? null : self.cover, false, now.optString("from"), false);
+        if (now == null) return;
+        Widget.Song s = new Widget.Song();
+        s.title = now.optString("title");
+        s.by = now.optString("by");
+        s.from = now.optString("from");
+        s.cover = self == null ? null : self.cover;
+        s.liked = now.optBoolean("loved");
+        s.loved = now.optBoolean("adored");
+        Widget.show(c, s);
+    }
+
+    private Widget.Song song(boolean running) {
+        Widget.Song s = new Widget.Song();
+        s.title = now.optString("title");
+        s.by = now.optString("by");
+        s.from = now.optString("from");
+        s.cover = cover;
+        s.playing = playing;
+        s.running = running;
+        s.liked = now.optBoolean("loved");
+        s.loved = now.optBoolean("adored");
+        return s;
     }
 
     /** Only where it goes, that changes much more often. */
@@ -191,10 +212,10 @@ public final class PlayService extends Service {
         if (cover != null) m.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, cover);
         session.setMetadata(m.build());
         state();
-        String is = title + "\n" + by + "\n" + art + playing + now.optString("from");
+        String is = title + "\n" + by + "\n" + art + playing + now.optString("from") + now.optBoolean("loved") + now.optBoolean("adored");
         if (front && is.equals(shown)) return;
         shown = is;
-        Widget.show(this, title, by, cover, playing, now.optString("from"), true);
+        Widget.show(this, song(true));
         Notification.Builder n = new Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.wave)
             .setContentTitle(title)

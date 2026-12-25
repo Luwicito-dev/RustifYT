@@ -19,6 +19,13 @@ const REPO: &str = match option_env!("RUSTIFY_REPO") {
     Some(repo) => repo,
     None => "juandiegoach99-sys/RustifYT",
 };
+/// GitHub. Only a build made to try the updates out asks somewhere else; the key never goes there.
+const API: &str = match option_env!("RUSTIFY_API") {
+    Some(api) => api,
+    None => "https://api.github.com",
+};
+/// The page that makes the key, already filled in.
+pub const NEW_KEY: &str = "https://github.com/settings/personal-access-tokens/new?name=RustifYT&description=Actualizaciones+de+RustifYT&expires_in=365&contents=read";
 fn key_file() -> PathBuf {
     user_data::data_dir().join("update-key")
 }
@@ -134,7 +141,7 @@ fn http_client(seconds: u64) -> Result<reqwest::blocking::Client, String> {
 
 fn fetch_latest() -> Result<Option<UpdateRelease>, String> {
     let client = http_client(18)?;
-    let latest = format!("https://api.github.com/repos/{REPO}/releases/latest");
+    let latest = format!("{API}/repos/{REPO}/releases/latest");
     let release: ReleaseJson = asked(&client, &latest)
         .header("Accept", "application/vnd.github+json")
         .header("Cache-Control", "no-cache")
@@ -163,7 +170,7 @@ fn fetch_latest() -> Result<Option<UpdateRelease>, String> {
         .iter()
         .find(|a| a.name == "SHA256SUMS.txt")
         .ok_or(tr("release has no SHA256SUMS.txt"))?;
-    let ours = format!("https://api.github.com/repos/{REPO}/releases/assets/");
+    let ours = format!("{API}/repos/{REPO}/releases/assets/");
     if !asset.url.starts_with(&ours) || !sums_asset.url.starts_with(&ours) {
         return Err("release asset from somewhere else".into());
     }
@@ -697,6 +704,8 @@ pub struct Updater {
     opened: f64,
     closing_at: Option<f64>,
     restarting: bool,
+    /// When it last asked: the app may stay open for days.
+    asked_at: Option<std::time::Instant>,
 }
 
 impl Default for Updater {
@@ -712,6 +721,7 @@ impl Default for Updater {
             opened: 0.,
             closing_at: None,
             restarting: false,
+            asked_at: None,
         }
     }
 }
@@ -742,6 +752,7 @@ impl Updater {
         }
         self.failed = None;
         self.ready = None;
+        self.asked_at = Some(std::time::Instant::now());
         self.status = tr("Checking for updates…").into();
         self.manual = manual;
         let (tx, rx) = mpsc::channel();
@@ -843,6 +854,9 @@ impl Updater {
 
     pub fn show(&mut self, ctx: &mut Context, reduce: bool) -> bool {
         let now = ctx.time;
+        if self.offer.is_none() && self.asked_at.is_some_and(|at| at.elapsed() > Duration::from_secs(6 * 3600)) {
+            self.check(false);
+        }
         // Poll the background update check.
         if self.check_rx.is_some() {
             let polled = match self.check_rx.as_ref().unwrap().try_recv() {
@@ -875,9 +889,11 @@ impl Updater {
                             }
                         }
                         Ok(Err(_)) | Err(_) => {
-                            self.status = tr("Couldn’t check for updates").into();
+                            // A private repository answers nothing without its key.
+                            let why = if key().is_none() { tr("Falta la llave de GitHub") } else { tr("Couldn’t check for updates") };
+                            self.status = why.into();
                             if self.manual {
-                                ctx.toast(Some(Icon::Warning), tr("Couldn’t check for updates"));
+                                ctx.toast(Some(Icon::Warning), why);
                             }
                         }
                     }

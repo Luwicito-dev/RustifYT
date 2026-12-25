@@ -75,7 +75,7 @@ struct Store {
     want: HashSet<String>,
     coming: HashMap<String, f32>,
     never: HashSet<String>,
-    /// Failed for now: tried again when the app is opened, or asked for once more.
+    /// Failed for now: it waits, and is tried again after a while.
     later: HashSet<String>,
 }
 static STORE: Mutex<Option<Store>> = Mutex::new(None);
@@ -163,10 +163,6 @@ impl Store {
             _ => write(),
         }
     }
-    /// It didn't come, for now or for good.
-    fn gone(&self, uri: &str) -> bool {
-        self.never.contains(uri) || self.later.contains(uri)
-    }
     fn state(&self, uri: &str) -> State {
         if self.saved.have.contains_key(uri) {
             State::Here
@@ -174,7 +170,7 @@ impl Store {
             State::No
         } else if let Some(&part) = self.coming.get(uri) {
             State::Coming(part)
-        } else if self.gone(uri) {
+        } else if self.never.contains(uri) {
             State::Never
         } else {
             State::Waiting
@@ -191,7 +187,7 @@ impl Store {
                     out.bytes += c.bytes;
                 }
                 None if own(&t.uri) => out.here += 1,
-                None if !song(t) || self.gone(&t.uri) => out.never += 1,
+                None if !song(t) || self.never.contains(&t.uri) => out.never += 1,
                 None => (),
             }
         }
@@ -284,7 +280,7 @@ pub fn sum(tracks: &[Track]) -> Sum {
 /// All of it: how many songs were asked for, how many are here, and what they take.
 pub fn total() -> Sum {
     with(|s| {
-        let mut out = Sum { all: s.want.len(), here: s.saved.have.len(), never: s.want.iter().filter(|u| s.gone(u)).count(), bytes: 0 };
+        let mut out = Sum { all: s.want.len(), here: s.saved.have.len(), never: s.want.iter().filter(|u| s.never.contains(*u)).count(), bytes: 0 };
         let mut seen = HashSet::new();
         out.bytes = s.saved.have.values().filter(|c| seen.insert(c.from.as_str())).map(|c| c.bytes).sum();
         out
@@ -355,13 +351,18 @@ pub fn again() {
     });
     REVISION.fetch_add(1, Relaxed);
 }
+/// The ones that failed for a moment get another turn.
+pub fn retry_later() {
+    with(|s| s.later.clear());
+    REVISION.fetch_add(1, Relaxed);
+}
 /// The next song to download, taken so that nobody else brings it too.
 pub fn take() -> Option<Track> {
     with(|s| {
         if s.saved.paused {
             return None;
         }
-        let next = s.saved.songs.iter().chain(s.saved.lists.iter().flat_map(|l| &l.tracks)).find(|t| song(t) && s.state(&t.uri) == State::Waiting).cloned()?;
+        let next = s.saved.songs.iter().chain(s.saved.lists.iter().flat_map(|l| &l.tracks)).find(|t| song(t) && !s.later.contains(&t.uri) && s.state(&t.uri) == State::Waiting).cloned()?;
         s.coming.insert(next.uri.clone(), 0.);
         REVISION.fetch_add(1, Relaxed);
         Some(next)
@@ -445,6 +446,12 @@ fn a_list_is_kept_and_let_go() {
     assert!(!here(&t("a").uri) && open("youtube:track:aa").is_none());
     allow(true);
     let b = take().unwrap();
+    // A failure of the moment isn't the end of the song, nor does it pass for downloaded.
+    missed(&b.uri, false);
+    assert_eq!(state(&b.uri), State::Waiting);
+    assert!(!sum(&l(&["a", "b", "c"]).tracks).whole());
+    retry_later();
+    assert_eq!(take().unwrap().uri, b.uri);
     missed(&b.uri, true);
     assert_eq!(state(&b.uri), State::Never);
     let c = take().unwrap();

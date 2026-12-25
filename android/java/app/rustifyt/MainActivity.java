@@ -84,7 +84,8 @@ public final class MainActivity extends NativeActivity {
     /** As many pictures a second as the screen gives, only while a finger is on it: the rest of
      * the time the screen goes as slow as it likes, which is most of the battery. */
     void fast(boolean on) {
-        float best = 0;
+        // 60 the rest of the time: a 120 Hz screen left to itself often stays at 120.
+        float best = 60;
         if (on) {
             for (android.view.Display.Mode m : getWindowManager().getDefaultDisplay().getSupportedModes()) best = Math.max(best, m.getRefreshRate());
         }
@@ -212,6 +213,12 @@ public final class MainActivity extends NativeActivity {
         unregisterReceiver(battery);
         Voice.stop();
         Bridge.event("away", "1");
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        Update.resume(getApplicationContext());
     }
 
     @Override

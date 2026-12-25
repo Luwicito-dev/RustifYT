@@ -25,10 +25,21 @@ public final class Update extends BroadcastReceiver {
         return c.getSharedPreferences("update", Context.MODE_PRIVATE).getString(KEPT, "");
     }
 
+    /** Waiting for the person to allow installing; it goes on by itself when they come back. */
+    private static String waiting;
+
+    static void resume(Context c) {
+        String path = waiting;
+        if (path == null) return;
+        waiting = null;
+        if (c.getPackageManager().canRequestPackageInstalls()) install(c, path);
+    }
+
     static void install(Context c, String path) {
         // The first time, Android wants to be told that this app may install.
         if (!c.getPackageManager().canRequestPackageInstalls()) {
-            Toast.makeText(c, "Permite instalar desde RustifYT y vuelve a tocar Actualizar", Toast.LENGTH_LONG).show();
+            waiting = path;
+            Toast.makeText(c, "Activa el interruptor y vuelve atrás: la actualización sigue sola", Toast.LENGTH_LONG).show();
             c.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + c.getPackageName()))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             return;
@@ -39,6 +50,8 @@ public final class Update extends BroadcastReceiver {
                 PackageInstaller packages = c.getPackageManager().getPackageInstaller();
                 PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
                 params.setAppPackageName(c.getPackageName());
+                // Once the app has installed itself, Android lets the next ones go without asking.
+                if (android.os.Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
                 int id = packages.createSession(params);
                 File file = new File(path);
                 try (PackageInstaller.Session session = packages.openSession(id)) {
@@ -61,6 +74,11 @@ public final class Update extends BroadcastReceiver {
     public void onReceive(Context c, Intent said) {
         if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(said.getAction())) {
             new File(path(c)).delete();
+            try {
+                c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (Exception e) {
+                // Android may not let it open by itself: the notification is there for that.
+            }
             NotificationManager m = c.getSystemService(NotificationManager.class);
             m.createNotificationChannel(new NotificationChannel("updates", "Actualizaciones", NotificationManager.IMPORTANCE_DEFAULT));
             m.notify(7, new Notification.Builder(c, "updates")

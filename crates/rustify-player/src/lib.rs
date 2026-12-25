@@ -3595,10 +3595,11 @@ impl Engine {
         let mut beside = None::<Beside>;
         // The copy that was heard until now, until it goes quiet.
         let mut going = None::<(Option<AudioOutput>, Instant)>;
+        let (mut held, mut still) = (None, None::<Instant>);
         loop {
             // Drain pending commands.
             loop {
-                let cmd = match self.rx.try_recv() {
+                let cmd = match held.take().map(Ok).unwrap_or_else(|| self.rx.try_recv()) {
                     Ok(cmd) => cmd,
                     Err(TryRecvError::Empty) => break,
                     Err(TryRecvError::Disconnected) => {
@@ -3970,7 +3971,19 @@ impl Engine {
             if changed {
                 self.publish();
             }
-            std::thread::sleep(Duration::from_millis(25));
+            if !self.state.paused || self.state.playing || self.tail.is_some() {
+                still = None;
+                std::thread::sleep(Duration::from_millis(25));
+            } else {
+                // Paused for a while, the output is let go and the thread only wakes for an
+                // order or now and then: a phone can sleep.
+                if still.get_or_insert_with(Instant::now).elapsed() > Duration::from_secs(3) {
+                    if let Some(p) = &self.player {
+                        p.rest();
+                    }
+                }
+                held = self.rx.recv_timeout(Duration::from_millis(if cfg!(target_os = "android") { 700 } else { 250 })).ok();
+            }
         }
     }
 

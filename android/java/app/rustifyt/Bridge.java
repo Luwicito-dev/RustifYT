@@ -21,6 +21,7 @@ public final class Bridge {
     static final Handler UI = new Handler(Looper.getMainLooper());
 
     static native void event(String what, String with);
+    static native String qr(byte[] seen, int width, int height, int stride);
 
     /** What Rust asks for. Comes from any thread. */
     static String call(String what, String with) {
@@ -84,6 +85,9 @@ public final class Bridge {
                 break;
             case "place":
                 PlayService.place(with);
+                break;
+            case "scan":
+                a.startActivity(new Intent(a, ScanActivity.class));
                 break;
             case "youtube":
                 a.startActivityForResult(new Intent(a, LoginActivity.class), MainActivity.LOGIN);
