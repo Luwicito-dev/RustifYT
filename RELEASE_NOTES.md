@@ -1,9 +1,11 @@
-# RustifYT 1.0.7
+# RustifYT 1.0.8
 
 Spotify y YouTube Music en un solo reproductor de cristal.
 
 ## What’s new
 
+- Vincula una computadora con otra: en Ajustes, una muestra un código y la otra lo escribe. Pasan la cuenta de YouTube, las playlists, los me encanta y los estilos.
+- En una computadora nueva, el botón «Traer mis cosas de otra computadora» está en la primera pantalla.
 - Letras con furigana y romanización para japonés, coreano y chino, sin internet.
 - RustifYT puede abrirse solo al encender Windows, también minimizado.
 - Tus archivos locales muestran su título, artista, portada y letra, y se pueden exportar en OGG.

@@ -439,6 +439,27 @@ impl Rustify {
                             return;
                         }
                     }
+                    // A new computer with the old one at hand: everything comes from there.
+                    #[cfg(not(target_os = "android"))]
+                    {
+                        let words = tr("Traer mis cosas de otra computadora");
+                        let wide = ui.ctx.measure(words, 14.5, Weight::Semibold).x + 34.;
+                        let bring = sub(a, (w - wide) * 0.5, 372., wide, 38.);
+                        let (r, h) = hit(ui, "bring-first", bring, words);
+                        ui.painter().fill(bring, Corner::Capsule, Color::white(0.07 + 0.09 * h));
+                        center(ui, bring, words, 14.5, Weight::Semibold, WHITE);
+                        if r.clicked() {
+                            let _ = std::fs::create_dir_all(user_data::data_dir());
+                            let _ = std::fs::write(guest(), b"");
+                            let mut desk = Desk::new(AuthSession::guest());
+                            desk.v.settings_tab = 5;
+                            desk.go(Route::Settings);
+                            self.desk = Some(desk);
+                            self.login_since = None;
+                            self.auth = Auth::Checking;
+                            return;
+                        }
+                    }
                     let slot = if retry {
                         primary
                     } else {

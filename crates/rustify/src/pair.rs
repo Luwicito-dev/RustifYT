@@ -208,7 +208,7 @@ fn wait(turn: u32, code: String, listener: TcpListener, calls: Option<UdpSocket>
         }
         match listener.accept() {
             Ok((phone, _)) => match serve(phone, &code, &bundle) {
-                Ok(true) => return set(turn, State::Said("Listo: tu celular ya tiene tus cosas.")),
+                Ok(true) => return set(turn, State::Said("Listo: el otro equipo ya tiene tus cosas.")),
                 Ok(false) => {
                     wrong += 1;
                     if wrong >= TRIES {
@@ -418,7 +418,7 @@ impl Desk {
         let rt = tokio::runtime::Handle::current();
         std::thread::spawn(move || {
             let came = match find(&address) {
-                None => State::Said("No encuentro tu PC. Usa el mismo wifi, o escribe la dirección que muestra."),
+                None => State::Said("No encuentro el otro equipo. Usen la misma red, o escribe la dirección que muestra."),
                 Some(at) => match fetch(at, &code) {
                     Ok(Some(came)) => match serde_json::from_slice::<Bundle>(&came.bytes) {
                         Ok(b) => {
@@ -489,7 +489,7 @@ impl Desk {
         self.save();
         let turn = TURN.load(SeqCst);
         set(turn, State::Said(if b.spotify && self.jobs.guest {
-            "Llegaron tus cosas. Pulsa «Aceptar» en la página de Spotify que se abrió en tu PC."
+            "Llegaron tus cosas. Pulsa «Aceptar» en la página de Spotify que se abrió en el otro equipo."
         } else if account {
             "Listo: llegaron tu cuenta de YouTube, tus playlists, tus me encanta y tus estilos."
         } else {
@@ -500,13 +500,13 @@ impl Desk {
     /// Its part of the settings.
     pub fn pair_settings(&mut self, ui: &mut Ui) {
         let phone = cfg!(target_os = "android");
-        heading(ui, if phone { "Traer mis cosas de la PC" } else { "Pasar mis cosas al celular" });
+        heading(ui, if phone { "Traer mis cosas de la PC" } else { "Vincular otra computadora" });
         if let Some(url) = PAGE.lock().unwrap_or_else(|e| e.into_inner()).take() {
             ui.ctx.host_commands.push(rust_glass::context::HostCommand::OpenUrl(url));
-            *STATE.lock().unwrap_or_else(|e| e.into_inner()) = State::Said("Pulsa «Aceptar» en la página de Spotify y tu celular entra solo.");
+            *STATE.lock().unwrap_or_else(|e| e.into_inner()) = State::Said("Pulsa «Aceptar» en la página de Spotify y el otro equipo entra solo.");
         }
         let mut came = None;
-        let (mut again, mut close, mut editing) = (false, false, false);
+        let (mut show, mut fetch, mut close, mut editing) = (false, false, false, false);
         {
             let mut state = STATE.lock().unwrap_or_else(|e| e.into_inner());
             if matches!(*state, State::Came(_)) {
@@ -516,9 +516,7 @@ impl Desk {
             }
             match &*state {
                 State::Showing { code, at, since } => {
-                    para(ui, "En el celular abre Ajustes, pulsa «Escanear el código QR» y apunta aquí. Los dos en el mismo wifi.");
-                    square_code(ui, &link(code, at));
-                    para(ui, "O escribe allí estos 8 números:");
+                    para(ui, "En la otra computadora abre Ajustes, pulsa «Traer mis cosas» y escribe estos 8 números. Las dos en la misma red.");
                     let a = row(ui, 62.);
                     center(ui, a, &format!("{} {}", &code[..4], &code[4..]), 40., Weight::Bold, WHITE);
                     if !at.is_empty() {
@@ -529,53 +527,60 @@ impl Desk {
                     para(ui, &tf("Caduca en {s} segundos.", &[("s", &left.to_string())]));
                     let a = row(ui, 38.);
                     close = pill(ui, "pair-close", a, tr("Cancel"), None, false);
+                    para(ui, "Si es un celular, escanea este código.");
+                    square_code(ui, &link(code, at));
                     ui.ctx.request_repaint_after(Duration::from_secs(1));
                 }
                 State::Looking => {
-                    para(ui, "Buscando tu PC…");
+                    para(ui, "Buscando la otra computadora…");
                     ui.ctx.request_repaint_after(Duration::from_millis(200));
                 }
                 other => {
                     if let State::Said(s) = other {
                         para(ui, s);
+                        // Spotify's yes is given over there: this window looks for it by itself.
+                        if self.jobs.guest {
+                            ui.ctx.request_repaint_after(Duration::from_millis(500));
+                        }
                     }
-                    if phone {
-                        para(ui, "En la PC abre Ajustes y pulsa «Vincular el celular». Spotify se conecta aquí con su propio código.");
+                    para(ui, "Lleva tu cuenta de YouTube, tus playlists mixtas y tus estilos, directo por tu red.");
+                    if !phone {
+                        let a = row(ui, 44.);
+                        let a = sub(a, 0., 0., a.width().min(420.), a.height());
+                        show = pill(ui, "pair-show", a, "Pasar mis cosas a otra computadora", Some(Icon::Connect), false);
+                    }
+                    para(ui, "Para traerlas aquí, escribe el código que muestra la otra computadora:");
+                    let mut typed = TYPED.lock().unwrap_or_else(|e| e.into_inner());
+                    #[cfg(target_os = "android")]
+                    {
                         let a = row(ui, 48.);
                         if pill(ui, "pair-scan", a, "Escanear el código QR", Some(Icon::Connect), true) {
-                            #[cfg(target_os = "android")]
                             droid::ask("scan", "");
                         }
-                        para(ui, "O escribe el código a mano:");
-                        let mut typed = TYPED.lock().unwrap_or_else(|e| e.into_inner());
-                        let a = row(ui, 46.);
-                        ui.in_rect("pair-code", a, |ui| editing |= ui.add(TextEdit::new(&mut typed.0).hint("Código de 8 números").width(a.width())).focused);
-                        let a = row(ui, 46.);
-                        ui.in_rect("pair-at", a, |ui| editing |= ui.add(TextEdit::new(&mut typed.1).hint("Dirección de la PC (solo si no la encuentra)").width(a.width())).focused);
-                        let a = row(ui, 44.);
-                        again = pill(ui, "pair-go", a, "Traer mis cosas", Some(Icon::Download), true);
-                    } else {
-                        para(ui, "Lleva tu cuenta de YouTube, tus playlists mixtas y tus estilos, directo por tu wifi.");
-                        let a = row(ui, 44.);
-                        again = pill(ui, "pair-go", a, "Vincular el celular", Some(Icon::Connect), false);
                     }
+                    let a = row(ui, 46.);
+                    ui.in_rect("pair-code", a, |ui| editing |= ui.add(TextEdit::new(&mut typed.0).hint("Código de 8 números").width(a.width().min(420.))).focused);
+                    let a = row(ui, 46.);
+                    ui.in_rect("pair-at", a, |ui| editing |= ui.add(TextEdit::new(&mut typed.1).hint("Dirección del otro equipo (solo si no lo encuentra)").width(a.width().min(420.))).focused);
+                    let a = row(ui, 44.);
+                        let a = sub(a, 0., 0., a.width().min(420.), a.height());
+                    fetch = pill(ui, "pair-go", a, "Traer mis cosas", Some(Icon::Download), true);
                 }
             }
         }
         self.v.editing |= editing;
-        if again {
+        if show || fetch {
             OFFERED.store(false, SeqCst);
         }
         if close {
             TURN.fetch_add(1, SeqCst);
             *STATE.lock().unwrap_or_else(|e| e.into_inner()) = State::Closed;
         }
-        if again {
-            if phone {
-                self.pair_fetch();
-            } else {
-                self.pair_show();
-            }
+        if show {
+            self.pair_show();
+        }
+        if fetch {
+            self.pair_fetch();
         }
         if let Some(b) = came {
             self.pair_keep(b);

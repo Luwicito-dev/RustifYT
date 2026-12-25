@@ -1087,7 +1087,7 @@ impl Desk {
                 }
             }
             if updater::key().is_some() {
-                para(ui, "Ya hay una llave guardada. Al vincular el celular se le pasa sola.");
+                para(ui, "Ya hay una llave guardada. Al vincular otro equipo se le pasa sola.");
             } else {
                 ui.hyperlink(tr("Crear la llave en GitHub"), updater::NEW_KEY);
                 para(ui, "En esa página elige «Only select repositories», marca RustifYT, pulsa «Generate token» y pega aquí la llave.");
