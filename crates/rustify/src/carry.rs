@@ -4,6 +4,7 @@ use super::*;
 use crate::changes::Change;
 use rust_glass::Order;
 use rust_glass::animation::Spring;
+use rust_glass::widgets::scroll::Lead;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Phase {
@@ -37,6 +38,10 @@ pub struct Carry {
     top: Option<f32>,
     /// It goes along the bar at the edge, and the page with it.
     bar: bool,
+    /// A second finger, and whether it came to the bar: it moves the page under the song.
+    other: Option<(Vec2, bool)>,
+    /// How fast the page goes on after that finger, in points a second.
+    run: f32,
     pub frame: u64,
 }
 #[cfg(test)]
@@ -104,6 +109,8 @@ impl Desk {
             placed: false,
             top: None,
             bar: false,
+            other: None,
+            run: 0.,
             frame: ui.ctx.frame,
         });
         ui.ctx.request_repaint();
@@ -162,9 +169,38 @@ impl Desk {
             let far = area.height() > (low - high) * 1.6;
             let came = c.press.x < ui.ctx.screen.right() - 34. || away.y.abs() > 30.;
             c.bar = ui.ctx.input.touch && c.moved && far && edge < if c.bar { 64. } else { 34. } && (c.bar || came);
-            if c.bar && ui.ctx.input.down {
-                ui.ctx.grip_lead = Some(pointer);
-            } else if c.moved && push != 0. {
+            // One finger holds the song and another takes the bar, or slides the page.
+            let mut by = 0.;
+            let second = ui.ctx.input.second.filter(|_| ui.ctx.input.down);
+            c.other = second.map(|p| match c.other {
+                Some((last, bar)) => {
+                    by = p.y - last.y;
+                    if dt > 0. && !bar {
+                        c.run += (by / dt - c.run) * 0.35;
+                    }
+                    (p, bar)
+                }
+                None => {
+                    c.run = 0.;
+                    (p, far && p.x > ui.ctx.screen.right() - 56.)
+                }
+            });
+            if second.is_none() {
+                by = c.run * dt;
+                c.run *= (-dt * 2.6).exp();
+                if c.run.abs() < 20. {
+                    c.run = 0.;
+                }
+            }
+            ui.ctx.grip_lead = match c.other {
+                Some((p, true)) => Some(Lead::Bar(p)),
+                Some(_) => Some(Lead::Page(by)),
+                None if c.run != 0. => Some(Lead::Page(by)),
+                None if c.bar && ui.ctx.input.down => Some(Lead::Edge(pointer)),
+                None if ui.ctx.input.touch && far && ui.ctx.input.down => Some(Lead::Wait),
+                None => None,
+            };
+            if c.moved && !c.bar && c.other.is_none() && c.run == 0. && push != 0. {
                 // A nudge at the start of the edge, a run at its end, and flying past it.
                 let p = push.clamp(-1.5, 1.5);
                 ui.ctx.scroll_push = p.signum() * (24. + 1500. * p.abs().powf(2.6)) * dt;

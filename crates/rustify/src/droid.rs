@@ -137,6 +137,17 @@ pub fn kept() -> Option<Kept> {
     let held = KEPT.1.wait_timeout_while(lock(&KEPT.0), Duration::from_secs(8), |k| k.is_none());
     held.unwrap_or_else(|e| e.into_inner()).0.take()
 }
+/// Does what was pressed before there was a song to do it with. Whether it's still waiting.
+fn grant(player: &Player) -> bool {
+    if player.snapshot().now_playing.is_none() {
+        return lock(&WANTED).is_some();
+    }
+    let press = lock(&WANTED).take();
+    if let Some(press) = press {
+        control(&press);
+    }
+    false
+}
 fn awaken(press: String) {
     *lock(&WANTED) = Some(press);
     if ALONE.swap(true, std::sync::atomic::Ordering::SeqCst) {
@@ -189,14 +200,13 @@ fn alone(rt: &tokio::runtime::Runtime) -> Option<(AuthSession, Player)> {
     while !LEAVE.load(SeqCst) {
         ctx.time = began.elapsed().as_secs_f64();
         rust_glass::app::App::minimized_update_with_context(&mut app, &mut ctx);
-        let waiting = if player.snapshot().now_playing.is_some() {
-            if let Some(press) = lock(&WANTED).take() {
-                control(&press);
+        let waiting = grant(&player);
+        // The list takes its time to come, and the song is known: it doesn't wait for it.
+        if waiting && began.elapsed() > Duration::from_millis(2500) {
+            if let Some(d) = &mut app.desk {
+                d.back_now();
             }
-            false
-        } else {
-            lock(&WANTED).is_some()
-        };
+        }
         if waiting && began.elapsed() > Duration::from_secs(40) {
             // Nothing to go on with, or no way to it: the next press opens the app.
             *lock(&WANTED) = None;
@@ -290,6 +300,8 @@ fn event(what: &str, with: String) {
             rustify_core::data::away(!with.is_empty());
             if !with.is_empty() {
                 lock(&NEWS).push(News::Away)
+            } else {
+                downloads::BACK.notify_waiters();
             }
         }
         "codec" => lock(&NEWS).push(News::Headset(Headset::read(&with))),
@@ -535,6 +547,10 @@ impl Media {
         }
     }
     pub fn sync(&mut self, a: &PlayerState) -> Result<(), ()> {
+        // What was pressed with no app yet is on its way: until it's done, the card is right.
+        if lock(&WANTED).is_some() {
+            return Ok(());
+        }
         let Some(song) = &a.now_playing else {
             return Ok(());
         };
@@ -596,6 +612,13 @@ impl Desk {
     }
     /// What came from outside since the last frame.
     pub fn droid_tick(&mut self, ctx: &mut Context) {
+        // The window was opened before the widget's button was done with. If something was put
+        // here meanwhile, that is what's wanted.
+        if self.v.started {
+            *lock(&WANTED) = None;
+        } else {
+            grant(&self.player);
+        }
         if !std::mem::replace(&mut self.v.droid_on, true) {
             self.headset_start();
         }

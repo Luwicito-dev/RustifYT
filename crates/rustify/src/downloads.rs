@@ -79,6 +79,9 @@ pub fn why_not() -> Option<&'static str> {
     })
 }
 
+/// The app is in front again.
+pub static BACK: tokio::sync::Notify = tokio::sync::Notify::const_new();
+
 impl Jobs {
     /// Looks after the network and brings what's asked for, for as long as the app is open.
     pub fn downloads(&self) {
@@ -104,7 +107,17 @@ impl Jobs {
                     let next = (now != seen && offline::allowed() && !rustify_youtube::engine().lapsed() && !offline::no_network() && !waits()).then(offline::take).flatten();
                     let Some(t) = next else {
                         seen = if offline::no_network() || waits() || rustify_youtube::engine().lapsed() { 0 } else { now };
-                        tokio::time::sleep(Duration::from_millis(if cfg!(target_os = "android") { 4_000 } else { 1_500 })).await;
+                        // Behind other apps nobody asks for anything new: three of these waking all
+                        // the time would be for nothing. Coming back wakes them.
+                        let rest = match (cfg!(target_os = "android"), rustify_core::data::is_away()) {
+                            (true, true) => 20_000,
+                            (true, false) => 4_000,
+                            _ => 1_500,
+                        };
+                        tokio::select! {
+                            _ = tokio::time::sleep(Duration::from_millis(rest)) => (),
+                            _ = BACK.notified() => (),
+                        }
                         continue;
                     };
                     match j.bring(&t).await {

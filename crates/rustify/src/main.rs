@@ -25,6 +25,7 @@ mod canvas_codec;
 #[cfg(target_os = "android")]
 mod film;
 mod changes;
+mod last;
 mod library;
 mod shelf;
 mod sift;
@@ -480,6 +481,7 @@ impl App for Rustify {
         self.pump_tray();
         if let Some(d) = &mut self.desk {
             let a = d.player.snapshot();
+            d.note_last(false);
             // Its hearts show outside the app too.
             #[cfg(target_os = "android")]
             d.tell_loved();

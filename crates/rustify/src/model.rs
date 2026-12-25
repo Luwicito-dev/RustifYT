@@ -833,6 +833,9 @@ pub struct View {
     pub last_presence: Option<(String, bool, i64)>,
     pub pending_play: Option<Route>,
     pub restore: Option<Route>,
+    /// What was heard the last time, until it's back in the player.
+    pub last: Option<last::Last>,
+    pub wrote: last::Written,
     /// A small window to open or close, asked from another one.
     pub float_next: Option<floats::Kind>,
     pub started: bool,

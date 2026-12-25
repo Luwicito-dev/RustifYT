@@ -46,11 +46,51 @@ public final class Bridge {
         System.loadLibrary("rustifyt");
     }
 
+    private static boolean watching;
+    private static String net;
+
+    private static synchronized void network(String is) {
+        if (!is.equals(net)) event("net", is);
+        net = is;
+    }
+
+    private static String kind(android.net.NetworkCapabilities c) {
+        if (c == null) return "";
+        boolean free = c.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+            || Build.VERSION.SDK_INT >= 30 && c.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_TEMPORARILY_NOT_METERED);
+        return free ? "free" : "paid";
+    }
+
+    /** What network there is: none, one that's paid by the amount, or one that isn't. Also when
+     * the music goes without a window, and known before anything is asked of it. */
+    static void watch(Context c) {
+        if (watching) return;
+        android.net.ConnectivityManager m = c.getApplicationContext().getSystemService(android.net.ConnectivityManager.class);
+        try {
+            network(kind(m.getNetworkCapabilities(m.getActiveNetwork())));
+            m.registerDefaultNetworkCallback(new android.net.ConnectivityManager.NetworkCallback() {
+                @Override
+                public void onCapabilitiesChanged(android.net.Network n, android.net.NetworkCapabilities now) {
+                    network(kind(now));
+                }
+
+                @Override
+                public void onLost(android.net.Network n) {
+                    network("");
+                }
+            });
+            watching = true;
+        } catch (RuntimeException e) {
+            android.util.Log.w("RustifYT", "network", e);
+        }
+    }
+
     /** Starts the program with no window, to do what was pressed with the last song there was. */
     static void rise(Context c, String press) {
         alone = true;
         begin(c);
         context(c.getApplicationContext());
+        watch(c);
         event("awaken", press);
     }
     static native String qr(byte[] seen, int width, int height, int stride);

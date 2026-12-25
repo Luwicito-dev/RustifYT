@@ -11,6 +11,21 @@ use crate::paint::Feather;
 use crate::ui::Ui;
 use crate::widgets::press::rubber_band;
 
+/// How the page goes while something is carried over it. See [`Context::grip_lead`].
+///
+/// [`Context::grip_lead`]: crate::Context::grip_lead
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Lead {
+    /// Its bar is in sight, to be taken.
+    Wait,
+    /// What's carried goes along the bar itself.
+    Edge(Vec2),
+    /// A second finger holds the bar.
+    Bar(Vec2),
+    /// A second finger moves the page this much.
+    Page(f32),
+}
+
 /// Scrolling with smooth wheel steps, elastic ends and no scroll bars:
 /// the faded edges tell that there is more.
 /// Vertical by default; [`Self::horizontal`] lays the content out in a row
@@ -50,6 +65,8 @@ struct State {
     held: Option<f32>,
     /// Where what's carried is along the bar, and since when it is there.
     lead: Option<(f32, f64)>,
+    /// Where the second finger holds the bar, and since when.
+    other: Option<(f32, f64)>,
     /// The offset was set for a layout that is yet to be measured.
     restored: bool,
 }
@@ -359,11 +376,20 @@ impl ScrollArea {
         } else {
             s.moved = now;
         }
+        if !matches!(lead, Some(Lead::Bar(_))) {
+            s.other = None;
+        }
         let speed = if dt > 0.0 { (at - s.was).abs() / dt } else { 0.0 };
         if at != s.was && s.view_height != 0.0 {
             s.moved = now;
         }
         (s.was, s.view_height) = (at, view.height());
+        if let Some(Lead::Page(by)) = lead {
+            let to = (at - by).clamp(0.0, max);
+            s.axes[1].target = to;
+            s.axes[1].offset.set(to);
+            ui.ctx.request_repaint();
+        }
         // A flick takes a short page to its end just as well.
         if max < view.height() * 1.2 {
             s.held = None;
@@ -392,7 +418,20 @@ impl ScrollArea {
         let edge = ui.ctx.screen.max.x;
         let clip = std::mem::replace(&mut ui.clip, Rect { min: vec2(view.min.x, view.min.y), max: vec2(edge, view.max.y) });
         let hit = ui.make_id(("grip", self.id));
-        if let Some(p) = lead {
+        if let Some(Lead::Bar(p)) = lead {
+            s.lead = None;
+            if s.other.is_none() {
+                ui.ctx.host_commands.push(crate::context::HostCommand::Buzz);
+            }
+            // Beside the bar, it comes to the finger: quickly, but seen.
+            let off = p.y - y;
+            let (grab, since) = *s.other.get_or_insert((off.clamp(0.0, long), if (-12.0..=long + 12.0).contains(&off) { now - 1.0 } else { now }));
+            let to = ((p.y - grab - top) / (room - long)).clamp(0.0, 1.0) * max;
+            let to = if now - since < 0.3 { at + (to - at) * (1.0 - (-dt * 16.0).exp()) } else { to };
+            s.axes[1].target = to;
+            s.axes[1].offset.set(to);
+            ui.ctx.request_repaint();
+        } else if let Some(Lead::Edge(p)) = lead {
             if s.lead.is_none() {
                 ui.ctx.host_commands.push(crate::context::HostCommand::Buzz);
             }
@@ -426,7 +465,7 @@ impl ScrollArea {
                 _ => s.held = None,
             }
         }
-        let grown = ui.ctx.animate_bool(id.with("grip-held"), s.held.is_some() || lead.is_some(), Tuning::new(0.22, 0.8)).max(0.0);
+        let grown = ui.ctx.animate_bool(id.with("grip-held"), s.held.is_some() || matches!(lead, Some(Lead::Bar(_) | Lead::Edge(_))), Tuning::new(0.22, 0.8)).max(0.0);
         let wide = 4.0 + 3.0 * grown;
         let bar = Rect { min: vec2(edge - 4.0 - wide, y), max: vec2(edge - 4.0, y + long) };
         let accent = ui.ctx.theme.accent;

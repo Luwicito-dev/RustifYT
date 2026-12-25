@@ -341,9 +341,8 @@ pub struct Context {
     /// How far the vertical scroll area being drawn should move, in points. What's
     /// dragged near its edge sets it; the innermost area takes it.
     pub scroll_push: f32,
-    /// Where the pointer is that carries something and goes along the bar of the page: the
-    /// vertical scroll area being drawn follows it as if it held its bar.
-    pub grip_lead: Option<Vec2>,
+    /// How the vertical scroll area being drawn goes while something is carried over it.
+    pub grip_lead: Option<crate::widgets::scroll::Lead>,
     adapt: HashMap<u64, Adapt>,
     repaint: bool,
     relayout: bool,

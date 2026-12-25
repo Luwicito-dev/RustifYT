@@ -471,7 +471,11 @@ async fn songs_are_kept_and_play_offline() {
             assert!(start.elapsed().as_secs() < 5, "{:?} loading {} playing {} at {} of {:?}, here {:?}, no network {}", s.error, s.audio_loading, s.playing, s.position_ms, s.now_playing.as_ref().map(|t| &t.uri), s.now_playing.as_ref().map(|t| offline::here(&t.uri)), offline::no_network());
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
-        tokio::time::sleep(Duration::from_millis(800)).await;
+        // The app itself would notice that there's a network after all.
+        for _ in 0..160 {
+            offline::network(false);
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
         player.next();
     }
     player.stop();

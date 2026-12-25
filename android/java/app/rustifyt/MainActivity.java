@@ -61,7 +61,7 @@ public final class MainActivity extends NativeActivity {
         // Opened from the recent ones, it comes with the link of the other time.
         Intent from = getIntent();
         if (from != null && (from.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) link(from);
-        watchNetwork();
+        Bridge.watch(this);
         // Newer Androids don't send «back» as a key: without this they'd close the app, and its music.
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, () -> Bridge.event("return", ""));
@@ -106,36 +106,6 @@ public final class MainActivity extends NativeActivity {
     public void surfaceDestroyed(android.view.SurfaceHolder h) {
         surface = null;
         super.surfaceDestroyed(h);
-    }
-
-    /** What network there is: none, one that's paid by the amount, or one that isn't. */
-    private void watchNetwork() {
-        android.net.ConnectivityManager m = getSystemService(android.net.ConnectivityManager.class);
-        try {
-            m.registerDefaultNetworkCallback(new android.net.ConnectivityManager.NetworkCallback() {
-                private String last;
-
-                private void say(String is) {
-                    if (!is.equals(last)) Bridge.event("net", is);
-                    last = is;
-                }
-
-                @Override
-                public void onCapabilitiesChanged(android.net.Network n, android.net.NetworkCapabilities c) {
-                    boolean free = c.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
-                        || Build.VERSION.SDK_INT >= 30 && c.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_TEMPORARILY_NOT_METERED);
-                    say(free ? "free" : "paid");
-                }
-
-                @Override
-                public void onLost(android.net.Network n) {
-                    say("");
-                }
-            });
-            if (m.getActiveNetwork() == null) Bridge.event("net", "");
-        } catch (RuntimeException e) {
-            android.util.Log.w("RustifYT", "network", e);
-        }
     }
 
     void bars(boolean on) {
@@ -284,7 +254,7 @@ public final class MainActivity extends NativeActivity {
         // The program can only start once in each process, so they end together.
         Bridge.event("bye", "");
         stopService(new Intent(this, PlayService.class));
-        // It stays on the home screen with the last song, and its buttons open the app.
+        // It stays on the home screen with the last song, and its buttons go on with it.
         PlayService.rest(this);
         android.os.Process.killProcess(android.os.Process.myPid());
         super.onDestroy();

@@ -1003,7 +1003,17 @@ async fn a_finger_that_does_anything() {
             16 => {
                 host.step(&mut app, 0.016, &[Touch(Down, a)]);
                 host.settle(&mut app, 0.7);
-                host.step(&mut app, 0.016, &[Touch(Up, a)]);
+                if dice(3) > 0 {
+                    let x = if dice(2) == 0 { w - 10. } else { dice(w as usize) as f32 };
+                    host.step(&mut app, 0.016, &[Event::Second(Down, vec2(x, dice(h as usize) as f32))]);
+                    for _ in 0..dice(12) {
+                        host.step(&mut app, 0.016, &[Event::Second(Move, vec2(x, dice(h as usize) as f32))]);
+                    }
+                    if dice(2) == 0 {
+                        host.step(&mut app, 0.016, &[Event::Second(Up, a)]);
+                    }
+                }
+                host.step(&mut app, 0.016, &[Touch(Up, a), Event::Second(Up, a)]);
             }
             17 => {
                 host.step(&mut app, 0.016, &[Event::Edit(dice(3), "ñu 🎵".into())]);
@@ -1205,6 +1215,66 @@ async fn a_carried_song_takes_the_bar() {
     let slot = app.0.v.carry.as_ref().unwrap().slot();
     assert!(slot > 60 && slot < 370, "left at {slot}");
     host.step(&mut app, 0.016, &[Touch(Up, mid)]);
+}
+
+/// One finger holds the song and another moves the page: by its bar from end to end, or by the
+/// page itself. The song stays under the first one all the time.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "GPU gallery, requires RUSTIFY_MIX_FIXTURE and synthetic credentials"]
+async fn a_second_finger_takes_the_bar() {
+    use rust_glass::input::{Event::{Second, Touch}, TouchPhase::*};
+    let (mut host, mut app) = phone_host().await;
+    my_list(&mut app.0);
+    let r = app.0.route.clone();
+    let Some(Page::List(mut l)) = app.0.pages.get(&r).map(|p| p.as_ref().clone()) else { unreachable!() };
+    l.tracks = (0..500).map(varied).collect();
+    l.uids = (0..500).map(|i| format!("u{i}")).collect();
+    l.total_tracks = 500;
+    app.0.pages.insert(r.clone(), Arc::new(Page::List(l)));
+    host.settle(&mut app, 1.);
+    let at = app.0.v.right_targets.iter().filter(|(a, m)| a.height() > 40. && matches!(m, menus::Menu::Song(..))).map(|t| vec2(150., t.0.center().y)).nth(1).unwrap();
+    host.step(&mut app, 0.016, &[Touch(Down, at)]);
+    for _ in 0..50 {
+        host.step(&mut app, 0.016, &[]);
+    }
+    assert!(app.0.v.carry.is_some(), "the song is in the air");
+    let was = |app: &Show| app.0.v.scrolls.get(&r).copied().unwrap_or(0.);
+    let slot = |app: &Show| app.0.v.carry.as_ref().expect("it fell").slot();
+    let go = |host: &mut Headless, app: &mut Show, x: f32, from: f32, to: f32| {
+        host.step(app, 0.016, &[Second(Down, vec2(x, from))]);
+        for n in 1..=40 {
+            host.step(app, 0.016, &[Second(Move, vec2(x, from + (to - from) * n as f32 / 40.))]);
+        }
+        for _ in 0..15 {
+            host.step(app, 0.016, &[]);
+        }
+    };
+    let x = host.ctx.screen.right() - 12.;
+    let low = host.ctx.screen.bottom() - 90.;
+    go(&mut host, &mut app, x, 200., low);
+    let end = was(&app);
+    assert!(end > 25_000. && slot(&app) > 480, "it didn't get to the end: {end} {}", slot(&app));
+    host.step(&mut app, 0.016, &[Second(Up, vec2(x, low))]);
+    for _ in 0..20 {
+        host.step(&mut app, 0.016, &[]);
+    }
+    assert!((was(&app) - end).abs() < 1., "it went on by itself");
+    // In the middle of the bar, without having held it first.
+    go(&mut host, &mut app, x, 450., 451.);
+    let half = was(&app);
+    assert!(half > end * 0.2 && half < end * 0.8, "{half} of {end}");
+    host.step(&mut app, 0.016, &[Second(Up, vec2(x, 451.))]);
+    // By the page: as far as the finger goes.
+    go(&mut host, &mut app, 250., 600., 400.);
+    assert!((was(&app) - half - 200.).abs() < 8., "the page went {}", was(&app) - half);
+    host.step(&mut app, 0.016, &[Second(Up, vec2(250., 400.))]);
+    let left = slot(&app);
+    assert!(left > 100 && left < 400, "left at {left}");
+    host.step(&mut app, 0.016, &[Touch(Up, at)]);
+    for _ in 0..90 {
+        host.step(&mut app, 0.016, &[]);
+    }
+    assert!(app.0.v.carry.is_none(), "it stays in the air");
 }
 
 /// The bar at the edge comes while the page moves, and takes it as far as the finger goes.

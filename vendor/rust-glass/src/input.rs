@@ -63,6 +63,8 @@ pub enum Event {
     PointerLeft,
     /// A finger. It becomes the other pointer events; see [`crate::touch`].
     Touch(TouchPhase, Vec2),
+    /// Another finger while the first one is down. It presses nothing; see [`Input::second`].
+    Second(TouchPhase, Vec2),
     /// The primary button or a touch went down.
     PointerDown,
     /// The primary button or a touch went up.
@@ -118,6 +120,8 @@ pub struct Input {
     pub delta: Vec2,
     /// The pointer is a finger.
     pub touch: bool,
+    /// Where a second finger is while the first one holds something.
+    pub second: Option<Vec2>,
     /// The primary button is down.
     pub down: bool,
     /// The primary button went down this frame.
@@ -240,6 +244,7 @@ impl Input {
                 Event::Preedit(t, c) => {
                     self.preedit = (!t.is_empty()).then(|| Preedit { text: t.clone(), cursor: *c });
                 }
+                Event::Second(phase, p) => self.second = matches!(phase, TouchPhase::Down | TouchPhase::Move).then_some(*p),
                 Event::Access(..) | Event::Touch(..) => {}
                 Event::Modifiers(m) => self.modifiers = *m,
                 Event::Focus(f) => {

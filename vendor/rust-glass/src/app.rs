@@ -573,6 +573,8 @@ struct Host<A: App> {
     clipboard: Clipboard,
     /// The finger that is followed; the others are left out.
     finger: Option<u64>,
+    /// Another one that came while that one was down.
+    second: Option<u64>,
     redraw: bool,
     was_animating: bool,
     woken: bool,
@@ -646,6 +648,7 @@ fn run_on(
         info: FrameInfo::default(),
         clipboard,
         finger: None,
+        second: None,
         redraw: true,
         was_animating: false,
             woken: false,
@@ -1336,7 +1339,8 @@ impl<A: App> ApplicationHandler<HostEvent> for Host<A> {
             l.surface = None;
         }
         self.events.push(Event::Touch(TouchPhase::Cancel, crate::Vec2::ZERO));
-        self.finger = None;
+        self.events.push(Event::Second(TouchPhase::Cancel, crate::Vec2::ZERO));
+        (self.finger, self.second) = (None, None);
     }
 
     fn resumed(&mut self, el: &ActiveEventLoop) {
@@ -1419,17 +1423,34 @@ impl<A: App> ApplicationHandler<HostEvent> for Host<A> {
             WindowEvent::Touch(t) => {
                 let p = t.location.to_logical::<f32>(ppp);
                 use winit::event::TouchPhase as T;
-                if *self.finger.get_or_insert(t.id) == t.id {
-                    if matches!(t.phase, T::Ended | T::Cancelled) {
-                        self.finger = None;
+                let phase = match t.phase {
+                    T::Started => TouchPhase::Down,
+                    T::Moved => TouchPhase::Move,
+                    T::Ended => TouchPhase::Up,
+                    T::Cancelled => TouchPhase::Cancel,
+                };
+                let (p, over) = (vec2(p.x, p.y), matches!(t.phase, T::Ended | T::Cancelled));
+                if phase == TouchPhase::Down {
+                    // One that was left on the screen doesn't take the place of the first.
+                    if self.finger.is_none() {
+                        self.finger = Some(t.id);
+                    } else if self.second.is_none() && self.finger != Some(t.id) {
+                        self.second = Some(t.id);
                     }
-                    let phase = match t.phase {
-                        T::Started => TouchPhase::Down,
-                        T::Moved => TouchPhase::Move,
-                        T::Ended => TouchPhase::Up,
-                        T::Cancelled => TouchPhase::Cancel,
-                    };
-                    self.events.push(Event::Touch(phase, vec2(p.x, p.y)));
+                }
+                if self.finger == Some(t.id) {
+                    self.events.push(Event::Touch(phase, p));
+                    if over {
+                        self.finger = None;
+                        if self.second.take().is_some() {
+                            self.events.push(Event::Second(TouchPhase::Up, p));
+                        }
+                    }
+                } else if self.second == Some(t.id) {
+                    self.events.push(Event::Second(phase, p));
+                    if over {
+                        self.second = None;
+                    }
                 }
             }
             WindowEvent::KeyboardInput { event, .. }

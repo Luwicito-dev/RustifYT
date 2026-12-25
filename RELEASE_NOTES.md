@@ -1,9 +1,14 @@
-# RustifYT 1.0.3
+# RustifYT 1.0.4
 
 Spotify y YouTube Music en un solo reproductor de cristal.
 
 ## What’s new
 
+- A dos dedos: con uno sostienes la canción y con el otro llevas la barrita, o deslizas la lista, hasta donde quieras dejarla.
+- El widget sigue con la última canción que oías, en el mismo segundo y con lo que venía después, aunque Android haya cerrado la app.
+- Widget: anterior y siguiente están más separados de la pausa y se aciertan mejor.
+- Arreglado: si abrías la app justo al poner música desde el widget, sus botones podían dejar de responder.
+- Arreglado: con datos móviles, la música puesta desde el widget podía descargar de más, como si hubiera wifi.
 - Los botones del widget mueven la música sin abrir la app, también si Android la había cerrado.
 - Descargas: si la sesión de YouTube caducó, la app te lo dice y te deja entrar otra vez, en lugar de decir que no tienes Premium.
 - Con una canción levantada, lleva el dedo al borde derecho y la lista va con la barrita, de punta a punta.

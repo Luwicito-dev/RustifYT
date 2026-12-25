@@ -24,7 +24,7 @@ fn extras_path() -> PathBuf {
     user_data::data_dir().join("interface.json")
 }
 
-fn restore_for_account(saved: &str, current: &str) -> bool {
+pub fn restore_for_account(saved: &str, current: &str) -> bool {
     saved.is_empty() || current.is_empty() || saved.eq_ignore_ascii_case(current)
 }
 
@@ -434,7 +434,17 @@ impl Desk {
                 d.request(r, true)
             }
         }
-        if restore_for_account(&d.prefs.last_account, &account)
+        // Written at each song; the preferences only know the one there was when they were saved.
+        let last = last::Last::read(&account).filter(|_| d.audio.now_playing.is_none());
+        if let Some(l) = &last {
+            (d.prefs.last_track_uri, d.prefs.last_context_uri, d.prefs.last_position_ms) = (l.song.uri.clone(), l.uri.clone(), l.at);
+            d.prefs.last_account = account.clone();
+        }
+        let loose = last.as_ref().is_some_and(last::Last::loose);
+        d.v.last = last;
+        if loose {
+            d.back_now();
+        } else if restore_for_account(&d.prefs.last_account, &account)
             && !d.prefs.last_track_uri.is_empty()
         {
             let r = if local_files::is_local_uri(&d.prefs.last_track_uri) {
@@ -650,6 +660,7 @@ impl Desk {
         if cfg!(test) {
             return;
         }
+        self.note_last(true);
         let a = self.player.snapshot();
         let p = &mut self.prefs;
         if self.v.snapshot_ready {
@@ -1578,7 +1589,7 @@ impl Desk {
             return;
         }
         // With no internet yet, what was being heard comes back when there is.
-        if restore && self.v.pending_play.is_none() && self.errors.get(&r).is_some_and(|e| passing(e)) {
+        if restore && self.v.pending_play.is_none() && self.v.last.is_none() && self.errors.get(&r).is_some_and(|e| passing(e)) {
             return;
         }
         self.v.pending_play = None;
@@ -1599,7 +1610,18 @@ impl Desk {
                 .map(|(l, u, ts)| (l.to_string(), u.to_string(), ts.to_vec())),
             None => None,
         };
-        if restore {
+        let last = self.v.last.take();
+        if let Some(last) = last.filter(|_| restore) {
+            let volume = self.prefs.volume;
+            self.player.send(match data.filter(|d| !d.2.is_empty()) {
+                Some((label, uri, mut tracks)) => {
+                    let index = last.within(&mut tracks);
+                    let position_ms = last.at.min(tracks[index].duration_ms);
+                    PlayerCommand::Restore { label, uri, tracks, index, position_ms, volume }
+                }
+                None => last.alone(volume),
+            });
+        } else if restore {
             if let Some((_, _, ts)) = data.as_ref() {
                 if let Some(idx) = ts.iter().position(|t| t.uri == self.prefs.last_track_uri) {
                     let position_ms = self.prefs.last_position_ms.min(ts[idx].duration_ms);
@@ -1657,6 +1679,7 @@ impl Desk {
         self.track_transition(ctx, &display);
         self.audio = display;
         self.note_quality();
+        self.note_last(false);
         self.magic_tick();
         self.hearts_tick(ctx);
         self.note_place(ctx);
