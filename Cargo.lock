@@ -4490,7 +4490,7 @@ dependencies = [
 
 [[package]]
 name = "rustify"
-version = "1.0.5"
+version = "1.0.6"
 dependencies = [
  "base64 0.22.1",
  "block2 0.6.2",
@@ -4534,7 +4534,7 @@ dependencies = [
 
 [[package]]
 name = "rustify-audio"
-version = "1.0.5"
+version = "1.0.6"
 dependencies = [
  "claxon",
  "cpal",
@@ -4545,7 +4545,7 @@ dependencies = [
 
 [[package]]
 name = "rustify-cli"
-version = "1.0.5"
+version = "1.0.6"
 dependencies = [
  "rustify-audio",
  "rustify-core",
@@ -4557,7 +4557,7 @@ dependencies = [
 
 [[package]]
 name = "rustify-core"
-version = "1.0.5"
+version = "1.0.6"
 dependencies = [
  "base64 0.22.1",
  "flate2",
@@ -4575,7 +4575,7 @@ dependencies = [
 
 [[package]]
 name = "rustify-player"
-version = "1.0.5"
+version = "1.0.6"
 dependencies = [
  "futures-util",
  "reqwest",
@@ -4589,11 +4589,11 @@ dependencies = [
 
 [[package]]
 name = "rustify-proto"
-version = "1.0.5"
+version = "1.0.6"
 
 [[package]]
 name = "rustify-youtube"
-version = "1.0.5"
+version = "1.0.6"
 dependencies = [
  "anyhow",
  "base64 0.22.1",

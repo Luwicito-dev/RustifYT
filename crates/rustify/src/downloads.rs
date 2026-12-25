@@ -148,7 +148,15 @@ impl Jobs {
                     }
                     tokio::time::sleep(Duration::from_secs(3)).await;
                 }
-                tokio::time::sleep(Duration::from_secs(if cfg!(target_os = "android") { 6 * 3600 } else { 1800 })).await;
+                // On a phone it's looked at when they come back to the app, not behind.
+                let looked = Instant::now();
+                let rest = Duration::from_secs(if cfg!(target_os = "android") { 6 * 3600 } else { 1800 });
+                while let Some(left) = rest.checked_sub(looked.elapsed()) {
+                    tokio::select! {
+                        _ = tokio::time::sleep(left) => break,
+                        _ = BACK.notified() => if looked.elapsed() > Duration::from_secs(900) { break },
+                    }
+                }
             }
         });
     }
@@ -338,25 +346,25 @@ impl Desk {
         }
         ctx.request_repaint();
     }
-    /// What to say of something asked for, or nothing if this account can't take music offline.
+    /// What to say of something asked for, or nothing when it just starts.
     /// Nobody is taken out of here for it: it's noted, and the page of downloads has what's
     /// missing, for whoever wants to press it.
-    pub fn may_download(&mut self, ctx: &mut Context) -> Option<&'static str> {
-        let Some(why) = why_not() else { return Some("") };
+    pub fn may_download(&mut self) -> &'static str {
+        let Some(why) = why_not() else { return "" };
         match rustify_youtube::engine().standing() {
             // Still asking: it starts by itself.
-            Standing::Asking => Some(why),
-            standing @ (Standing::Out | Standing::Lapsed) => {
+            Standing::Asking => why,
+            standing => {
                 if standing == Standing::Lapsed {
                     self.youtube_renew();
                 }
                 self.v.expanded = false;
                 self.go(Route::Downloads);
-                Some(if standing == Standing::Out { "Apuntada. Se descarga en cuanto vincules YouTube Music" } else { "Apuntada. Se descarga en cuanto tu sesión de YouTube vuelva" })
-            }
-            _ => {
-                ctx.toast(Some(Icon::Info), why);
-                None
+                match standing {
+                    Standing::Out => "Apuntada. Se descarga en cuanto vincules YouTube Music",
+                    Standing::Lapsed => "Apuntada. Se descarga en cuanto tu sesión de YouTube vuelva",
+                    _ => "Apuntada. Esta cuenta de YouTube no tiene Premium: entra con la que sí lo tiene",
+                }
             }
         }
     }
@@ -365,7 +373,7 @@ impl Desk {
             self.popup(ctx, Menu::Drop(uri.to_owned()));
             return;
         }
-        let Some(note) = self.may_download(ctx) else { return };
+        let note = self.may_download();
         if !note.is_empty() {
             ctx.toast(Some(Icon::Info), note);
         }
@@ -395,7 +403,8 @@ impl Desk {
         if offline::state(&t.uri) != State::No {
             let gone = offline::drop_song(&t.uri);
             ctx.toast(Some(if gone { Icon::Trash } else { Icon::Info }), if gone { "Quitada de las descargas" } else { "Es de una playlist descargada: quita la playlist" });
-        } else if let Some(note) = self.may_download(ctx) {
+        } else {
+            let note = self.may_download();
             offline::keep_song(t);
             if note.is_empty() {
                 ctx.toast(Some(Icon::Download), "Se descarga a la máxima calidad");
@@ -489,15 +498,19 @@ impl Desk {
         let (total, songs, coming) = (self.v.downloads.total, self.v.downloads.songs.clone(), self.v.downloads.coming.clone());
         let premium = offline::allowed() && !rustify_youtube::engine().lapsed();
         let standing = if premium { Standing::Premium } else { rustify_youtube::engine().standing() };
+        #[cfg(test)]
+        let standing = if standing == Standing::Out && self.linked() { Standing::Free } else { standing };
         let full = total.whole();
         let head = match (premium, total.all) {
             (false, n) if n == 0 || standing != Standing::Asking => tr(match standing {
                 Standing::Asking => "Comprobando tu cuenta de YouTube…",
                 Standing::Out => "Falta tu cuenta de YouTube Music",
                 Standing::Lapsed => "Tu sesión de YouTube terminó",
+                // Which one it is: people have several, and this may not be the one they think.
+                _ if self.extra.youtube_me.as_ref().is_some_and(|m| !m.0.is_empty()) => "«{name}» no tiene Premium",
                 _ => "Tu cuenta de YouTube no tiene Premium",
             })
-            .to_owned(),
+            .replace("{name}", self.extra.youtube_me.as_ref().map_or("", |m| &m.0)),
             (_, 0) => tr("Aún no tienes nada descargado").to_owned(),
             (_, n) if full => tf("{count} canciones", &[("count", &n.saturating_sub(total.never).to_string())]),
             _ => tf("{here} de {all} canciones", &[("here", &total.here.to_string()), ("all", &total.all.to_string())]),
@@ -507,7 +520,12 @@ impl Desk {
         } else if standing == Standing::Lapsed {
             tr("Tu Premium sigue ahí. Entra otra vez en este aparato y todo continúa solo.").to_owned()
         } else if !premium {
-            tr("Vincula esa cuenta en Ajustes. Las canciones de Spotify se guardan con su copia de allí.").to_owned()
+            tr(if standing == Standing::Out {
+                "Vincula esa cuenta. Las canciones de Spotify se guardan con su copia de allí."
+            } else {
+                "Es la cuenta de YouTube de este aparato. Entra con la que tiene Premium y lo apuntado empieza solo."
+            })
+            .to_owned()
         } else if total.all == 0 {
             tr("Elige una playlist de aquí abajo, o pulsa la flecha en cualquier playlist, álbum o canción.").to_owned()
         } else if offline::paused() {
@@ -529,8 +547,8 @@ impl Desk {
             Standing::Asking => (),
             Standing::Out | Standing::Lapsed => can.push(("downloads-enter", "Iniciar sesión".into(), Icon::User, true)),
             _ if !premium => {
-                can.push(("downloads-ask", "Comprobar otra vez".into(), Icon::Repeat, true));
-                can.push(("downloads-link", "Abrir Ajustes".into(), Icon::Gear, false));
+                can.push(("downloads-other", "Entrar con otra cuenta".into(), Icon::User, true));
+                can.push(("downloads-ask", "Comprobar otra vez".into(), Icon::Repeat, false));
             }
             _ => {
                 if !songs.is_empty() {
@@ -596,7 +614,7 @@ impl Desk {
             match *key {
                 "downloads-enter" => self.youtube_sign_in(),
                 "downloads-ask" => rustify_youtube::engine().recheck(),
-                "downloads-link" => self.go(Route::Settings),
+                "downloads-other" => self.youtube_other(),
                 "downloads-play" => self.start("Sin conexión", HERE, &songs, 0),
                 "downloads-pause" => offline::pause(!paused),
                 "downloads-again" => offline::again(),

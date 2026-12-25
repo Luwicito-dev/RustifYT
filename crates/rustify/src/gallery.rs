@@ -728,8 +728,13 @@ async fn gallery() {
             words(d, 0, 1);
             (d.extra.lyric_size, d.extra.lyric_high) = (3, true);
         }),
+        ("offline-free", |d| {
+            rustify_core::offline::allow(false);
+            d.go(Route::Downloads);
+        }),
         ("offline-out", |d| {
             rustify_core::offline::allow(false);
+            d.extra.youtube_me = None;
             d.go(Route::Downloads);
         }),
         ("offline-none", |d| {
@@ -1363,7 +1368,7 @@ async fn a_finger_takes_the_bar() {
         host.step(&mut app, 0.016, &[]);
     }
     host.ctx.toast(Some(Icon::Headphones), "Sobra");
-    host.ctx.toast(Some(Icon::Queue), "Se añadió a la cola una canción con un nombre larguísimo que no cabe");
+    host.ctx.toast(Some(Icon::Queue), "Apuntada. Esta cuenta de YouTube no tiene Premium: entra con la que sí lo tiene");
     shot(&host, "bar-0.png");
     // The bar is at the top of the page still.
     let y = app.0.v.frame.body.top() + 34.;

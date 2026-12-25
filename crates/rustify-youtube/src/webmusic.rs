@@ -145,6 +145,14 @@ impl Session {
         Self { page_id: other.page_id.clone(), ..self }
     }
 
+    /// The same sign-in as the account Google lists in that place: a browser holds several.
+    pub fn at_index(&self, n: u32) -> Self {
+        Self { session_index: n, page_id: None, ..self.clone() }
+    }
+    pub fn index(&self) -> u32 {
+        self.session_index
+    }
+
     /// `None` when signed out. A session saved by an older version is carried over.
     pub fn load(data_dir: &Path) -> Option<Self> {
         if let Some(mut s) = crate::vault::get(VAULT, data_dir).and_then(|b| serde_json::from_slice::<Self>(&b).ok()) {
@@ -454,6 +462,26 @@ impl Session {
             Err(e) => format!("failed {}", e.to_string().chars().take(90).collect::<String>()),
         };
         format!("channel {} index {} | MENU {menu} | WEB {web} | says {:?}", self.page_id.is_some(), self.session_index, self.premium(http).await.map(|p| p.is_some()).map_err(|e| e.to_string().chars().take(80).collect::<String>()))
+    }
+
+    /// Whether YouTube hands this account the sound only members get (774 or 141): what its
+    /// menus say is only a hint, and some memberships don't show there.
+    pub async fn hears_best(&self, http: &reqwest::Client, solver: &Solver) -> anyhow::Result<bool> {
+        let player = solver.player(http, Script::Web).await?;
+        for id in ["5NV6Rdv1a3I", "fJ9rUzIMcZQ", "dQw4w9WgXcQ"] {
+            match self.player(http, id, player.sts).await {
+                Ok(resp) => {
+                    let formats = resp["streamingData"]["adaptiveFormats"].as_array().map(Vec::as_slice).unwrap_or_default();
+                    if formats.iter().any(|f| matches!(f["itag"].as_u64(), Some(141 | 774))) {
+                        return Ok(true);
+                    }
+                }
+                // Not in this country, say: another one tells.
+                Err(e) if e.is::<crate::innertube::Refused>() => (),
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(false)
     }
 
     /// Whether the account has YouTube Music Premium, from its account menu on

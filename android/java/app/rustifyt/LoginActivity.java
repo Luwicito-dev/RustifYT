@@ -128,7 +128,14 @@ public final class LoginActivity extends Activity {
             }
             return i;
         });
-        web.loadUrl(START);
+        if (getIntent().getBooleanExtra("other", false)) {
+            // Google would let the same account in without asking: it forgets it first.
+            CookieManager.getInstance().removeAllCookies(gone -> {
+                if (!isDestroyed()) web.loadUrl(START);
+            });
+        } else {
+            web.loadUrl(START);
+        }
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::onBackPressed);
         }

@@ -362,6 +362,12 @@ impl Engine {
         .await
     }
 
+    /// The sign-in page forgets who was here, so that it asks which account.
+    #[cfg(any(windows, target_os = "macos"))]
+    pub fn forget_page(&self) {
+        login::forget(&self.login_profile());
+    }
+
     pub fn sign_out(&'static self) {
         self.api.sign_out();
         self.account_changed();
@@ -391,6 +397,16 @@ impl Engine {
             }
             if answer.as_ref().is_err_and(|e| e.is::<ytmapi::NotSignedIn>()) {
                 return self.lapse();
+            }
+        }
+        // The menus say no: what counts is the sound it's given.
+        if matches!(answer, Ok(None))
+            && let Some(session) = self.api.account()
+        {
+            match session.hears_best(&proxy::http(), &self.solver).await {
+                Ok(true) => answer = Ok(Some(webmusic::PremiumFrom::Music)),
+                Ok(false) => (),
+                Err(e) => log::info!("couldn't ask for the best sound: {e:#}"),
             }
         }
         match answer {
@@ -890,6 +906,28 @@ mod tests {
                     println!("with the new ones: {}", wait.block_on(fresh.hears(&proxy::http())));
                 }
             }
+        }
+    }
+
+    /// Which of this sign-in's channels and accounts has Premium. Yes and no, never who.
+    #[test]
+    #[ignore = "asks YouTube with this computer's account, only to read"]
+    fn who_has_premium() {
+        let api = Api::new(&rustify_core::user_data::data_dir().join("youtube"));
+        let s = api.account().expect("signed in");
+        let wait = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
+        for (n, c) in wait.block_on(ytm::channels(&api)).unwrap().iter().enumerate() {
+            println!("channel {n} brand {}: {}", c.page_id.is_some(), wait.block_on(s.on_channel(c.page_id.clone()).hears(&proxy::http())));
+        }
+        for n in 0..3 {
+            println!("account {n}: {}", wait.block_on(s.at_index(n).hears(&proxy::http())));
+        }
+        println!("given the best sound: {:?}", wait.block_on(s.hears_best(&proxy::http(), &engine().solver)).map_err(|e| e.to_string()));
+        println!("nobody is given it: {:?}", wait.block_on(webmusic::Session::new("SAPISID=x".into(), 0, None).hears_best(&proxy::http(), &engine().solver)).map_err(|e| e.to_string()));
+        // Whether the picture the app shows is the account's own now: only told if it's the same.
+        if let Ok(shown) = std::env::var("RUSTIFY_FACE") {
+            let now = wait.block_on(ytm::account(&api)).unwrap().1.unwrap_or_default();
+            println!("account photo is the same: {}", shown == now);
         }
     }
 

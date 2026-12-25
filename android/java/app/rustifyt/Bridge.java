@@ -172,6 +172,9 @@ public final class Bridge {
             case "youtube":
                 a.startActivityForResult(new Intent(a, LoginActivity.class), MainActivity.LOGIN);
                 break;
+            case "youtube-other":
+                a.startActivityForResult(new Intent(a, LoginActivity.class).putExtra("other", true), MainActivity.LOGIN);
+                break;
             case "renew":
                 LoginActivity.renew(a);
                 break;

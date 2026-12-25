@@ -95,15 +95,14 @@ impl Desk {
                 let songs = self.set_songs();
                 if songs.is_empty() {
                     tr("Ahora mismo no suena nada.").to_owned()
-                } else if let Some(note) = self.may_download(ctx) {
+                } else {
+                    let note = self.may_download();
                     songs.iter().for_each(rustify_core::offline::keep_song);
                     if note.is_empty() {
                         tf("Descargo {count} canciones a la máxima calidad. Las tendrás en Sin conexión.", &[("count", &songs.len().to_string())])
                     } else {
                         tr(note).to_owned()
                     }
-                } else {
-                    tr(downloads::why_not().unwrap_or("No pude descargarla.")).to_owned()
                 }
             }
             (Order::Ahead, _) => match self.audio.upcoming.iter().map(|u| &u.track).find(|t| t.narration.is_none()) {

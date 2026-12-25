@@ -201,6 +201,8 @@ impl Desk {
             "Tu sesión terminó: entra otra vez"
         } else if engine().is_premium() {
             "YouTube Music · Premium"
+        } else if engine().standing() == rustify_youtube::Standing::Free {
+            "YouTube Music · Sin Premium"
         } else {
             "YouTube Music · Conectada"
         };

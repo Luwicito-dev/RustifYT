@@ -472,6 +472,8 @@ impl Desk {
             "Tu sesión terminó en este aparato: entra otra vez"
         } else if engine().is_premium() {
             "YouTube Music · Premium · hasta 256 kbps"
+        } else if engine().standing() == rustify_youtube::Standing::Free {
+            "YouTube Music · Sin Premium · hasta 160 kbps"
         } else {
             "YouTube Music · hasta 160 kbps"
         };
@@ -497,6 +499,14 @@ impl Desk {
     /// Google's own sign-in page, the one window that isn't the app's. The person signs in
     /// there; only the session comes back.
     pub fn youtube_sign_in(&mut self) {
+        self.youtube_enter(false);
+    }
+    /// The same page, asking which account: Google would let the one that's here in again.
+    /// This one stays until the other is in.
+    pub fn youtube_other(&mut self) {
+        self.youtube_enter(true);
+    }
+    fn youtube_enter(&mut self, other: bool) {
         #[cfg(any(windows, target_os = "macos"))]
         {
             use rustify_youtube::login::{spawn, Outcome, Site};
@@ -506,14 +516,19 @@ impl Desk {
             self.v.youtube_busy = true;
             let jobs = self.jobs.clone();
             let rt = tokio::runtime::Handle::current();
-            spawn(Site::Google, engine().login_profile(), move |outcome| {
-                rt.spawn(async move {
-                    let result = match outcome {
-                        Outcome::Cookie(cookie) => engine().sign_in(cookie).await.map(|_| true),
-                        Outcome::Cancelled => Ok(false),
-                        Outcome::Failed(e) => Err(e),
-                    };
-                    jobs.send(Event::YouTubeAccount(result));
+            tokio::task::spawn_blocking(move || {
+                if other {
+                    engine().forget_page();
+                }
+                spawn(Site::Google, engine().login_profile(), move |outcome| {
+                    rt.spawn(async move {
+                        let result = match outcome {
+                            Outcome::Cookie(cookie) => engine().sign_in(cookie).await.map(|_| true),
+                            Outcome::Cancelled => Ok(false),
+                            Outcome::Failed(e) => Err(e),
+                        };
+                        jobs.send(Event::YouTubeAccount(result));
+                    });
                 });
             });
         }
@@ -525,7 +540,7 @@ impl Desk {
             self.v.youtube_busy = true;
             let jobs = self.jobs.clone();
             tokio::spawn(async move {
-                let cookie = tokio::task::spawn_blocking(|| droid::wait("youtube", "cookie")).await.ok().flatten();
+                let cookie = tokio::task::spawn_blocking(move || droid::wait(if other { "youtube-other" } else { "youtube" }, "cookie")).await.ok().flatten();
                 let result = match cookie {
                     Some(cookie) => engine().sign_in(cookie).await.map(|_| true),
                     None => Ok(false),
@@ -540,7 +555,11 @@ impl Desk {
             Ok(true) => {
                 self.youtube_changed();
                 ctx.show_window();
-                ctx.toast(Some(Icon::Check), "YouTube Music vinculado");
+                if engine().standing() == rustify_youtube::Standing::Free {
+                    ctx.toast(Some(Icon::Info), "Entraste, pero esta cuenta de YouTube no tiene Premium");
+                } else {
+                    ctx.toast(Some(Icon::Check), "YouTube Music vinculado");
+                }
             }
             Ok(false) => (),
             #[cfg(any(windows, target_os = "macos"))]

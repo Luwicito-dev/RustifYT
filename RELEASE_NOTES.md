@@ -1,9 +1,14 @@
-# RustifYT 1.0.5
+# RustifYT 1.0.6
 
 Spotify y YouTube Music en un solo reproductor de cristal.
 
 ## What’s new
 
+- Si la cuenta de YouTube del aparato no tiene Premium, Sin conexión dice cuál es y deja entrar con otra. Google pregunta la cuenta en lugar de repetir la misma.
+- Lo que pides descargar con una cuenta sin Premium queda apuntado y empieza solo al entrar con la que sí lo tiene.
+- Los avisos del celular se leen enteros, sin cortarse.
+- Premium se comprueba también con la calidad que YouTube da de verdad a la cuenta.
+- Las canciones añadidas a una playlist descargada se buscan al volver a la app, sin esperar horas.
 - Descargar ya no te saca a YouTube: lo que pides queda apuntado y empieza solo. Si la sesión caducó, la app intenta recuperarla por detrás.
 - Reproductor flotante: deslizar funciona siempre, también con un toque rápido o en curva, y en Shazam enseña la canción nueva al momento.
 - Deslizar hacia la derecha va a la canción anterior, en lugar de empezar otra vez la misma.

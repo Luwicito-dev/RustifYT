@@ -31,7 +31,9 @@ pub(crate) fn show_toasts(ctx: &mut Context) {
         let n = list.len();
         list.drain(..n.saturating_sub(1));
     }
-    let stays = if low.is_some() { 2.0 } else { 2.6 };
+    // A long one takes longer to read.
+    let long = list.last().map_or(0, |t| t.text.chars().count());
+    let stays = if low.is_some() { 2.0 + long.saturating_sub(40) as f64 * 0.045 } else { 2.6 };
     if list.is_empty() {
         return;
     }
@@ -59,6 +61,11 @@ pub(crate) fn show_toasts(ctx: &mut Context) {
         let style = TextStyle::new(if low.is_some() { 13.0 } else { 14.0 }).weight(Weight::Semibold);
         let mut l = ctx.text.layout(&t.text, &style);
         let most = ctx.screen.width() - 92.0;
+        if l.size.x > most && low.is_some() {
+            // On a phone what doesn't fit goes on below: all of it is there to be read.
+            let room = if t.icon.is_some() { most - 28.0 } else { most };
+            l = ctx.text.layout(&t.text, &style.wrap(room));
+        }
         if l.size.x > most {
             // Never past the edges: in one line, up to the last whole word.
             let mut said = t.text.as_str();
@@ -68,13 +75,13 @@ pub(crate) fn show_toasts(ctx: &mut Context) {
             }
         }
         let iw = if t.icon.is_some() { 28.0 } else { 0.0 };
-        let full = if low.is_some() { vec2(l.size.x + iw + 30.0, 36.0) } else { vec2(l.size.x + iw + 40.0, 46.0) };
+        let full = if low.is_some() { vec2(l.size.x + iw + 30.0, (l.size.y + 18.0).max(36.0)) } else { vec2(l.size.x + iw + 40.0, 46.0) };
         // Starts as a small drop at the top edge.
         let size = vec2(lerp(46.0, full.x, t.t.value), lerp(34.0, full.y, t.t.value.min(1.1)));
         let cy = lerp(-30.0, t.y.value + 23.0, t.t.value);
         let (cy, size) = match low {
             // It comes up from the player, and goes back into it.
-            Some(low) => (ctx.screen.max.y - low - 22.0 + 16.0 * (1.0 - t.t.value), full * (0.86 + 0.14 * t.t.value.min(1.0)) * smoothstep(0.0, 0.25, t.t.value)),
+            Some(low) => (ctx.screen.max.y - low - 4.0 - full.y * 0.5 + 16.0 * (1.0 - t.t.value), full * (0.86 + 0.14 * t.t.value.min(1.0)) * smoothstep(0.0, 0.25, t.t.value)),
             None => (cy, size),
         };
         let r = Rect::from_center_size(vec2(ctx.screen.center().x, cy), size.max(Vec2::splat(8.0)));
