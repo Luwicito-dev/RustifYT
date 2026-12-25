@@ -401,8 +401,8 @@ impl Session {
             (_, Ok(true)) => Ok(Some(PremiumFrom::Music)),
             (Ok(false), Ok(false)) => Ok(None),
             (Ok(false), Err(music)) => {
-                log::warn!("YouTube Music Premium check failed, taken as without it: {music:#}");
-                Ok(None)
+                // Half an answer: it's asked again, instead of taking its Premium away.
+                Err(music)
             }
             (Err(e), Ok(false)) => Err(e),
             (Err(youtube), Err(music)) => {

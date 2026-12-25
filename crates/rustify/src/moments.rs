@@ -579,7 +579,9 @@ impl Desk {
             let h = ui.ctx.animate_bool(r.id.with("inside"), inside, Tuning::SNAP).clamp(0., 1.);
             if inside {
                 self.warm(ui.ctx, t);
-                clip::hurry(&t.uri);
+                if !self.fingers() {
+                    clip::hurry(&t.uri);
+                }
             }
             self.v.right_targets.push((b, Menu::track(t.clone(), None)));
             let lit = b.translate(vec2(0., -3. * h));

@@ -304,6 +304,16 @@ pub struct Context {
     /// Caret of the focused text field, where an input method shows its
     /// candidates. The field sets it every frame it has focus.
     pub ime_area: Option<Rect>,
+    /// What the keyboard of a phone has to know is written before the caret, because it wasn't it
+    /// who wrote it.
+    pub(crate) ime_told: Option<String>,
+    /// The field it writes in, and what's before the caret there as far as it knows.
+    pub(crate) ime_known: Option<(Id, String)>,
+    /// The field that is written in was touched again: the keyboard may have been put away.
+    pub(crate) ime_ask: bool,
+    /// Holding a finger stands for the secondary button. Without it, it only takes what
+    /// [`Context::touch_hold`] says.
+    pub hold_menu: bool,
     next_image: u32,
     /// State by id: the value, and the frame and time it was last used.
     states: HashMap<(Id, TypeId), Stored>,
@@ -413,6 +423,10 @@ impl Context {
             uploads: Vec::new(),
             removed_images: Vec::new(),
             ime_area: None,
+            ime_told: None,
+            ime_known: None,
+            ime_ask: false,
+            hold_menu: true,
             next_image: 1,
             states: HashMap::new(),
             retention: 300.0,
@@ -512,9 +526,11 @@ impl Context {
         }
         if self.input.pressed {
             self.focus_by_key = false;
-            if self.hovered != self.focus {
-                self.focus = None;
-            }
+        }
+        // A finger takes it away on lifting: the keyboard leaves then, and what was being pressed
+        // doesn't move from under it.
+        if if self.input.touch { self.input.released } else { self.input.pressed } && self.hovered != self.focus {
+            self.focus = None;
         }
         if self.drag.is_some() && self.input.take_key(Key::Escape) {
             self.drag = None;

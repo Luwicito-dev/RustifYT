@@ -444,7 +444,7 @@ impl Desk {
             if !a.intersects(&ui.clip) {
                 continue;
             }
-            let w = a.width() - 10.;
+            let w = a.width() - if self.v.phone { 0. } else { 10. };
             let (t, h) = (found.spotify.as_ref(), found.youtube.as_ref());
             let Some(shown) = t.or(h) else { continue };
             let best = match (t, h) {

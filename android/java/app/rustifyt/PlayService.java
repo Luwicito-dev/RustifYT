@@ -51,7 +51,12 @@ public final class PlayService extends Service {
             self.show();
         } else if (now.optBoolean("playing")) {
             a.askToTell();
-            a.startForegroundService(new Intent(a, PlayService.class));
+            try {
+                a.startForegroundService(new Intent(a, PlayService.class));
+            } catch (RuntimeException e) {
+                // Behind other apps Android may not allow it: it starts when the app is opened.
+                android.util.Log.w("RustifYT", "service", e);
+            }
         }
     }
 
@@ -159,10 +164,20 @@ public final class PlayService extends Service {
         }
     }
 
+    /** Paused for a while: the system may put the app to sleep. The controls stay, and wake it. */
+    private final Runnable idle = () -> {
+        if (playing || !front) return;
+        front = false;
+        shown = "";
+        stopForeground(STOP_FOREGROUND_DETACH);
+    };
+
     @Override
     public int onStartCommand(Intent i, int flags, int id) {
         String press = i == null ? null : i.getStringExtra("press");
         if (press != null) Bridge.event("media", press);
+        // Whoever starts it this way has to be told each time that it is in front.
+        front = false;
         show();
         return START_NOT_STICKY;
     }
@@ -172,7 +187,7 @@ public final class PlayService extends Service {
     }
 
     private Notification.Action button(int icon, String name, String press, int code) {
-        PendingIntent p = PendingIntent.getService(this, code, new Intent(this, PlayService.class).putExtra("press", press), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent p = PendingIntent.getForegroundService(this, code, new Intent(this, PlayService.class).putExtra("press", press), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         return new Notification.Action.Builder(Icon.createWithResource(this, icon), name, p).build();
     }
 
@@ -204,6 +219,8 @@ public final class PlayService extends Service {
         }
         if (playing) wake.acquire(6 * 60 * 60 * 1000L);
         else if (wake.isHeld()) wake.release();
+        Bridge.UI.removeCallbacks(idle);
+        if (!playing) Bridge.UI.postDelayed(idle, 30 * 60 * 1000L);
         MediaMetadata.Builder m = new MediaMetadata.Builder()
             .putString(MediaMetadata.METADATA_KEY_TITLE, title)
             .putString(MediaMetadata.METADATA_KEY_ARTIST, by)
@@ -232,13 +249,20 @@ public final class PlayService extends Service {
             .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0, 1, 2));
         // Without this Android would wait ten seconds to show it.
         if (android.os.Build.VERSION.SDK_INT >= 31) n.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
-        startForeground(1, n.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-        front = true;
+        try {
+            startForeground(1, n.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            front = true;
+        } catch (RuntimeException e) {
+            // After resting for long, only what the person presses may bring it back to the front.
+            android.util.Log.w("RustifYT", "front", e);
+            getSystemService(NotificationManager.class).notify(1, n.build());
+        }
     }
 
     @Override
     public void onDestroy() {
         self = null;
+        Bridge.UI.removeCallbacks(idle);
         unregisterReceiver(unplugged);
         audio.abandonAudioFocusRequest(focus);
         session.release();

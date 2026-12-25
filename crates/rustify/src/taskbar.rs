@@ -250,11 +250,10 @@ pub fn sync(mut desk: Option<&mut Desk>, ctx: &mut Context) {
                         d.love(ctx, &t, on);
                     }
                 }
-                5 => d.set_magic(!d.audio.magic),
+                5 => d.set_mix(if d.audio.magic { 1 } else { 2 }),
                 6 => {
-                    let on = !d.audio.shuffle;
-                    d.set_magic(false);
-                    d.player.set_shuffle(on);
+                    let on = !d.audio.shuffle || d.audio.magic;
+                    d.set_mix(on as u8);
                 }
                 7 => d.cycle_repeat_active(),
                 // A switch: on, this one goes to its best moment and the next ones start there.

@@ -1479,9 +1479,9 @@ impl Desk {
                     }
                 }
                 if pane == Pane::Queue {
-                    let tabs = sub(b, 0., 1., b.width() - 84., 36.);
+                    let tabs = sub(b, 0., 1., b.width() - if self.v.phone { 44. } else { 84. }, 36.);
                     let at = sub(b, b.width() - 78., 2., 36., 36.);
-                    if icon(ui, "queue-out", at, Icon::Window, "Abrir en su propia ventana", self.floating(floats::Kind::Queue)) {
+                    if !self.v.phone && icon(ui, "queue-out", at, Icon::Window, "Abrir en su propia ventana", self.floating(floats::Kind::Queue)) {
                         self.toggle_float(floats::Kind::Queue);
                         self.v.pane = Pane::None;
                     }
@@ -1525,7 +1525,7 @@ impl Desk {
                         self.show_mode(1, ui.ctx.time)
                     }
                     let at = sub(b, b.width() - 124., 2., 36., 36.);
-                    if icon(ui, "lyric-out", at.translate(vec2(-44., 0.)), Icon::Window, "Abrir en su propia ventana", self.floating(floats::Kind::Lyrics)) {
+                    if !self.v.phone && icon(ui, "lyric-out", at.translate(vec2(-44., 0.)), Icon::Window, "Abrir en su propia ventana", self.floating(floats::Kind::Lyrics)) {
                         self.toggle_float(floats::Kind::Lyrics);
                         self.v.pane = Pane::None;
                     }

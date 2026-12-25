@@ -430,7 +430,9 @@ impl App for Rustify {
         let small = self.desk.as_ref().is_some_and(|d| !d.floats.is_empty());
         // On a phone, away and quiet, it wakes as little as it can.
         let quiet = cfg!(target_os = "android") && !self.desk.as_ref().is_some_and(|d| d.audio.is_on());
-        Some(Duration::from_millis(if small { 120 } else if quiet { 1500 } else { 500 }))
+        #[cfg(target_os = "android")]
+        let quiet = quiet && !droid::lately();
+        Some(Duration::from_millis(if small { 120 } else if quiet { 5000 } else { 500 }))
     }
     fn floats(&self) -> Vec<rust_glass::Float> {
         self.desk.as_ref().map_or_else(Vec::new, Desk::float_list)
@@ -482,7 +484,7 @@ impl App for Rustify {
     }
     fn frame_limit(&self) -> Option<Duration> {
         self.desk.as_ref().and_then(|d| {
-            if d.eco() {
+            if d.eco() && !phone::touched() {
                 Some(Duration::from_micros(33333))
             } else if cfg!(target_os = "android") && phone::calm() {
                 Some(Duration::from_millis(66))
@@ -525,13 +527,14 @@ impl App for Rustify {
         {
             static TOUCHED: std::sync::Mutex<(f64, bool)> = std::sync::Mutex::new((0., false));
             let mut at = TOUCHED.lock().unwrap_or_else(|e| e.into_inner());
-            if ctx.input.pressed || ctx.input.released || ctx.swipe().is_some() {
+            if ctx.input.pressed || ctx.input.down || ctx.input.released || ctx.touch_moving() {
                 at.0 = ctx.time;
             }
             // Left alone, what moves by itself is drawn half as often.
             phone::set_calm(ctx.time - at.0 > 15.);
             // Long enough for what was flung to stop.
-            let fast = ctx.time - at.0 < 2.5 && at.0 > 0.;
+            let fast = ctx.time - at.0 < 1.5 && at.0 > 0.;
+            phone::set_touched(fast);
             if fast != at.1 {
                 at.1 = fast;
                 droid::ask("fast", if fast { "1" } else { "" });

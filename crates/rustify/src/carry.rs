@@ -65,7 +65,10 @@ fn way(i: usize, from: usize, slot: usize) -> f32 {
 impl Desk {
     /// A row was pressed: it may be about to move.
     pub fn carry_press(&mut self, ui: &mut Ui, list: Id, i: usize, a: Rect, r: &Response, t: &Track, key: &str) {
-        if !r.held || self.v.carry.is_some() || !ui.ctx.input.pressed {
+        let touch = ui.ctx.input.touch;
+        // Said before any finger comes: the first one has to know it too.
+        ui.ctx.touch_hold(r.id);
+        if !r.held || self.v.carry.is_some() || if touch { !ui.ctx.touch_lifted() } else { !ui.ctx.input.pressed } {
             return;
         }
         let press = ui.ctx.input.press_origin;
@@ -82,8 +85,9 @@ impl Desk {
             x: Spring::new(0.),
             y: Spring::new(f32::NAN),
             since: ui.ctx.time,
-            phase: Phase::Hold,
-            moved: false,
+            // A finger that got here has held it for long enough.
+            phase: if touch { Phase::Drag } else { Phase::Hold },
+            moved: touch,
             placed: false,
             frame: ui.ctx.frame,
         });

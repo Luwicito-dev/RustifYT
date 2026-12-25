@@ -829,6 +829,146 @@ async fn gallery() {
     }
 }
 
+/// A phone as big as the ones people have, with what the system keeps of it.
+#[cfg(test)]
+async fn phone_host() -> (Headless, Show) {
+    let dir = PathBuf::from(std::env::var_os("RUSTIFY_MIX_FIXTURE").unwrap());
+    assert_eq!(std::env::var("SPOTIFY_ACCESS_TOKEN").unwrap(), "mix-fixture");
+    assert!(mix::root().starts_with(&dir));
+    phone::set_edges([0., 84., 0., 63., 0.]);
+    let mut host = Headless::new(1080, 2340, 2.625).unwrap();
+    host.ctx.theme.dark = true;
+    host.ctx.theme.accent = accent_color();
+    host.ctx.theme.glass_tint = 0.22;
+    host.ctx.theme.thick.blur = 32.;
+    let g = glow(&mut host.ctx);
+    let mut app = Show(desk(&mut host.ctx).await, g);
+    app.0.extra.style.waves = style::Wave::usual_phone();
+    host.step(&mut app, 0.02, &[rust_glass::input::Event::Focus(true)]);
+    host.settle(&mut app, 0.6);
+    (host, app)
+}
+
+/// What each frame costs while a finger moves a page of a phone.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "GPU gallery, requires RUSTIFY_MIX_FIXTURE and synthetic credentials"]
+async fn scroll_cost() {
+    use rust_glass::input::{Event::Touch, TouchPhase::*};
+    let (mut host, mut app) = phone_host().await;
+    let many = Route::item("spotify:playlist:l3");
+    let Some(Page::List(mut l)) = app.0.pages.get(&many).map(|p| p.as_ref().clone()) else { unreachable!() };
+    l.tracks = (0..500).map(|i| Track { uri: format!("spotify:track:big{i}"), ..song(i % 12) }).collect();
+    app.0.pages.insert(many.clone(), Arc::new(Page::List(l)));
+    for (name, r) in [("home", Route::home()), ("list", many), ("library", Route::library()), ("browse", Route::Search(String::new())), ("settings", Route::Settings)] {
+        app.0.go(r);
+        host.settle(&mut app, 1.);
+        let (mut all, mut px, mut runs) = (vec![], [0u64; 3], 0);
+        for _ in 0..3 {
+            host.step(&mut app, 0.008, &[Touch(Down, vec2(200., 700.))]);
+            for i in 0..50 {
+                let y = 700. - 9. * i as f32;
+                host.step(&mut app, 0.008, &[if i < 49 { Touch(Move, vec2(200., y)) } else { Touch(Up, vec2(200., y)) }]);
+                let (t, f) = (host.info().last, host.info().gpu);
+                all.push([t.ui_ms, t.encode_ms, t.gpu_ms.unwrap_or(0.)]);
+                px = [f.passes as u64, f.redrawn_px / 1000, f.captured_px / 1000];
+                runs += host.ctx.touch_moving() as u32;
+            }
+        }
+        let say = [0, 1, 2].map(|k| {
+            all.sort_by(|a, b| a[k].total_cmp(&b[k]));
+            format!("{:.2}/{:.2}", all[75][k], all[146][k])
+        });
+        println!("SCROLL {name}: window {} sent {} card {} ms (half/worst), {} passes, {} kpx drawn, {} kpx read, moving {runs}", say[0], say[1], say[2], px[0], px[1], px[2]);
+    }
+}
+
+/// What a finger does on a phone: it carries the song it stays on, and writes to the DJ.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "GPU gallery, requires RUSTIFY_MIX_FIXTURE and synthetic credentials"]
+async fn a_finger_carries_songs_and_writes_to_the_dj() {
+    use rust_glass::input::{Event::{Edit, Touch}, TouchPhase::*};
+    let (mut host, mut app) = phone_host().await;
+    my_list(&mut app.0);
+    host.settle(&mut app, 1.);
+    // The second song of the list, wherever it is.
+    let songs: Vec<Rect> = app.0.v.right_targets.iter().filter(|(a, m)| a.height() > 40. && matches!(m, menus::Menu::Song(..))).map(|t| t.0).collect();
+    let at = vec2(150., songs[1].center().y);
+    host.step(&mut app, 0.016, &[Touch(Down, at)]);
+    for _ in 0..50 {
+        host.step(&mut app, 0.016, &[]);
+    }
+    assert!(app.0.v.menu.is_none(), "the menu is behind the three dots");
+    assert!(app.0.v.carry.is_some(), "the song is in the air");
+    host.step(&mut app, 0.016, &[Touch(Up, at)]);
+    host.settle(&mut app, 1.);
+    assert!(app.0.v.menu.is_none() && app.0.v.carry.is_none());
+
+    app.0.open_dj();
+    host.settle(&mut app, 1.);
+    let b = app.0.dj.bounds;
+    let mut y = b.bottom() - 6.;
+    while host.ctx.ime_area.is_none() && y > b.top() {
+        host.step(&mut app, 0.016, &[Touch(Down, vec2(120., y))]);
+        host.step(&mut app, 0.05, &[Touch(Up, vec2(120., y))]);
+        host.settle(&mut app, 0.1);
+        y -= 12.;
+    }
+    assert!(host.ctx.ime_area.is_some(), "no field in {b:?}");
+    // As a keyboard that corrects does: the word grows, is replaced and goes on.
+    for (back, text) in [(0, "p"), (0, "on"), (3, "pon algo"), (0, " alegre")] {
+        host.step(&mut app, 0.016, &[Edit(back, text.into())]);
+        host.step(&mut app, 0.016, &[]);
+    }
+    assert_eq!(app.0.dj.draft, "pon algo alegre");
+    // The keyboard is up and the arrow is pressed.
+    phone::set_edges([0., 84., 0., 63., 900.]);
+    host.settle(&mut app, 0.8);
+    assert_eq!(app.0.dj.draft, "pon algo alegre");
+    let field = host.ctx.ime_area.expect("still writing");
+    let b = app.0.dj.bounds;
+    assert!(app.0.dj.open && field.bottom() < 891. - 900. / 2.625 + 1., "behind the keyboard: {field:?}");
+    let mut x = b.right() - 8.;
+    while !app.0.dj.draft.is_empty() && x > b.right() - 60. {
+        let p = vec2(x, field.center().y);
+        host.step(&mut app, 0.016, &[Touch(Down, p)]);
+        host.step(&mut app, 0.05, &[Touch(Up, p)]);
+        host.step(&mut app, 0.016, &[]);
+        x -= 8.;
+    }
+    assert!(app.0.dj.draft.is_empty(), "it wasn't sent");
+    phone::set_edges([0.; 5]);
+}
+
+/// A shelf goes with the finger and rests on whole cards, with no arrows to press.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "GPU gallery, requires RUSTIFY_MIX_FIXTURE and synthetic credentials"]
+async fn a_finger_slides_a_shelf() {
+    use rust_glass::input::{Event::Touch, TouchPhase::*};
+    let (mut host, mut app) = phone_host().await;
+    app.0.go(Route::home());
+    host.settle(&mut app, 1.);
+    let cards = |app: &Show| -> Vec<Rect> { app.0.v.right_targets.iter().map(|t| t.0).filter(|r| r.width() > 150. && r.height() > 200.).collect() };
+    let before = cards(&app);
+    let at = before[0].center();
+    let row = |v: Vec<Rect>| -> Vec<f32> { v.iter().filter(|r| (r.center().y - at.y).abs() < 2.).map(|r| r.left().round()).collect() };
+    let page = app.0.route.clone();
+    host.step(&mut app, 0.016, &[Touch(Down, at)]);
+    for n in 1..10 {
+        host.step(&mut app, 0.016, &[Touch(Move, at - vec2(n as f32 * 14., 0.))]);
+    }
+    let held = row(cards(&app));
+    host.step(&mut app, 0.016, &[Touch(Up, at - vec2(126., 0.))]);
+    let mut furthest = 0f32;
+    for _ in 0..60 {
+        host.step(&mut app, 0.016, &[]);
+        furthest = row(cards(&app)).into_iter().fold(furthest, f32::min);
+    }
+    let after = row(cards(&app));
+    assert!(app.0.route == page, "sliding isn't pressing");
+    assert!(held.iter().any(|x| *x < 0.), "it goes with the finger");
+    assert!(furthest < -160. && after == row(before), "whole cards, further on");
+}
+
 /// What each frame costs while a panel is carried around, on a big screen.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "GPU gallery, requires RUSTIFY_MIX_FIXTURE and synthetic credentials"]

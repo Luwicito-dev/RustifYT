@@ -313,10 +313,17 @@ impl Desk {
             )),
             tracks: Default::default(),
         };
-        let cache = AudioCache::new(
-            AudioCache::default_dir().dir(),
-            prefs.audio_cache_limit_mb.clamp(64, 16384) * 1024 * 1024,
-        );
+        // A phone's room is for more things than music that comes again when it's asked for.
+        if cfg!(target_os = "android") && !std::mem::replace(&mut extra.phone_room, true) && prefs.audio_cache_limit_mb == 2048 {
+            prefs.audio_cache_limit_mb = 512;
+        }
+        AudioCache::limit(prefs.audio_cache_limit_mb.clamp(64, 16384) * 1024 * 1024);
+        rustify_core::data::freely(extra.data_freely);
+        let cache = AudioCache::default_dir();
+        if !cfg!(test) {
+            let cache = cache.clone();
+            std::thread::spawn(move || cache.tidy());
+        }
         let player = Player::spawn_with(s.clone(), cache);
         let audio = player.snapshot();
         player.set_volume(prefs.volume);
@@ -1011,6 +1018,9 @@ impl Desk {
         if !cluster.active_is_remote(&self.extra.connect_id) {
             return None;
         }
+        if self.v.connect_deaf.as_ref().is_some_and(|(id, at)| *id == cluster.active_device_id && *at == cluster.changed_timestamp_ms) {
+            return None;
+        }
         if local.is_playing() || local.audio_loading {
             return None;
         }
@@ -1055,19 +1065,28 @@ impl Desk {
         }
     }
     pub fn toggle_shuffle_active(&mut self) {
-        let on = !self.audio.shuffle;
+        // The second press: shuffle with suggestions. The third turns it off.
+        self.set_mix(match (self.audio.shuffle, self.audio.magic) {
+            (false, _) => 1,
+            (true, false) if self.remote_target().is_none() || self.remote_ours() => 2,
+            _ => 0,
+        });
+    }
+    /// What sounds elsewhere sounds in another RustifYT.
+    fn remote_ours(&self) -> bool {
+        self.v.connect.cluster.as_ref().and_then(|c| c.active()).is_some_and(|d| d.ours())
+    }
+    /// 0 in order, 1 shuffled, 2 shuffled with suggestions: where it sounds, and here for later.
+    pub fn set_mix(&mut self, how: u8) {
         if let Some(id) = self.remote_target().map(str::to_owned) {
-            self.connect.set_shuffle(&id, on);
-        } else if on {
-            self.set_magic(false);
-            self.player.set_shuffle(true);
-        } else if !self.audio.magic {
-            // The second press: shuffle with suggestions. The third turns it off.
-            self.set_magic(true);
-        } else {
-            self.set_magic(false);
-            self.player.set_shuffle(false);
+            if self.remote_ours() {
+                self.connect.set_mix(&id, how);
+            } else {
+                self.connect.set_shuffle(&id, how > 0);
+            }
         }
+        self.set_magic(how == 2);
+        self.player.set_shuffle(how > 0);
     }
     pub fn set_repeat_active(&mut self, mode: RepeatMode) {
         if let Some(id) = self.remote_target().map(str::to_owned) {
@@ -1215,7 +1234,7 @@ impl Desk {
         state.context_revision = cluster.changed_timestamp_ms.max(0) as u64;
         state.context_index = remote.index_track as usize;
         state.shuffle = remote.shuffle;
-        state.magic = false;
+        state.magic = remote.magic;
         state.suggested = Arc::default();
         state.repeat = if remote.repeat_track {
             RepeatMode::Track
@@ -1243,6 +1262,9 @@ impl Desk {
             self.v.connect = snapshot;
             if error_changed {
                 if let Some(message) = error {
+                    // Nothing sounds there and it doesn't answer, as a phone with the app closed:
+                    // what's pressed here is for here.
+                    self.v.connect_deaf = self.v.connect.cluster.as_ref().filter(|c| !c.player.is_active_playing()).map(|c| (c.active_device_id.clone(), c.changed_timestamp_ms));
                     ctx.toast(Some(Icon::Warning), connect_toast(&message));
                 }
             }
@@ -1285,14 +1307,6 @@ impl Desk {
         if !self.extra.no_connect && self.v.connect.enabled && self.v.connect.connected {
             if let Some(cluster) = self.v.connect.cluster.clone() {
                 if cluster.active_is_remote(&self.extra.connect_id) {
-                    let current = cluster.player.track.uri.as_str();
-                    if current.starts_with("spotify:track:")
-                        && cluster.player.duration_ms <= 10 * 60 * 1000
-                        && self.v.connect_prefetched != current
-                    {
-                        self.v.connect_prefetched = current.to_string();
-                        self.player.prefetch(current);
-                    }
                     let uris: Vec<String> = std::iter::once(&cluster.player.track)
                         .chain(cluster.player.next.iter())
                         .take(24)
@@ -1449,7 +1463,8 @@ impl Desk {
         }
         // By place, not by name: a list may have the same song twice.
         let start = ts.iter().take(idx).filter(|t| !self.track_blocked(t)).count().min(tracks.len() - 1);
-        if self.beam(label, uri, &tracks, start, self.audio.shuffle) {
+        let mix = std::mem::take(&mut self.v.mix_next) || self.audio.shuffle;
+        if self.beam(label, uri, &tracks, start, mix) {
             return;
         }
         self.player
@@ -1632,7 +1647,7 @@ impl Desk {
         self.facts_tick();
         self.hotkeys_tick(ctx);
         self.studio_tick(ctx);
-        ctx.quality = if self.eco() {
+        ctx.quality = if self.eco() || self.v.effort.short {
             Quality::Low
         } else {
             Quality::Reduced
@@ -1802,7 +1817,8 @@ impl Desk {
                                 }
                                 self.v.loading_since = None;
                             }
-                            let facets = if let Page::Home(h) = p.as_ref() {
+                            // On a phone each one comes when it's opened.
+                            let facets = if let (Page::Home(h), false) = (p.as_ref(), self.fingers()) {
                                 h.chips
                                     .iter()
                                     .filter(|c| !c.id.is_empty())
@@ -2053,7 +2069,8 @@ impl Desk {
         if ctx.time > 0.5 {
             self.v.snapshot_ready = true
         }
-        if ctx.time - self.v.saved_at > 6. && self.local.is_playing() {
+        // A phone also keeps it when it's left.
+        if ctx.time - self.v.saved_at > if self.fingers() { 30. } else { 6. } && self.local.is_playing() {
             self.save();
             self.v.saved_at = ctx.time
         }
@@ -2070,10 +2087,14 @@ impl Desk {
             20
         } else if busy {
             35
-        } else if self.audio.is_playing() {
-            125
         } else {
-            420
+            // On a phone what comes from outside wakes it: only the time that goes by is left.
+            match (self.audio.is_playing(), cfg!(target_os = "android")) {
+                (true, false) => 125,
+                (true, true) => 250,
+                (false, false) => 420,
+                (false, true) => 1_000,
+            }
         };
         ctx.request_repaint_after(Duration::from_millis(delay))
     }
@@ -2100,8 +2121,9 @@ impl Desk {
         let can_canvas =
             native::VIDEO && has_clip(uri) && !ctx.software_renderer();
         // The video behind the whole app asks for it on its own.
-        let behind = !self.saving() && self.extra.style.back == style::FILM_BACK && !ctx.software_renderer() && !uri.is_empty();
-        let wanted = (self.extra.canvas || behind) && !self.saving();
+        let still = self.saving() || rustify_core::data::frugal();
+        let behind = !still && self.extra.style.back == style::FILM_BACK && !ctx.software_renderer() && !uri.is_empty();
+        let wanted = (self.extra.canvas || behind) && !still;
         let panel = (self.v.pane == Pane::Details || self.v.expanded)
             && !ctx.software_renderer()
             && !uri.is_empty();
@@ -2131,7 +2153,7 @@ impl Desk {
         // Behind the lyrics too, when it fills the view.
         let floats = self.film_floats() && !ctx.software_renderer();
         let visible = floats || panel && (self.v.pane == Pane::Details || self.v.stage.mode == 0 || self.extra.video_place == 0);
-        let visible = visible && self.extra.canvas && !self.saving();
+        let visible = visible && self.extra.canvas && !still;
         if !visible && !behind {
             // Let the closing animation finish and avoid decoding again on a quick reopen.
             if !wanted || ctx.time - self.movie.last_visible > 1. {

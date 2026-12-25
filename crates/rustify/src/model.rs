@@ -442,6 +442,10 @@ pub struct Extras {
     pub eco: bool,
     /// The phone doesn't save by itself when it's short of battery.
     pub saver_off: bool,
+    /// Uses a phone's own data as if it were Wi-Fi.
+    pub data_freely: bool,
+    /// The phone's smaller limit for music already heard was put on.
+    pub phone_room: bool,
     /// The phone's own first look was already put on.
     pub phone_look: bool,
     pub fps_limit: FpsLimit,
@@ -657,6 +661,7 @@ pub struct View {
     pub ear: crate::ear::Ear,
     pub heard_now: [f32; crate::ear::RANGES],
     pub felt_at: f64,
+    pub effort: look::Effort,
     /// A hidden sidebar was called.
     pub side_out: bool,
     pub studio: crate::studio::Studio,
@@ -892,7 +897,11 @@ pub struct View {
     pub connect_skipped: HashSet<String>,
     pub connect_fetch_at: f64,
     pub connect_remote: String,
-    pub connect_prefetched: String,
+    /// One that didn't answer, and what was known of it then: until it says something new, this
+    /// one isn't its remote.
+    pub connect_deaf: Option<(String, i64)>,
+    /// The list that's about to start does so shuffled.
+    pub mix_next: bool,
     pub connect_pending: Option<(String, f64)>,
     pub connect_volume: Option<RemoteVolume>,
     pub connect_active: Option<connect::DeviceView>,

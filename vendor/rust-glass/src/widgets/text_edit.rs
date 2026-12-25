@@ -225,6 +225,7 @@ impl Widget for TextEdit<'_> {
             ui.ctx.set_focus(Some(id));
             r.focused = true;
             e.blink = now;
+            ui.ctx.ime_ask = true;
         }
         if let Some(v) = ui.ctx.take_access_text(id) {
             hist.record(Kind::Other, self.text, &e, now);
@@ -234,6 +235,39 @@ impl Widget for TextEdit<'_> {
         }
         // While an input method composes, keys belong to it.
         let preedit = if r.focused && !self.password { ui.ctx.input.preedit.clone() } else { None };
+        // What the keyboard of a phone knows of the field, up to what it writes now.
+        let known = ui.ctx.ime_known.take().filter(|k| k.0 == id && e.cursor == e.anchor && self.text[..e.cursor] == k.1).is_some();
+        let mut wrote = None;
+        if r.focused {
+            // Even while something is being composed: what was committed just before comes along.
+            let erase = ui.ctx.input.erase;
+            let typed: String =
+                ui.ctx.input.text.chars().filter(|c| !c.is_control() || (multi && *c == '\n')).collect();
+            if erase > 0 {
+                let from = if e.cursor == e.anchor {
+                    self.text[..e.cursor].char_indices().rev().nth(erase - 1).map_or(0, |c| c.0)
+                } else {
+                    e.range().0
+                };
+                e.anchor = e.range().1;
+                e.cursor = from;
+                if e.cursor != e.anchor {
+                    hist.record(if typed.is_empty() { Kind::Delete } else { Kind::Insert }, self.text, &e, now);
+                    e.replace(self.text, "");
+                    hist.caret = e.cursor;
+                }
+                e.blink = now;
+            }
+            if preedit.is_some() || erase > 0 {
+                if !typed.is_empty() {
+                    hist.record(Kind::Insert, self.text, &e, now);
+                    e.replace(self.text, &typed);
+                    e.blink = now;
+                }
+                ui.ctx.input.text.clear();
+            }
+            wrote = Some(self.text[..e.cursor].to_string());
+        }
         if r.focused && preedit.is_none() {
             let rest = self.rest.filter(|_| !multi && e.cursor == self.text.len() && e.anchor == e.cursor);
             if let Some(rest) = rest {
@@ -333,6 +367,7 @@ impl Widget for TextEdit<'_> {
                 }
             }
             if !typed.is_empty() {
+                let alone = wrote.as_deref() == Some(&self.text[..e.cursor]) && e.cursor == e.anchor;
                 // A single character continues a run of typing; a space ends
                 // the word, so the next one starts a new step.
                 let one = typed.graphemes(true).count() == 1 && e.cursor == e.anchor;
@@ -343,6 +378,9 @@ impl Widget for TextEdit<'_> {
                     hist.kind = Kind::None;
                 }
                 e.blink = now;
+                if alone {
+                    wrote = Some(self.text[..e.cursor].to_string());
+                }
             }
         }
 
@@ -403,6 +441,13 @@ impl Widget for TextEdit<'_> {
                 e.scroll = cx - view;
             }
             e.scroll = e.scroll.clamp(0.0, (l.size.x - view).max(0.0));
+        }
+        if r.focused && !r.held {
+            let is = self.text[..e.cursor].to_string();
+            if !known || wrote.as_ref() != Some(&is) || e.cursor != e.anchor {
+                ui.ctx.ime_told = Some(if self.password { String::new() } else { is.clone() });
+            }
+            ui.ctx.ime_known = Some((id, is));
         }
         ui.ctx.set(id, e);
         if before != *self.text || hist.known.is_none() {
@@ -585,6 +630,82 @@ mod tests {
         let mut e = Edit { cursor: 1, ..Default::default() };
         e.clamp("é");
         assert_eq!(e.cursor, 0);
+    }
+
+    /// A field that is written in with the keyboard of a phone.
+    struct Phone {
+        ctx: crate::Context,
+        t: f64,
+        s: String,
+        sent: usize,
+    }
+    impl Phone {
+        fn step(&mut self, ev: &[crate::input::Event]) {
+            use crate::geometry::rect;
+            self.t += 1.0 / 60.0;
+            self.ctx.begin_frame(vec2(400.0, 600.0), 1.0, self.t, ev);
+            let (s, sent) = (&mut self.s, &mut self.sent);
+            crate::widgets::panel::region(&mut self.ctx, "page", rect(0.0, 0.0, 400.0, 600.0), |ui| {
+                ui.add(TextEdit::new(s).width(300.0));
+                *sent += ui.allocate_response(vec2(300.0, 60.0), Sense::Press).clicked as usize;
+            });
+            self.ctx.end_frame();
+        }
+        fn tap(&mut self, y: f32) {
+            use crate::input::{Event::Touch, TouchPhase};
+            self.step(&[Touch(TouchPhase::Down, vec2(100.0, y))]);
+            for _ in 0..6 {
+                self.step(&[]);
+            }
+            self.step(&[Touch(TouchPhase::Up, vec2(100.0, y))]);
+            self.step(&[]);
+            self.step(&[]);
+        }
+    }
+
+    #[test]
+    fn what_a_phone_writes_is_there_at_once_and_stays() {
+        use crate::input::Event;
+        let mut p = Phone { ctx: crate::Context::new(), t: 0.0, s: "un ".into(), sent: 0 };
+        p.step(&[]);
+        p.step(&[]);
+        p.tap(20.0);
+        assert!(p.ctx.ime_area.is_some() && p.ctx.ime_ask);
+        assert!(p.ctx.ime_told.take().is_some_and(|t| "un ".starts_with(&t)));
+        // The caret goes to the end, wherever it was touched.
+        p.step(&[Event::Key(Key::End)]);
+        p.ctx.ime_told = None;
+        let edit = |back, t: &str| Event::Edit(back, t.into());
+        p.step(&[edit(0, "c")]);
+        p.step(&[edit(0, "o"), edit(0, "ß")]);
+        assert_eq!(p.s, "un coß");
+        // The keyboard corrects the word, all in one frame, and goes on with the next.
+        p.step(&[edit(0, "x"), edit(2, "ch"), edit(1, "che "), edit(0, "r")]);
+        assert_eq!(p.s, "un cocche r");
+        assert_eq!(p.ctx.ime_told, None, "it wrote all of that itself");
+        // Pressing another thing keeps it, and that press counts.
+        p.tap(80.0);
+        assert_eq!((p.s.as_str(), p.sent), ("un cocche r", 1));
+        assert!(p.ctx.ime_area.is_none());
+        // Emptied by the program, the keyboard is told.
+        p.tap(20.0);
+        p.ctx.ime_told = None;
+        p.s.clear();
+        p.step(&[]);
+        assert_eq!(p.ctx.ime_told.take().as_deref(), Some(""));
+        p.step(&[edit(3, "ya")]);
+        assert_eq!(p.s, "ya");
+    }
+
+    #[test]
+    fn what_was_committed_isnt_lost_to_what_comes_next() {
+        use crate::input::Event;
+        let mut p = Phone { ctx: crate::Context::new(), t: 0.0, s: String::new(), sent: 0 };
+        p.step(&[]);
+        p.step(&[]);
+        p.tap(20.0);
+        p.step(&[Event::Text("あ".into()), Event::Preedit("い".into(), None)]);
+        assert_eq!(p.s, "あ");
     }
 
     #[test]

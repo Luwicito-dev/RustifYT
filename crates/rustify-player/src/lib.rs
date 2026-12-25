@@ -704,9 +704,9 @@ impl QueueModel {
     /// Keeps the list that's playing, as it is, to go back to it from the next one.
     fn leave_behind(&mut self) {
         if let Some(a) = self.aside.take() {
-            let revision = self.revision;
-            *self = a.queue;
-            self.revision = revision;
+            let clip = std::mem::replace(self, a.queue);
+            self.revision = clip.revision;
+            self.as_in(&clip);
         }
         if self.now.is_none() || self.before_dj.is_some() {
             (self.now, self.older) = (None, None);
@@ -735,6 +735,13 @@ impl QueueModel {
             }
         }
         *q = None;
+    }
+    /// Shuffled or not as `other` is, which was the one in sight when that was chosen.
+    fn as_in(&mut self, other: &Self) {
+        if self.before_dj.is_none() || other.shuffle {
+            self.set_shuffle(other.shuffle);
+        }
+        self.set_magic(other.magic);
     }
     fn spot(&self) -> Option<Spot> {
         let at = self.context_tracks.get(self.context_index).map(|t| t.uri.clone()).unwrap_or_default();
@@ -969,6 +976,11 @@ impl QueueModel {
     }
 
     pub fn set_shuffle(&mut self, on: bool) {
+        // The DJ orders its own set: this is for what's put on after it.
+        if let Some(b) = &mut self.before_dj {
+            b.0 = on;
+            return;
+        }
         if self.shuffle == on {
             return;
         }
@@ -986,7 +998,7 @@ impl QueueModel {
     }
 
     pub fn toggle_shuffle(&mut self) {
-        self.set_shuffle(!self.shuffle);
+        self.set_shuffle(!self.before_dj.map_or(self.shuffle, |b| b.0));
     }
 
     pub fn cycle_repeat(&mut self) -> RepeatMode {
@@ -1689,6 +1701,7 @@ impl Engine {
             revision: q.revision.wrapping_add(1),
             skip_dj_speech: q.skip_dj_speech,
             blocked_artists: q.blocked_artists.clone(),
+            shuffle: q.shuffle,
             magic: q.magic,
             every: q.every,
             sure: q.sure,
@@ -2040,7 +2053,7 @@ impl Engine {
         if !self.queue.auto_advance || self.queue.repeat == RepeatMode::Track {
             return;
         }
-        let more = if QUICK.load(std::sync::atomic::Ordering::Relaxed) { 5 } else { 2 };
+        let more = rustify_core::data::beyond(QUICK.load(std::sync::atomic::Ordering::Relaxed));
         let mut upcoming = self.queue.upcoming(6).into_iter().map(|u| u.track).filter(|t| t.narration.is_none());
         let Some(next) = upcoming.next() else {
             return;
@@ -2160,7 +2173,8 @@ impl Engine {
         self.tell_near();
         // Another song comes next than the one made ready: this one has to be, too.
         let next = self.state.upcoming.first().map(|u| u.track.uri.clone()).unwrap_or_default();
-        if self.player.is_some() && !self.state.audio_loading && self.state.playing && next != self.ready {
+        if self.player.is_some() && !self.state.audio_loading && self.state.playing && next != self.ready
+            && rustify_core::data::next_from(self.state.position_ms, self.state.duration_ms) {
             self.ready = next;
             self.prefetch_next();
         }
@@ -3326,9 +3340,14 @@ impl Engine {
                     return self.apply_meta_command(PlayerCommand::Next);
                 }
             }
-            PlayerCommand::ToggleShuffle | PlayerCommand::SetShuffle(_)
-            | PlayerCommand::SetRepeat(_) | PlayerCommand::CycleRepeat | PlayerCommand::SetAutoAdvance(_)
-                if self.queue.before_dj.is_some() => {}
+            // The DJ orders its own set: this is for what's put on after it.
+            PlayerCommand::SetRepeat(mode) if self.queue.before_dj.is_some() => {
+                self.queue.before_dj.iter_mut().for_each(|b| b.1 = mode);
+            }
+            PlayerCommand::SetAutoAdvance(on) if self.queue.before_dj.is_some() => {
+                self.queue.before_dj.iter_mut().for_each(|b| b.2 = on);
+            }
+            PlayerCommand::CycleRepeat if self.queue.before_dj.is_some() => {}
             PlayerCommand::SetBlockedArtists(artists) => {
                 self.queue.set_blocked_artists(artists);
                 self.sync_queue_state();
@@ -3539,6 +3558,7 @@ impl Engine {
                 let Aside { queue, song, at, playing } = *aside;
                 let clip = std::mem::replace(&mut self.queue, queue);
                 self.queue.revision = clip.revision.wrapping_add(1);
+                self.queue.as_in(&clip);
                 // What was added meanwhile was meant for after.
                 self.queue.up_next.extend(clip.up_next);
                 self.autoplay = None;
@@ -3722,7 +3742,8 @@ impl Engine {
                 self.improve_at = None;
                 self.improve = true;
             }
-            if self.improve {
+            // The better copy would be the same song twice.
+            if self.improve && !rustify_core::data::frugal() {
                 self.find_better();
             }
             let Some(player) = self.player.as_ref() else {
@@ -3964,7 +3985,7 @@ impl Engine {
             // cover slower links (especially Linux/WSL) before this one ends.
             if !warmed && self.state.playing && self.queue.auto_advance
                 && self.queue.repeat != RepeatMode::Track
-                && (pos >= 250 || duration_ms.saturating_sub(pos) <= 12000) {
+                && rustify_core::data::next_from(pos, duration_ms) {
                 warmed = true;
                 self.prefetch_next();
             }
@@ -4358,6 +4379,18 @@ mod tests {
         assert_eq!(q.next_track(true).unwrap().title, "intro");
     }
 
+    #[test]
+    fn shuffle_asked_for_during_the_dj_is_there_after_it() {
+        let mut q = QueueModel::new();
+        let set = || vec![track("a"), track("b"), track("c")];
+        q.set_context("DJ".into(), rustify_core::dj::URI.into(), set(), 0);
+        q.set_magic(true);
+        q.set_shuffle(true);
+        assert!(!q.shuffle, "the set goes in its order");
+        q.set_context("List".into(), "spotify:playlist:x".into(), set(), 0);
+        assert!(q.shuffle && q.magic);
+        assert_eq!(q.shuffle_order.len(), 3);
+    }
     #[test]
     fn what_comes_later_goes_into_the_set_that_plays() {
         let mut q = QueueModel::new();

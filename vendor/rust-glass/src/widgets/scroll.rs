@@ -27,6 +27,7 @@ pub struct ScrollArea {
     inset_top: f32,
     inset_bottom: f32,
     follow: Option<(f32, bool)>,
+    snap: f32,
     id: &'static str,
 }
 
@@ -64,6 +65,7 @@ impl ScrollArea {
             inset_top: 0.0,
             inset_bottom: 0.0,
             follow: None,
+            snap: 0.0,
             id: "scroll",
         }
     }
@@ -94,6 +96,12 @@ impl ScrollArea {
     /// set `jump` for the first history snapshot or an explicit return to end.
     pub fn follow_bottom(mut self, content_height: f32, jump: bool) -> Self {
         self.follow = Some((content_height, jump));
+        self
+    }
+    /// Comes to rest only at multiples of `step` of a horizontal area, straight
+    /// to the one where it would have stopped.
+    pub fn snap(mut self, step: f32) -> Self {
+        self.snap = step;
         self
     }
     /// Sets the width. The default is the width left in the layout.
@@ -227,11 +235,20 @@ impl ScrollArea {
                 ax.target = ax.target.clamp(0.0, max[a]) + if o.abs() < 0.4 { 0.0 } else { o * back };
                 ui.ctx.request_repaint();
             }
+            let snaps = a == 0 && self.snap > 0.0 && finger != Some(true);
+            if snaps {
+                let reach = if finger.is_some() { ui.ctx.touch_reach() } else { 0.0 };
+                if finger.is_some() {
+                    ui.ctx.touch_stop();
+                }
+                ax.target = (((ax.target - reach) / self.snap).round() * self.snap).clamp(0.0, max[a]);
+            }
+            let tuning = Tuning::new(if snaps { 0.38 } else { 0.17 }, 1.0);
             // Under a finger there's nothing to soften: it goes with it.
-            if finger.is_some() {
+            if finger.is_some() && !snaps {
                 ax.offset.set(ax.target);
                 ui.ctx.request_repaint();
-            } else if ax.offset.step_within(ax.target, Tuning::new(0.17, 1.0), dt, POINTS) {
+            } else if ax.offset.step_within(ax.target, tuning, dt, POINTS) {
                 ui.ctx.request_repaint();
             }
             shown[a] = (ax.offset.value * ui.ctx.pixels_per_point).round() / ui.ctx.pixels_per_point;

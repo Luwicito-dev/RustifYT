@@ -547,11 +547,14 @@ impl Desk {
     /// Moves the colors a little towards the chosen ones, and puts on the rest.
     pub fn dress(&mut self, ctx: &mut Context) {
         self.v.phone = phone::narrow(ctx);
+        // The menu of a song is behind its three dots: a finger that stays only carries it.
+        ctx.hold_menu = !self.v.phone;
         self.feel(ctx);
         let goal = self.ink();
         let other = self.extra.style.second.map_or_else(|| partner(goal), readable);
+        self.v.effort.see(ctx.time, ctx.touch_moving() || ctx.input.scroll.y != 0.);
         if self.v.phone {
-            ctx.quality = if self.eco() { rust_glass::Quality::Low } else { rust_glass::Quality::Reduced };
+            ctx.quality = if self.eco() || self.v.effort.short { rust_glass::Quality::Low } else { rust_glass::Quality::Reduced };
         }
         LOOK.with_borrow_mut(|l| {
             l.phone = self.v.phone;
@@ -622,5 +625,47 @@ mod tests {
     fn the_usual_glass_did_not_change() {
         let m = glass(Material::THICK, &Style::default(), 32.);
         assert_eq!(m, Material { blur: 32., ..Material::THICK });
+    }
+}
+
+/// Whether the device keeps up while a page is moved. One that doesn't gets a simpler glass, by
+/// what's seen and not by what it's called.
+#[derive(Default)]
+pub struct Effort {
+    last: f64,
+    seen: u32,
+    late: u32,
+    pub short: bool,
+}
+impl Effort {
+    pub fn see(&mut self, time: f64, moving: bool) {
+        if moving && time - self.last < 0.001 {
+            return;
+        }
+        let apart = time - std::mem::replace(&mut self.last, if moving { time } else { 0. });
+        // The first of a movement, and what isn't the drawing's fault, say nothing.
+        if !moving || self.short || !(0. ..0.12).contains(&apart) {
+            return;
+        }
+        self.seen += 1;
+        self.late += (apart > 0.0235) as u32;
+        if self.seen >= 90 {
+            self.short = self.late * 2 > self.seen;
+            (self.seen, self.late) = (0, 0);
+        }
+    }
+}
+
+#[cfg(test)]
+mod effort {
+    use super::Effort;
+    #[test]
+    fn only_a_device_that_does_not_keep_up_gets_less() {
+        let run = |gap: f64, moving: bool| {
+            let mut e = Effort::default();
+            (0..400).for_each(|i| e.see(5. + i as f64 * gap, moving));
+            e.short
+        };
+        assert!(run(0.033, true) && !run(0.0167, true) && !run(0.033, false) && !run(0.5, true));
     }
 }

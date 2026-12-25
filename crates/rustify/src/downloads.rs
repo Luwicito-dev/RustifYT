@@ -3,6 +3,7 @@
 use super::*;
 use rustify_core::offline::{self, State, Sum};
 use rustify_player::twin::{self, Service};
+use rustify_youtube::Standing;
 use menus::Menu;
 use rust_glass::paint::Painter;
 
@@ -40,11 +41,15 @@ fn wired() -> bool {
         unsafe { InternetGetConnectedState(&mut flags, 0) != 0 }
     }
     #[cfg(not(windows))]
-    true
+    !rustify_core::data::gone()
 }
 async fn reaches() -> bool {
     let door = tokio::net::TcpStream::connect(("music.youtube.com", 443));
     tokio::time::timeout(Duration::from_secs(5), door).await.is_ok_and(|d| d.is_ok())
+}
+/// Downloads wait for a network that isn't paid by the amount.
+fn waits() -> bool {
+    rustify_core::data::frugal()
 }
 /// "1.4 GB", as people say it.
 pub fn weight(bytes: u64) -> String {
@@ -57,6 +62,20 @@ enum Miss {
     Later,
     /// Its turn is given back: there's no network, or it's not wanted any more.
     Back,
+}
+
+/// What stands between the account and its downloads, and asks again in case it no longer does.
+pub fn why_not() -> Option<&'static str> {
+    let engine = rustify_youtube::engine();
+    if offline::allowed() || engine.is_premium() {
+        return None;
+    }
+    engine.recheck();
+    Some(match engine.standing() {
+        Standing::Out => "Vincula tu cuenta de YouTube Music en Ajustes para descargar",
+        Standing::Asking => "Comprobando tu cuenta de YouTube. La descarga empieza sola",
+        _ => "Tu cuenta de YouTube no tiene Premium, y sin él no deja descargar",
+    })
 }
 
 impl Jobs {
@@ -81,10 +100,10 @@ impl Jobs {
                         }
                     }
                     let now = offline::revision();
-                    let next = (now != seen && offline::allowed() && !offline::no_network()).then(offline::take).flatten();
+                    let next = (now != seen && offline::allowed() && !offline::no_network() && !waits()).then(offline::take).flatten();
                     let Some(t) = next else {
-                        seen = if offline::no_network() { 0 } else { now };
-                        tokio::time::sleep(Duration::from_millis(1500)).await;
+                        seen = if offline::no_network() || waits() { 0 } else { now };
+                        tokio::time::sleep(Duration::from_millis(if cfg!(target_os = "android") { 4_000 } else { 1_500 })).await;
                         continue;
                     };
                     match j.bring(&t).await {
@@ -107,7 +126,7 @@ impl Jobs {
             tokio::time::sleep(Duration::from_secs(20)).await;
             loop {
                 for l in offline::lists() {
-                    if offline::no_network() {
+                    if offline::no_network() || waits() {
                         break;
                     }
                     if let Ok(Ok(page)) = tokio::time::timeout(Duration::from_secs(40), j.read(&Route::item(&l.uri))).await {
@@ -115,7 +134,7 @@ impl Jobs {
                     }
                     tokio::time::sleep(Duration::from_secs(3)).await;
                 }
-                tokio::time::sleep(Duration::from_secs(1800)).await;
+                tokio::time::sleep(Duration::from_secs(if cfg!(target_os = "android") { 6 * 3600 } else { 1800 })).await;
             }
         });
     }
@@ -302,11 +321,12 @@ impl Desk {
     }
     /// Whether this account can take music offline. If not, it says what's missing.
     pub fn may_download(&self, ctx: &mut Context) -> bool {
-        if offline::allowed() || rustify_youtube::engine().is_premium() {
-            return true;
+        let why = why_not();
+        if let Some(why) = why {
+            ctx.toast(Some(Icon::Info), why);
         }
-        ctx.toast(Some(Icon::Info), "Para descargar hace falta YouTube Music Premium");
-        false
+        // Still asking: it's noted, and starts by itself.
+        why.is_none() || rustify_youtube::engine().standing() == Standing::Asking
     }
     pub fn download_list(&mut self, ctx: &mut Context, uri: &str) {
         if offline::has_list(uri) {
@@ -429,6 +449,7 @@ impl Desk {
         let a = row(ui, 168.);
         surface(ui, a, 26., 0.35);
         let premium = offline::allowed();
+        let standing = if premium { Standing::Premium } else { rustify_youtube::engine().standing() };
         let mid = vec2(a.left() + 84., a.center().y);
         let part = ui.ctx.animate(ui.make_id("downloads-part"), if total.all == 0 { 0. } else { total.part() }, Tuning::SMOOTH);
         let full = total.whole();
@@ -441,7 +462,12 @@ impl Desk {
         }
         let (x, w) = (158., a.width() - 176.);
         let head = match (premium, total.all) {
-            (false, _) => tr("Las descargas son de YouTube Music Premium").to_owned(),
+            (false, n) if n == 0 || standing != Standing::Asking => tr(match standing {
+                Standing::Asking => "Comprobando tu cuenta de YouTube…",
+                Standing::Out => "Falta tu cuenta de YouTube Music",
+                _ => "Tu cuenta de YouTube no tiene Premium",
+            })
+            .to_owned(),
             (_, 0) => tr("Aún no tienes nada descargado").to_owned(),
             (_, n) if full => tf("{count} canciones", &[("count", &n.saturating_sub(total.never).to_string())]),
             _ => tf("{here} de {all} canciones", &[("here", &total.here.to_string()), ("all", &total.all.to_string())]),
@@ -456,10 +482,14 @@ impl Desk {
             return;
         }
         text(ui, sub(a, x, 22., w, 34.), &head, 24., Weight::Bold, WHITE);
-        let about = if !premium {
+        let about = if standing == Standing::Asking {
+            tr("En cuanto responda, las descargas siguen solas.").to_owned()
+        } else if !premium {
             tr("Vincula esa cuenta en Ajustes. Las canciones de Spotify se guardan con su copia de allí.").to_owned()
         } else if offline::paused() {
             format!("{}  ·  {}", weight(total.bytes), tr("Descargas en pausa"))
+        } else if waits() && !full {
+            format!("{}  ·  {}", weight(total.bytes), tr("Esperan al wifi para no gastar tus datos"))
         } else if offline::no_network() {
             format!("{}  ·  {}", weight(total.bytes), tr("Seguirán cuando vuelva la conexión"))
         } else if let Some(t) = coming.first() {
@@ -479,6 +509,9 @@ impl Desk {
             at += long + 9.;
             pill(ui, key, b, label, Some(icon), on)
         };
+        if standing == Standing::Asking {
+            return;
+        }
         if !premium {
             if button(ui, "downloads-link", "Abrir Ajustes", Icon::Gear, true) {
                 self.go(Route::Settings);

@@ -244,6 +244,8 @@ pub trait System {
     fn open(&self, url: &str);
     /// Shows the keyboard while a field is being written in.
     fn keyboard(&self, open: bool);
+    /// What is before the caret of the field that is written in, when the keyboard didn't write it.
+    fn typed(&self, before: &str);
     /// A short tap that is felt.
     fn buzz(&self);
 }
@@ -573,6 +575,7 @@ struct Host<A: App> {
     finger: Option<u64>,
     redraw: bool,
     was_animating: bool,
+    woken: bool,
     /// The last frame reached the GPU surface, whose present mode paces the next.
     paced: bool,
     error: Option<String>,
@@ -645,6 +648,7 @@ fn run_on(
         finger: None,
         redraw: true,
         was_animating: false,
+            woken: false,
         paced: false,
         error: None,
         turning: None,
@@ -770,7 +774,7 @@ impl<A: App> Host<A> {
         // On a fast screen the processor and the card work at the same time, or neither would be
         // done before the next refresh. On a slow one, a frame less in line is a whole frame sooner.
         let hertz = window.current_monitor().and_then(|m| m.refresh_rate_millihertz()).unwrap_or(60_000);
-        config.desired_maximum_frame_latency = if hertz > 100_000 { 2 } else { 1 };
+        config.desired_maximum_frame_latency = if hertz > 100_000 || cfg!(target_os = "android") { 2 } else { 1 };
         let clear = o.own_corners && !cpu && caps.alpha_modes.contains(&wgpu::CompositeAlphaMode::PreMultiplied);
         if clear {
             config.alpha_mode = wgpu::CompositeAlphaMode::PreMultiplied;
@@ -854,6 +858,15 @@ impl<A: App> Host<A> {
         if self.ctx.accessibility() {
             let (ctx, title) = (&self.ctx, &self.options.title);
             live.access.update_if_active(|| ctx.access_update(title));
+        }
+        #[cfg(target_os = "android")]
+        if let Some(system) = self.clipboard.system.as_ref() {
+            if let Some(before) = self.ctx.ime_told.take() {
+                system.typed(&before);
+            }
+            if std::mem::take(&mut self.ctx.ime_ask) && live.ime.is_some() && self.ctx.ime_area.is_some() {
+                system.keyboard(true);
+            }
         }
         if live.ime != self.ctx.ime_area {
             #[cfg(target_os = "android")]
@@ -1293,6 +1306,7 @@ impl<A: App> ApplicationHandler<HostEvent> for Host<A> {
         let ev = match ev {
             HostEvent::Access(ev) => ev,
             HostEvent::Wake => {
+                self.woken = true;
                 self.redraw = true;
                 self.asides.iter_mut().for_each(|a| a.redraw = true);
                 return;
@@ -1497,7 +1511,10 @@ impl<A: App> Host<A> {
                 || live.window.is_minimized() == Some(true)
                 || live.window.is_visible() == Some(false))
         {
+            // Something came: it's seen to at once, though not more than ten times a second.
+            let dt = if self.woken { dt.min(Duration::from_millis(100)) } else { dt };
             if now.duration_since(self.last) >= dt {
+                self.woken = false;
                 self.last = now;
                 self.ctx.time = (now - self.start).as_secs_f64();
                 self.app.minimized_update_with_context(&mut self.ctx);

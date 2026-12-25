@@ -827,7 +827,6 @@ Tu estrella queda en {time}.|Your star is now at {time}.|Dein Stern steht jetzt 
 Aquí tienes «{title}». Después, canciones que van bien con ella.|Here’s “{title}”. After it, songs that go well with it.|Hier ist „{title}“. Danach Titel, die gut dazu passen.|Oto „{title}”. Potem utwory, które do niego pasują.|Вот «{title}». А дальше — то, что хорошо с ней звучит.
 «{title}», de {artist}, va después de esta.|“{title}” by {artist} goes after this one.|„{title}“ von {artist} kommt nach diesem Titel.|„{title}”, {artist}, zagra po tym utworze.|«{title}», {artist}, прозвучит после этой.
 «{title}», de {artist}, ya está en la cola.|“{title}” by {artist} is in the queue.|„{title}“ von {artist} ist in der Warteschlange.|„{title}”, {artist}, jest już w kolejce.|«{title}», {artist}, уже в очереди.
-Para descargar hace falta YouTube Music Premium|Downloading needs YouTube Music Premium|Zum Herunterladen brauchst du YouTube Music Premium|Do pobierania potrzebne jest YouTube Music Premium|Для скачивания нужен YouTube Music Premium
 Abrir Ajustes|Open Settings|Einstellungen öffnen|Otwórz Ustawienia|Открыть настройки
 Aún no tienes nada descargado|You haven’t downloaded anything yet|Du hast noch nichts heruntergeladen|Nic jeszcze nie pobrano|Пока ничего не скачано
 Canciones descargadas|Downloaded songs|Heruntergeladene Titel|Pobrane utwory|Скачанные треки
@@ -841,7 +840,6 @@ Es de una playlist descargada: quita la playlist|It’s from a downloaded playli
 Escuchar todo|Play everything|Alles abspielen|Odtwórz wszystko|Слушать всё
 Hasta {kbps} kbps|Up to {kbps} kbps|Bis zu {kbps} kbps|Do {kbps} kb/s|До {kbps} кбит/с
 La conexión ha vuelto|You’re back online|Du bist wieder online|Połączenie wróciło|Подключение восстановлено
-Las descargas son de YouTube Music Premium|Downloads come with YouTube Music Premium|Downloads gehören zu YouTube Music Premium|Pobieranie jest częścią YouTube Music Premium|Загрузки доступны с YouTube Music Premium
 Playlists y álbumes|Playlists and albums|Playlists und Alben|Playlisty i albumy|Плейлисты и альбомы
 Para llevarte contigo|To take with you|Zum Mitnehmen|Do zabrania ze sobą|Возьмите с собой
 Preparando la descarga…|Preparing the download…|Download wird vorbereitet…|Przygotowywanie pobierania…|Подготовка к загрузке…
@@ -1111,3 +1109,13 @@ Mejor momento activado: pulsa para quitarlo|Best moment is on: click to turn it 
 ¿Estás seguro?|Are you sure?|Bist du sicher?|Na pewno?|Вы уверены?
 Se borrarán todas tus descargas de este aparato.|All your downloads will be removed from this device.|Alle Downloads werden von diesem Gerät entfernt.|Wszystkie pobrane pliki zostaną usunięte z tego urządzenia.|Все загрузки будут удалены с этого устройства.
 Se borrará la descarga de esta playlist de este aparato.|This playlist's download will be removed from this device.|Der Download dieser Playlist wird von diesem Gerät entfernt.|Pobrana playlista zostanie usunięta z tego urządzenia.|Загрузка этого плейлиста будет удалена с этого устройства.
+Vincula tu cuenta de YouTube Music en Ajustes para descargar|Link your YouTube Music account in Settings to download|Verknüpfe dein YouTube-Music-Konto in den Einstellungen, um herunterzuladen|Połącz konto YouTube Music w Ustawieniach, aby pobierać|Подключите аккаунт YouTube Music в настройках, чтобы скачивать
+Comprobando tu cuenta de YouTube. La descarga empieza sola|Checking your YouTube account. The download starts by itself|Dein YouTube-Konto wird geprüft. Der Download startet von selbst|Sprawdzam konto YouTube. Pobieranie zacznie się samo|Проверяем аккаунт YouTube. Загрузка начнётся сама
+Tu cuenta de YouTube no tiene Premium, y sin él no deja descargar|Your YouTube account has no Premium, and it doesn’t allow downloads without it|Dein YouTube-Konto hat kein Premium, ohne das keine Downloads möglich sind|Twoje konto YouTube nie ma Premium, a bez niego nie można pobierać|В аккаунте YouTube нет Premium, без него скачивать нельзя
+Comprobando tu cuenta de YouTube…|Checking your YouTube account…|Dein YouTube-Konto wird geprüft…|Sprawdzam konto YouTube…|Проверяем аккаунт YouTube…
+Falta tu cuenta de YouTube Music|Your YouTube Music account is missing|Dein YouTube-Music-Konto fehlt|Brakuje konta YouTube Music|Не хватает аккаунта YouTube Music
+Tu cuenta de YouTube no tiene Premium|Your YouTube account has no Premium|Dein YouTube-Konto hat kein Premium|Twoje konto YouTube nie ma Premium|В аккаунте YouTube нет Premium
+En cuanto responda, las descargas siguen solas.|As soon as it answers, downloads go on by themselves.|Sobald es antwortet, laufen die Downloads von selbst weiter.|Gdy odpowie, pobieranie ruszy samo.|Как только он ответит, загрузки продолжатся сами.
+No pude descargarla.|I couldn’t download it.|Ich konnte es nicht herunterladen.|Nie udało się pobrać.|Не удалось скачать.
+Cuidar los datos móviles|Go easy on mobile data|Mobile Daten schonen|Oszczędzaj dane komórkowe|Беречь мобильный трафик
+Esperan al wifi para no gastar tus datos|Waiting for Wi-Fi to spare your data|Warten auf WLAN, um deine Daten zu schonen|Czekają na Wi-Fi, by oszczędzać dane|Ждут Wi-Fi, чтобы беречь трафик

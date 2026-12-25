@@ -1,6 +1,7 @@
 //! The best moment of each song, marked with a star and played as a clip, as Shazam does.
 //! `rustify_player::clip` finds it; here it's asked for, kept and shown.
 use super::*;
+use rustify_core::data;
 use rustify_core::lyrics::Lyrics;
 pub use rustify_player::clip::{By, Moment as Star, LONG};
 use rustify_player::clip;
@@ -260,19 +261,24 @@ impl Desk {
             }
         } else if !drawn {
             // It couldn't be listened to: while it's looked at it's tried again, less each time.
+            let most = if self.fingers() { 2 } else { 6 };
             let (n, last) = self.v.peaks.tries.entry(t.uri.clone()).or_insert((0, Instant::now()));
-            if *n < 6 && last.elapsed() > Duration::from_secs(6 << *n) {
+            if *n < most && last.elapsed() > Duration::from_secs(6 << *n) {
                 (*n, *last) = (*n + 1, Instant::now());
                 self.jobs.peak(t.clone());
             }
         }
     }
-    /// Asks for the moment of a song that's just in sight, if there's nothing else to do. As
-    /// each one is found the next asks, so only what's looked at is fetched.
+    /// Whether moments are found before anybody asks for them: each one takes listening to a
+    /// whole song and to the clips of the shops, some megabytes.
+    fn finds_ahead(&self) -> bool {
+        self.extra.star_mode || !data::frugal() && !data::gone()
+    }
+    /// Asks for the moment of a song that's just in sight, if there's nothing else to do. Only
+    /// where they're all to be tried: in a list it'd be to download it all for passing by.
     pub fn ask_peak_idle(&mut self, t: &Track) {
-        // Where they're all to be tried, the next ones are wanted sooner.
-        let room = if self.route == Route::Moments { 5 } else { 3 };
-        if !self.eco() && BUSY.load(Ordering::Relaxed) < room {
+        let room = if self.fingers() { 2 } else { 5 };
+        if self.route == Route::Moments && self.finds_ahead() && !self.eco() && BUSY.load(Ordering::Relaxed) < room {
             self.ask_peak(t);
         }
     }
@@ -298,7 +304,8 @@ impl Desk {
     /// What couldn't be listened to, or without its label's opinion, gets another chance when
     /// it's about to be heard: by then it may be on the disk, or whoever was busy answers.
     fn retry_peak(&mut self, t: &Track) {
-        if !known(&t.uri).is_some_and(|s| doubtful(&s)) {
+        let most = if self.fingers() { 1 } else { 4 };
+        if !self.finds_ahead() || !known(&t.uri).is_some_and(|s| doubtful(&s)) {
             return;
         }
         let all = &mut self.v.peaks.retried;
@@ -306,7 +313,7 @@ impl Desk {
             all.clear();
         }
         match all.get_mut(&t.uri) {
-            Some((n, last)) if *n >= 4 || last.elapsed() < Duration::from_secs(15 << *n) => return,
+            Some((n, last)) if *n >= most || last.elapsed() < Duration::from_secs(15 << *n) => return,
             Some((n, last)) => (*n, *last) = (*n + 1, Instant::now()),
             None => {
                 all.insert(t.uri.clone(), (0, Instant::now()));
@@ -326,7 +333,9 @@ impl Desk {
         if self.v.peaks.made.0 != t.uri {
             clip::hurry(&t.uri);
             self.my_star_ready(&t.uri);
-            self.ask_peak(&t);
+            if self.finds_ahead() {
+                self.ask_peak(&t);
+            }
             self.retry_peak(&t);
             let waits = self.extra.star_mode && star.as_ref().is_none_or(|s| s.by.is_none()) && t.narration.is_none() && self.my_star(&t.uri).is_none();
             if waits {
@@ -336,17 +345,24 @@ impl Desk {
             }
         }
         // What comes next is known before its turn, however the queue changes.
-        let ahead = if self.extra.star_mode { 7 } else { 1 };
+        let ahead = match (self.extra.star_mode, self.fingers()) {
+            (true, false) => 7,
+            (true, true) if data::frugal() => 1,
+            (true, true) => 3,
+            _ => 0,
+        };
         if self.v.peaks.looked.is_none_or(|l| l.elapsed() > Duration::from_millis(400)) {
             self.v.peaks.looked = Some(Instant::now());
             // Also tries again the one playing, if there's still no drawing of it.
-            self.ask_peak(&t);
+            if self.finds_ahead() {
+                self.ask_peak(&t);
+            }
             for u in self.audio.upcoming.iter().take(ahead) {
                 self.my_star_ready(&u.track.uri);
             }
             let next: Vec<Track> = self.audio.upcoming.iter().take(ahead).map(|u| u.track.clone()).filter(|t| known(&t.uri).is_none()).collect();
             if self.extra.star_mode {
-                for t in self.audio.upcoming.iter().take(3).map(|u| u.track.clone()).collect::<Vec<_>>() {
+                for t in self.audio.upcoming.iter().take(ahead.min(3)).map(|u| u.track.clone()).collect::<Vec<_>>() {
                     clip::hurry(&t.uri);
                     self.retry_peak(&t);
                 }
@@ -565,7 +581,7 @@ impl Desk {
             None => tr("Desde su mejor momento").into(),
         };
         let (r, h) = hit(ui, id, a, &tip);
-        if r.hovered {
+        if r.hovered && !self.fingers() {
             // It'll be ready by the time it's pressed.
             clip::hurry(&t.uri);
             self.ask_peak(t);
@@ -619,15 +635,18 @@ impl Desk {
     /// How a song sounds, or what stands for it until it's been listened to. There's always
     /// something, and one turns into the other.
     pub fn shown_wave(&mut self, ui: &mut Ui, t: &Track) -> Vec<u8> {
-        self.ask_peak(t);
+        if self.finds_ahead() {
+            self.ask_peak(t);
+        }
         let real = wave_of(&t.uri);
         let come = ui.ctx.animate_bool(ui.make_id(("wave", &t.uri)), real.is_some(), Tuning::SMOOTH).clamp(0., 1.);
         match real {
             Some(w) if come > 0.99 => w,
             real => {
-                let still = self.extra.reduce || self.eco();
+                // It only moves while something is really coming.
+                let still = self.extra.reduce || self.eco() || !self.finds_ahead() || self.v.peaks.tries.contains_key(&t.uri);
                 if !still {
-                    ui.ctx.request_repaint_after(Duration::from_millis(33));
+                    ui.ctx.request_repaint_after(Duration::from_millis(if self.fingers() { 66 } else { 33 }));
                 }
                 let mut out = waiting(&t.uri, if still { 0.6 } else { ui.ctx.time });
                 if let Some(w) = real {

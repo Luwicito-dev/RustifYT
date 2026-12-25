@@ -100,15 +100,24 @@ fn control(what: &str) {
     }
 }
 
+/// Something was asked for from outside a moment ago: what comes of it is waited for.
+pub fn lately() -> bool {
+    lock(&ASKED).is_some_and(|at| at.elapsed() < Duration::from_secs(5))
+}
+static ASKED: Mutex<Option<Instant>> = Mutex::new(None);
+
 fn event(what: &str, with: String) {
+    *lock(&ASKED) = Some(Instant::now());
     use rust_glass::{app::post, input::Event as E};
     match what {
         "text" => post(E::Text(with)),
-        "preedit" => post(E::Preedit(with, None)),
+        "edit" => {
+            let (back, text) = with.split_once(':').unwrap_or(("0", ""));
+            post(E::Edit(back.parse().unwrap_or(0), text.to_owned()))
+        }
         "key" => {
             let key = match with.as_str() {
                 "enter" => Key::Enter,
-                "back" => Key::Backspace,
                 "delete" => Key::Delete,
                 "left" => Key::Left,
                 _ => Key::Right,
@@ -123,6 +132,10 @@ fn event(what: &str, with: String) {
         }
         "return" => post(E::Back),
         "small" => phone::set_small(!with.is_empty()),
+        "net" => {
+            rustify_core::data::network(with == "paid", with.is_empty());
+            rustify_core::offline::network(!with.is_empty());
+        }
         "saver" => {
             phone::set_low(!with.is_empty());
             rust_glass::app::wake();
@@ -140,6 +153,7 @@ fn event(what: &str, with: String) {
         "link" => lock(&NEWS).push(News::Link(with)),
         "scanned" => lock(&NEWS).push(News::Scanned(with)),
         "away" => {
+            rustify_core::data::away(!with.is_empty());
             if !with.is_empty() {
                 lock(&NEWS).push(News::Away)
             }
@@ -211,6 +225,9 @@ impl rust_glass::app::System for Phone {
     }
     fn keyboard(&self, open: bool) {
         ask("keyboard", if open { "1" } else { "" });
+    }
+    fn typed(&self, before: &str) {
+        ask("typed", before);
     }
     fn buzz(&self) {
         ask("buzz", "");
@@ -367,7 +384,7 @@ impl Desk {
                         }
                     }
                 }
-                News::Mix => self.player.toggle_shuffle(),
+                News::Mix => self.toggle_shuffle_active(),
                 News::Scanned(text) => {
                     self.v.expanded = false;
                     self.pair_link(&text, true)

@@ -70,6 +70,7 @@ public final class MainActivity extends NativeActivity {
             return i;
         });
         link(getIntent());
+        watchNetwork();
         // Newer Androids don't send «back» as a key: without this they'd close the app, and its music.
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, () -> Bridge.event("return", ""));
@@ -84,14 +85,66 @@ public final class MainActivity extends NativeActivity {
     /** As many pictures a second as the screen gives, only while a finger is on it: the rest of
      * the time the screen goes as slow as it likes, which is most of the battery. */
     void fast(boolean on) {
-        // 60 the rest of the time: a 120 Hz screen left to itself often stays at 120.
+        quick = on;
+        if (Build.VERSION.SDK_INT < 31 || surface == null || !surface.isValid()) return;
+        // Asked of the surface and only if the screen can do it without a blink. Asking the
+        // window lays all of it out again, and the screen stops just as the finger moves.
         float best = 60;
         if (on) {
-            for (android.view.Display.Mode m : getWindowManager().getDefaultDisplay().getSupportedModes()) best = Math.max(best, m.getRefreshRate());
+            android.view.Display d = getDisplay();
+            if (d == null) return;
+            android.view.Display.Mode is = d.getMode();
+            for (android.view.Display.Mode m : d.getSupportedModes()) {
+                if (m.getPhysicalWidth() == is.getPhysicalWidth()) best = Math.max(best, m.getRefreshRate());
+            }
         }
-        android.view.WindowManager.LayoutParams p = getWindow().getAttributes();
-        p.preferredRefreshRate = best;
-        getWindow().setAttributes(p);
+        surface.setFrameRate(best, android.view.Surface.FRAME_RATE_COMPATIBILITY_DEFAULT, android.view.Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS);
+    }
+
+    private android.view.Surface surface;
+    private boolean quick;
+
+    @Override
+    public void surfaceCreated(android.view.SurfaceHolder h) {
+        surface = h.getSurface();
+        super.surfaceCreated(h);
+        fast(quick);
+    }
+
+    @Override
+    public void surfaceDestroyed(android.view.SurfaceHolder h) {
+        surface = null;
+        super.surfaceDestroyed(h);
+    }
+
+    /** What network there is: none, one that's paid by the amount, or one that isn't. */
+    private void watchNetwork() {
+        android.net.ConnectivityManager m = getSystemService(android.net.ConnectivityManager.class);
+        try {
+            m.registerDefaultNetworkCallback(new android.net.ConnectivityManager.NetworkCallback() {
+                private String last;
+
+                private void say(String is) {
+                    if (!is.equals(last)) Bridge.event("net", is);
+                    last = is;
+                }
+
+                @Override
+                public void onCapabilitiesChanged(android.net.Network n, android.net.NetworkCapabilities c) {
+                    boolean free = c.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+                        || Build.VERSION.SDK_INT >= 30 && c.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_TEMPORARILY_NOT_METERED);
+                    say(free ? "free" : "paid");
+                }
+
+                @Override
+                public void onLost(android.net.Network n) {
+                    say("");
+                }
+            });
+            if (m.getActiveNetwork() == null) Bridge.event("net", "");
+        } catch (RuntimeException e) {
+            android.util.Log.w("RustifYT", "network", e);
+        }
     }
 
     void bars(boolean on) {

@@ -94,7 +94,7 @@ impl Desk {
             (Order::KeepAll, _) => {
                 let songs = self.set_songs();
                 if !songs.is_empty() && !self.may_download(ctx) {
-                    tr("Para descargar hace falta YouTube Music Premium").to_owned()
+                    tr(downloads::why_not().unwrap_or("No pude descargarla.")).to_owned()
                 } else if songs.is_empty() {
                     tr("Ahora mismo no suena nada.").to_owned()
                 } else {
@@ -127,7 +127,7 @@ impl Desk {
                     self.download_song(ctx, &t);
                 }
                 if offline::state(&t.uri) == offline::State::No {
-                    tr("Para descargar hace falta YouTube Music Premium").to_owned()
+                    tr(downloads::why_not().unwrap_or("No pude descargarla.")).to_owned()
                 } else {
                     tf("«{title}» se queda contigo, también sin conexión.", &[("title", &t.title)])
                 }

@@ -87,6 +87,8 @@ enum Feed {
 pub struct PanelState {
     pub open: bool,
     pub editing: bool,
+    /// What is pressed now was pressed outside the panel.
+    pub outside: bool,
     pub anchor: Rect,
     pub bounds: Rect,
     /// Where the panel ends up once it has opened.
@@ -127,6 +129,7 @@ impl Default for PanelState {
         Self {
             open: false,
             editing: false,
+            outside: false,
             anchor: Rect::default(),
             bounds: Rect::default(),
             place: Rect::default(),
@@ -1121,8 +1124,14 @@ impl Desk {
     /// Closes the panel when a click lands outside it. The click that hit a
     /// player control is allowed to complete first.
     pub fn dj_dismiss(&mut self, ctx: &mut Context) {
+        // Where it was pressed counts: the keyboard moves the panel while a finger is down.
+        if ctx.input.pressed {
+            let p = ctx.input.press_origin;
+            self.dj.outside = !self.dj.bounds.contains(p) && !self.dj.anchor.contains(p);
+        }
         if self.dj.open
             && ctx.input.released
+            && std::mem::take(&mut self.dj.outside)
             && ctx
                 .input
                 .pointer

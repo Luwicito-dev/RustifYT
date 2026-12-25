@@ -52,6 +52,7 @@ const ALL: &[(&str, usize)] = &[
     ("Abrir la app donde la dejé", 4),
     ("Energy saver · 30 fps", 4),
     ("Ahorro automático con poca batería", 4),
+    ("Cuidar los datos móviles", 4),
     ("Close to tray", 4),
     ("Media keys", 4),
     ("Spotify Connect (beta)", 4),

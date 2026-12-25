@@ -15,6 +15,8 @@ pub(super) fn valid_id(id: &str) -> bool {
 /// Where the address of a song of YouTube goes: for the others it's a file of this device,
 /// with its name and its cover, which is what they can show.
 pub(super) const TRUE_URI: &str = "rustifyt.uri";
+/// Goes with the song too: what sounds is shuffled with suggestions.
+pub(super) const MAGIC: &str = "rustifyt.magic";
 
 /// What a song is called for the other devices.
 pub(super) fn shared(t: &Track) -> String {
@@ -240,6 +242,7 @@ impl Publisher {
             || old.paused != s.paused
             || old.playing != s.playing
             || old.audio_loading != s.audio_loading
+            || (old.shuffle, old.magic, old.repeat) != (s.shuffle, s.magic, s.repeat)
             || s.position_ms.abs_diff(expected) > 800
             || (s.is_playing() && elapsed > 30000);
         if !self.dirty
@@ -299,6 +302,9 @@ impl Publisher {
                     .metadata
                     .insert("requested_uri".into(), shared(t));
                 track.metadata.insert("track_player".into(), "audio".into());
+                if s.magic {
+                    track.metadata.insert(MAGIC.into(), "true".into());
+                }
                 track.metadata.insert("media.type".into(), "audio".into());
                 track
                     .metadata
@@ -437,6 +443,13 @@ mod tests {
         assert!(!state.update(Arc::new(s.clone())));
         s.position_ms = 20000;
         assert!(state.update(Arc::new(s.clone())));
+        // The shuffle and the repeat are seen by the others at once.
+        s.shuffle = true;
+        assert!(state.update(Arc::new(s.clone())));
+        s.magic = true;
+        assert!(state.update(Arc::new(s.clone())));
+        s.repeat = RepeatMode::Track;
+        assert!(state.update(Arc::new(s.clone())) && !state.update(Arc::new(s.clone())));
         let mut cluster = Cluster::new();
         cluster.active_device_id = "other".into();
         assert!(!state.observe(&cluster));

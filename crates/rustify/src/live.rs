@@ -75,6 +75,9 @@ impl Desk {
                 _ if youtube::is_youtube(r.uri()) => if here { 60. } else { 180. },
                 _ => 240.,
             };
+            // A phone pays for each look with battery and data. Spotify tells by itself what
+            // changes, and coming back to the app looks again.
+            let every = if self.fingers() { every * if here { 6. } else { 30. } } else { every };
             let (last, at) = self.v.looks.entry(r.clone()).or_insert((ctx.time, ctx.time + every));
             if back && ctx.time - *last > SOON {
                 *at = ctx.time;

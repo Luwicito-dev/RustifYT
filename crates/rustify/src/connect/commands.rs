@@ -275,6 +275,11 @@ pub(super) async fn apply(
         }
         return Some(());
     }
+    if let Some(how) = handoff::carried(c, "mix") {
+        player.set_magic(how == "2");
+        player.set_shuffle(how != "0");
+        return Some(());
+    }
     if !matches!(endpoint, "play" | "transfer") && !state::controllable(&s) {
         return None;
     }

@@ -100,7 +100,7 @@ const ORDERS: &[(&str, &str, Icon, Run)] = &[
     ("temporizador dormir apagar descanso sleep timer", "Temporizador para apagarse", Icon::Clock, |d, _| d.v.pane = Pane::Sleep),
     ("letra letras lyrics", "Letra de la canción", Icon::Mic, |d, _| d.v.pane = Pane::Lyrics),
     ("cola queue siguientes", "Cola", Icon::Queue, |d, _| d.v.pane = Pane::Queue),
-    ("magico aleatorio magic shuffle", "Aleatorio mágico", Icon::Shuffle, |d, _| d.set_magic(!d.audio.magic)),
+    ("magico aleatorio magic shuffle", "Aleatorio mágico", Icon::Shuffle, |d, _| d.set_mix(if d.audio.magic { 1 } else { 2 })),
     ("mini reproductor flotante miniplayer", "Mini reproductor flotante", Icon::Window, |d, _| d.toggle_float(floats::Kind::Mini)),
     ("letra flotante ventana", "Letra flotante", Icon::Window, |d, _| d.toggle_float(floats::Kind::Lyrics)),
     ("cola flotante ventana", "Cola flotante", Icon::Window, |d, _| d.toggle_float(floats::Kind::Queue)),
@@ -197,6 +197,8 @@ fn orders(typed: &[String], styles: &[(String, style::Style)]) -> Vec<Hint> {
     }
     let mut found: Vec<(f32, Hint)> = ORDERS
         .iter()
+        // A phone has no windows of its own to open.
+        .filter(|o| !cfg!(target_os = "android") || o.2 != Icon::Window)
         .filter_map(|(answers, name, icon, run)| {
             let mut answers = words(answers);
             answers.extend(words(tr(name)));
@@ -413,7 +415,7 @@ impl Desk {
         // While it's typed, the box is ahead of the results.
         let now = if self.v.finder.typing { self.v.query.trim().to_owned() } else { query.trim().to_owned() };
         self.find_own(&now);
-        let full = ui.available_width() - 10.;
+        let full = ui.available_width() - if self.v.phone { 0. } else { 10. };
         let current = query.trim().to_lowercase();
         let mut go = None;
         let mut chips: Vec<String> = self.search_words().iter().filter(|w| w.to_lowercase() != current).take(7).cloned().collect();

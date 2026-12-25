@@ -1069,7 +1069,7 @@ impl Desk {
             .unwrap_or(0);
         // At the right end, with room beside it for the direction.
         let combo_w = 208.;
-        let (left, combo_w) = if self.v.phone { (0., a.width() - 38.) } else { (a.width() - combo_w - 38., combo_w) };
+        let (left, combo_w) = if self.v.phone { (0., a.width() - if current.key == PlaylistSort::Custom { 0. } else { 38. }) } else { (a.width() - combo_w - 38., combo_w) };
         let combo = sub(a, left, 2., combo_w, 34.);
         let picked = ui.in_rect(("playlist-sort", uri), combo, |ui| {
             ComboBox::new(&mut idx, &labels)
@@ -1157,6 +1157,7 @@ impl Desk {
                     self.toggle_shuffle_active()
                 } else {
                     self.player.set_shuffle(true);
+                    self.v.mix_next = true;
                     if let Some(order) = order {
                         let ordered: Vec<Track> = order
                             .iter()
@@ -1886,8 +1887,26 @@ impl Desk {
             Weight::Bold,
             WHITE,
         );
-        let index = self.v.shelves.entry(id).or_default();
         let max = cards.len().saturating_sub(count);
+        if self.v.phone && max > 0 {
+            // It goes with the finger, from side to side of the screen, and rests on whole cards.
+            let (each, pad) = (w + gap, if own { 0. } else { 16. });
+            let all = cards.len() as f32 * each - gap + pad * 2.;
+            let out = a.expand2(vec2(pad, 0.));
+            ui.in_rect((id, "cards"), out, |ui| {
+                ScrollArea::horizontal().id("cards").height(a.height()).content_width(all).snap(each).show(ui, |ui| {
+                    let line = ui.allocate(vec2(all, a.height()));
+                    for (i, c) in cards.iter().enumerate() {
+                        let b = sub(line, pad + i as f32 * each, 0., w, a.height());
+                        if b.right() > out.left() && b.left() < out.right() {
+                            self.tile(ui, id.with(("card", i)), b, w, c.borrow());
+                        }
+                    }
+                });
+            });
+            return;
+        }
+        let index = self.v.shelves.entry(id).or_default();
         *index = (*index).min(max);
         if max > 0 {
             for (i, ic) in [Icon::ChevronLeft, Icon::ChevronRight]

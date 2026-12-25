@@ -8,6 +8,7 @@ pub mod canvas;
 pub mod catalog;
 pub mod client;
 pub mod discord;
+pub mod data;
 pub mod dj;
 pub mod error;
 pub mod local_files;

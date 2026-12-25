@@ -568,12 +568,12 @@ impl Desk {
         }
         let song = self.audio.now_playing.as_ref().map(|t| format!("{} {}", t.title, t.artist_names));
         let fitting = song.as_deref().map(preset_for);
-        let quick = [("Para esta canción", fitting), ("Plano", Some(0)), ("Graves", Some(2)), ("Voces", Some(21)), ("Brillo", Some(19))];
+        let quick = [(if self.v.phone { "Auto" } else { "Para esta canción" }, fitting), ("Plano", Some(0)), ("Graves", Some(2)), ("Voces", Some(21)), ("Brillo", Some(19))];
         let each = (w + 6.) / quick.len() as f32;
         for (n, (name, i)) in quick.into_iter().enumerate() {
             let at = sub(card, 16. + each * n as f32, 102., each - 6., 34.);
             let on = i.is_some() && self.extra.eq_enabled && self.extra.eq_name.is_none() && i == Some(self.extra.eq_preset);
-            let icon = (n == 0).then_some(Icon::Sparkles);
+            let icon = (n == 0 && !self.v.phone).then_some(Icon::Sparkles);
             if pill(ui, ("eq-quick", n), at, name, icon, on) {
                 if let Some(i) = i {
                     self.extra.preset(i);

@@ -77,6 +77,9 @@ public final class Bridge {
             case "keyboard":
                 a.keys.show(!with.isEmpty());
                 break;
+            case "typed":
+                a.keys.typed(with);
+                break;
             case "buzz":
                 buzz(a);
                 break;

@@ -117,6 +117,9 @@ impl Desk {
     pub fn warm_page(&mut self, ctx: &mut Context) {
         /// Passing over things on the way to another isn't pointing at them.
         const STILL: f64 = 0.11;
+        if self.fingers() {
+            return;
+        }
         let target = ctx.input.pointer.filter(|_| ctx.input.focused).and_then(|p| {
             // The one drawn last is the one on top.
             let (_, menu) = self.v.right_targets.iter().rev().find(|(a, _)| a.contains(p))?;

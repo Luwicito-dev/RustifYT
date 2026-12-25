@@ -1,5 +1,5 @@
 //! Fingers: a touch is a press, a scroll with its run afterwards, a long press that stands for the
-//! secondary button, or a swipe that nothing took.
+//! secondary button or lifts what is under it, or a swipe that nothing took.
 //!
 //! The host sends [`Event::Touch`]; here it becomes the pointer events that every widget already
 //! knows, so none of them has to tell a finger from a mouse.
@@ -14,6 +14,8 @@ const SLOP: f32 = 9.0;
 const WAIT: f64 = 0.06;
 /// How long it stays for the secondary click.
 const LONG: f64 = 0.42;
+/// How long it stays to lift what can be carried.
+const HOLD: f64 = 0.3;
 /// What the run after letting go loses each second.
 const DRAG: f32 = 2.1;
 
@@ -70,6 +72,11 @@ pub(crate) struct Touch {
     on: Option<(Id, Rect, Sense)>,
     claims: Vec<(Id, Claim)>,
     old_claims: Vec<(Id, Claim)>,
+    /// What can be lifted, now and in the frame before. And whether the finger is on one of them.
+    holds: Vec<Id>,
+    old_holds: Vec<Id>,
+    lifts: bool,
+    lifted: bool,
     menu: bool,
     pub(crate) swipe: Option<Swipe>,
 }
@@ -87,6 +94,23 @@ impl Context {
     /// Says, in every frame, which movements of a finger over `id` are its own.
     pub fn claim_touch(&mut self, id: Id, claim: Claim) {
         self.touch.claims.push((id, claim));
+    }
+    /// Says, in every frame, that `id` can be carried: a finger that stays on it lifts it,
+    /// and from then on its movements are its own. See [`Context::touch_lifted`].
+    pub fn touch_hold(&mut self, id: Id) {
+        self.touch.holds.push(id);
+    }
+    /// The finger that is down lifted what it was on.
+    pub fn touch_lifted(&self) -> bool {
+        self.touch.lifted
+    }
+    /// The page goes by, under a finger or by itself.
+    pub fn touch_moving(&self) -> bool {
+        matches!(self.touch.mode, Mode::Scroll(_) | Mode::Run(_) | Mode::Swipe)
+    }
+    /// How much further what was flung would go by itself.
+    pub(crate) fn touch_reach(&self) -> f32 {
+        if matches!(self.touch.mode, Mode::Run(_)) { self.touch.speed / DRAG } else { 0.0 }
     }
     /// The movement of a finger that nothing else took, while it lasts and when it ends.
     pub fn swipe(&self) -> Option<Swipe> {
@@ -129,6 +153,7 @@ impl Context {
     /// Turns the touches among `events` into what the rest understands.
     pub(crate) fn touch_events(&mut self, events: &[Event], time: f64) -> Vec<Event> {
         self.touch.old_claims = std::mem::take(&mut self.touch.claims);
+        self.touch.old_holds = std::mem::take(&mut self.touch.holds);
         self.touch.swipe = None;
         let mut out = Vec::with_capacity(events.len() + 2);
         // The finger isn't anywhere once lifted, but what it let go had to see where.
@@ -152,7 +177,15 @@ impl Context {
         }
         match self.touch.mode {
             Mode::Wait if time - self.touch.since >= WAIT => self.touch_press(&mut out),
-            Mode::Press(false) if time - self.touch.since >= LONG && self.claimed().is_none() => self.long_press(&mut out),
+            Mode::Press(false) if self.touch.lifts => {
+                if time - self.touch.since >= HOLD {
+                    self.touch.mode = Mode::Press(true);
+                    self.touch.lifted = true;
+                    self.host_commands.push(HostCommand::Buzz);
+                    self.request_repaint();
+                }
+            }
+            Mode::Press(false) if self.hold_menu && time - self.touch.since >= LONG && self.claimed().is_none() => self.long_press(&mut out),
             Mode::Run(axis) => {
                 let v = self.touch.speed;
                 let step = v * self.dt;
@@ -167,7 +200,8 @@ impl Context {
         }
         match self.touch.mode {
             Mode::Wait => self.touch_again(WAIT),
-            Mode::Press(false) if self.claimed().is_none() => self.touch_again(LONG),
+            Mode::Press(false) if self.touch.lifts => self.touch_again(HOLD),
+            Mode::Press(false) if self.hold_menu && self.claimed().is_none() => self.touch_again(LONG),
             _ => {}
         }
         out
@@ -202,6 +236,7 @@ impl Context {
             TouchPhase::Down => {
                 let caught = matches!(self.touch.mode, Mode::Run(_)) && self.touch.speed.abs() > 90.0;
                 self.input.touch = true;
+                (self.touch.lifts, self.touch.lifted) = (false, false);
                 self.touch.trail.clear();
                 self.touch.trail.push((time, at));
                 (self.touch.from, self.touch.at, self.touch.since) = (at, at, time);
@@ -212,6 +247,7 @@ impl Context {
                     return;
                 }
                 (self.touch.on, self.touch.over) = self.under(at);
+                self.touch.lifts = self.claimed().is_none() && self.touch.old_holds.iter().chain(&self.touch.holds).any(|h| self.touch.on.is_some_and(|on| on.0 == *h));
                 self.touch.mode = Mode::Wait;
             }
             TouchPhase::Move => {
@@ -266,6 +302,7 @@ impl Context {
                 // Lifted where it was last seen: the last bit says nothing.
                 let speed = self.touch.velocity(time);
                 let mode = std::mem::take(&mut self.touch.mode);
+                self.touch.lifted = false;
                 match mode {
                     Mode::Wait | Mode::Press(_) if gone => {
                         self.drop_press();
@@ -331,10 +368,11 @@ mod tests {
         menus: usize,
         offset: f32,
         pulled: f32,
+        carried: f32,
     }
     impl Page {
         fn new() -> Self {
-            let mut p = Page { ctx: Context::new(), t: 0.0, clicks: 0, menus: 0, offset: 0.0, pulled: 0.0 };
+            let mut p = Page { ctx: Context::new(), t: 0.0, clicks: 0, menus: 0, offset: 0.0, pulled: 0.0, carried: 0.0 };
             p.step(&[]);
             p.step(&[]);
             p
@@ -342,7 +380,7 @@ mod tests {
         fn step(&mut self, ev: &[Event]) {
             self.t += 1.0 / 60.0;
             self.ctx.begin_frame(vec2(400.0, 600.0), 1.0, self.t, ev);
-            let (clicks, menus, offset, pulled) = (&mut self.clicks, &mut self.menus, &mut self.offset, &mut self.pulled);
+            let (clicks, menus, offset, pulled, carried) = (&mut self.clicks, &mut self.menus, &mut self.offset, &mut self.pulled, &mut self.carried);
             region(&mut self.ctx, "page", rect(0.0, 0.0, 400.0, 600.0), |ui| {
                 ScrollArea::new().show(ui, |ui| {
                     ui.spacing = 0.0;
@@ -351,6 +389,10 @@ mod tests {
                     for _ in 0..60 {
                         let r = ui.allocate_response(vec2(400.0, 50.0), Sense::Press);
                         *clicks += r.clicked as usize;
+                        if !ui.ctx.hold_menu {
+                            ui.ctx.touch_hold(r.id);
+                            *carried += if r.held && ui.ctx.touch_lifted() { ui.ctx.input.delta.y } else { 0.0 };
+                        }
                         *menus += r.secondary_clicked as usize;
                     }
                 });
@@ -406,6 +448,31 @@ mod tests {
         p.rest(30);
         assert!((p.offset - held).abs() < 1.0);
         assert_eq!(p.clicks, 0);
+    }
+
+    #[test]
+    fn a_held_row_is_carried_and_opens_nothing() {
+        let mut p = Page::new();
+        p.ctx.hold_menu = false;
+        p.rest(2);
+        p.touch(TouchPhase::Down, 200.0, 300.0);
+        p.rest(40);
+        assert!(p.ctx.touch_lifted());
+        for i in 1..=10 {
+            p.touch(TouchPhase::Move, 200.0, 300.0 + i as f32 * 10.0);
+        }
+        p.touch(TouchPhase::Up, 200.0, 400.0);
+        p.rest(20);
+        assert!(p.carried > 80.0, "{}", p.carried);
+        assert_eq!((p.menus, p.offset), (0, 0.0));
+        assert!(!p.ctx.touch_lifted());
+        // Moved before that, the page goes as always.
+        p.touch(TouchPhase::Down, 200.0, 400.0);
+        p.rest(6);
+        for i in 1..=10 {
+            p.touch(TouchPhase::Move, 200.0, 400.0 - i as f32 * 10.0);
+        }
+        assert!((p.offset - 100.0).abs() < 1.0, "{}", p.offset);
     }
 
     #[test]

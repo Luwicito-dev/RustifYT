@@ -282,6 +282,8 @@ pub struct RemotePlayerView {
     pub playback_id: String,
     pub session_id: String,
     pub shuffle: bool,
+    /// Another RustifYT, with its suggestions.
+    pub magic: bool,
     pub repeat_context: bool,
     pub repeat_track: bool,
     pub restrictions: RemoteRestrictions,
@@ -403,6 +405,7 @@ fn remote_player(p: &RemoteState) -> RemotePlayerView {
         playback_id: p.playback_id.clone(),
         session_id: p.session_id.clone(),
         shuffle: opts.shuffling_context,
+        magic: opts.shuffling_context && p.track.metadata.contains_key(state::MAGIC),
         repeat_context: opts.repeating_context,
         repeat_track: opts.repeating_track,
         restrictions: restrictions(&p.restrictions),
@@ -847,6 +850,11 @@ fn optimistic_command(tx: &watch::Sender<ConnectState>, target: &str, cmd: &Valu
             return;
         }
         let p = &mut cluster.player;
+        if let Some(how) = handoff::carried(cmd, "mix") {
+            (p.shuffle, p.magic) = (how != "0", how == "2");
+            s.revision = s.revision.wrapping_add(1);
+            return;
+        }
         match endpoint {
             "pause" | "resume" => {
                 let pos = p.position_at(now);
@@ -865,6 +873,7 @@ fn optimistic_command(tx: &watch::Sender<ConnectState>, target: &str, cmd: &Valu
             "set_shuffling_context" => {
                 if let Some(v) = cmd["value"].as_bool() {
                     p.shuffle = v;
+                    p.magic &= v;
                 }
             }
             "set_repeating_context" => {
@@ -1069,6 +1078,11 @@ impl Receiver {
             json!({"endpoint": "set_shuffling_context", "value": on}),
         );
     }
+    /// The same for another RustifYT, which can add suggestions: 0 in order, 1 shuffled, 2 with them.
+    pub fn set_mix(&self, target: &str, how: u8) {
+        self.set_shuffle(target, how > 0);
+        self.command(target, handoff::carry(json!({"endpoint": "add_to_queue", "track": {"uri": "spotify:track:0000000000000000000000"}}), "mix", &how.to_string()));
+    }
     pub fn set_repeat(&self, target: &str, track: bool, context: bool) {
         self.command(
             target,
@@ -1180,9 +1194,9 @@ impl Link {
                 handle_request(req, &worker, &worker_view).await;
             }
         });
-        let mut tick = tokio::time::interval(Duration::from_millis(250));
+        let mut tick = tokio::time::interval(Duration::from_millis(if cfg!(target_os = "android") { 600 } else { 250 }));
         tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-        let mut heartbeat = tokio::time::interval(Duration::from_secs(15));
+        let mut heartbeat = tokio::time::interval(Duration::from_secs(if cfg!(target_os = "android") { 28 } else { 15 }));
         heartbeat.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         let mut last_check = Instant::now();
         let mut last_refresh = Instant::now();
@@ -1237,7 +1251,7 @@ impl Link {
                         } else { tr("Ready · Select RustifYT in Spotify on your phone") });
                     } else {
                         if state.request.is_active && state.request.device.player_state.is_paused
-                            && last_check.elapsed() >= Duration::from_secs(60) {
+                            && last_check.elapsed() >= Duration::from_secs(rustify_core::data::look_again(false).max(60)) {
                             last_check = Instant::now();
                             let cluster = match self.cluster().await {
                                 Ok(c) => c,
@@ -1255,11 +1269,7 @@ impl Link {
                                 return Err("Device missing on pause");
                             }
                         }
-                        let every = if remote_active {
-                            Duration::from_secs(3)
-                        } else {
-                            Duration::from_secs(15)
-                        };
+                        let every = Duration::from_secs(rustify_core::data::look_again(remote_active));
                         if last_refresh.elapsed() >= every {
                             last_refresh = Instant::now();
                             if let Ok(cluster) = self.cluster().await {

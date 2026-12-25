@@ -17,10 +17,19 @@ pub fn set_edges(n: [f32; 5]) {
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 static LOW: AtomicBool = AtomicBool::new(false);
 static CALM: AtomicBool = AtomicBool::new(false);
+static TOUCHED: AtomicBool = AtomicBool::new(false);
 /// Nobody has touched the screen for a while.
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 pub fn set_calm(on: bool) {
     CALM.store(on, Relaxed);
+}
+/// A finger is on it, or what it moved still moves: every picture counts.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub fn set_touched(on: bool) {
+    TOUCHED.store(on, Relaxed);
+}
+pub fn touched() -> bool {
+    TOUCHED.load(Relaxed)
 }
 pub fn calm() -> bool {
     CALM.load(Relaxed)
@@ -34,6 +43,11 @@ impl Desk {
     /// Short of battery, and the app may do something about it by itself.
     pub fn saving(&self) -> bool {
         LOW.load(Relaxed) && !self.extra.saver_off
+    }
+    /// There's no pointer that rests on things before pressing them: what's under a finger is
+    /// most of the times only where it began to slide, and nothing is fetched for it.
+    pub fn fingers(&self) -> bool {
+        cfg!(target_os = "android") || self.v.phone
     }
     pub fn eco(&self) -> bool {
         self.extra.eco || self.saving()
@@ -260,7 +274,7 @@ impl Desk {
     /// The places that a computer has at its side, over the library.
     pub fn phone_places(&mut self, ui: &mut Ui) {
         let all = [
-            (Icon::Heart, tr("Liked Songs"), Route::item(LIKED)),
+            (Icon::Heart, "Me gusta", Route::item(LIKED)),
             (Icon::Both, "Playlists mixtas", Route::Mixes),
             (Icon::Clock, tr("Recents"), Route::Recents(0)),
             (Icon::Download, "Sin conexión", Route::Downloads),
@@ -323,11 +337,11 @@ impl Desk {
                 if s.done && (s.by.x.abs() > 70. || s.speed.x.abs() > 500.) {
                     self.skip(if s.by.x < 0. { 1 } else { -1 });
                 }
-            } else if s.by.y < -26. || s.done && s.speed.y < -300. {
+            } else if !self.v.expanded && (s.by.y < -26. || s.done && s.speed.y < -300.) {
                 self.expand_player(ui.ctx.time);
             }
         }
-        if r.clicked() {
+        if r.clicked() && !self.v.expanded {
             self.expand_player(ui.ctx.time);
         }
         let dx = ui.ctx.animate(id.with("dx"), dx, Tuning::new(if dx == 0. { 0.3 } else { 0.05 }, 0.9));

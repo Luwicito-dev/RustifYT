@@ -293,7 +293,11 @@ impl Change {
 impl Desk {
     pub fn change(&mut self, ctx: &mut Context, c: Change) {
         if self.pending.is_some() {
-            ctx.toast(Some(Icon::Clock), "Wait for the current edit to finish");
+            // One at a time, in the order they were asked for. A heart tells at once.
+            if let Like(t, on) = &c {
+                if *on { self.likes.insert(t.uri.clone()) } else { self.likes.remove(&t.uri) };
+            }
+            self.v.afterwards.push_back(c);
             return;
         }
         if let Like(t, false) = &c {
@@ -379,9 +383,10 @@ impl Desk {
         });
         let j = self.jobs.clone();
         tokio::spawn(async move {
-            let result = c
-                .apply(&j)
+            // An answer that never comes would leave every later change waiting.
+            let result = tokio::time::timeout(Duration::from_secs(120), c.apply(&j))
                 .await
+                .unwrap_or_else(|_| Err(std::io::Error::other("no answer").into()))
                 .map_err(|e| if e.to_string().contains(ALONE) { ALONE } else { "Couldn’t save changes. Refreshing." });
             j.send(Event::Changed(result));
         });
@@ -401,7 +406,6 @@ impl Desk {
                 self.v.create_add_track = None;
                 self.v.create_add_from = None;
                 self.v.create_more = None;
-                self.v.afterwards.clear();
                 if let Some((u, value)) = undo.membership {
                     self.v.membership.insert(u, value);
                 }

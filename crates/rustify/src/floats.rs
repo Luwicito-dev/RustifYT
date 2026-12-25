@@ -115,6 +115,10 @@ impl Desk {
         self.floats.iter().any(|f| f.kind == kind)
     }
     pub fn toggle_float(&mut self, kind: Kind) {
+        // A phone has one window.
+        if self.fingers() {
+            return;
+        }
         if let Some(f) = self.floats.iter().find(|f| f.kind == kind) {
             // One behind other windows is wanted back, not closed.
             if !f.window.as_ref().is_some_and(|w| chrome::uncover(w)) {

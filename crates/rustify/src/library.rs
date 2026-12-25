@@ -235,11 +235,13 @@ impl Desk {
             let mark = self.download_mark(ui, vec2(b.left() + 102. - lead, b.top() + 29. + 11. * k), &t.uri);
             let artists = sub(b, 102. - lead + mark, 29. + 11. * k - 11., title_w - mark, 22.);
             let mut artist_targets = Vec::new();
+            // A finger on a row means the row.
+            let links: &[_] = if phone { &[] } else { &t.artists };
             let artist_hit = artist_links(
                 ui,
                 id.with("artists"),
                 artists,
-                &t.artists,
+                links,
                 &t.artist_names,
                 13.5,
                 Weight::Regular,
@@ -353,10 +355,10 @@ impl Desk {
             self.carry_draw(ui, list, area, step);
         }
     }
-    /// Makes ready the song the pointer rests on, which may be the next one chosen.
     /// A song that's on screen: its best copy is looked for before it's asked for.
     fn sight(&mut self, t: &Track) {
-        if t.duration_ms > 0 && !self.v.seen_songs.contains(&t.uri) {
+        // On a phone it'd be dozens of searches for each screen that goes by.
+        if !self.fingers() && t.duration_ms > 0 && !self.v.seen_songs.contains(&t.uri) {
             if self.v.seen_songs.len() > 4000 {
                 self.v.seen_songs.clear();
             }
@@ -384,7 +386,11 @@ impl Desk {
         }
         self.player.scout(all);
     }
+    /// Makes ready the song the pointer rests on, which may be the next one chosen.
     pub(crate) fn warm(&mut self, ctx: &mut Context, t: &Track) {
+        if self.fingers() {
+            return;
+        }
         let (uri, now) = (t.uri.as_str(), ctx.time);
         // Pressing it is asking for it: what's left until the button is up is time won.
         let sure = ctx.input.pressed;
@@ -689,17 +695,10 @@ impl Desk {
             self.set_repeat_active([RepeatMode::Off, RepeatMode::Context, RepeatMode::Track][mode])
         }
         if self.setting_switch(ui, tr("Shuffle"), self.audio.shuffle) {
-            if self.audio.magic {
-                self.set_magic(false);
-                self.player.set_shuffle(false);
-            } else if self.audio.shuffle && self.v.connect_remote.is_empty() {
-                self.player.set_shuffle(false);
-            } else {
-                self.toggle_shuffle_active()
-            }
+            self.set_mix(!self.audio.shuffle as u8)
         }
         if self.setting_switch(ui, "Aleatorio mágico: sugerencias entre tus canciones", self.audio.magic) {
-            self.set_magic(!self.audio.magic)
+            self.set_mix(if self.audio.magic { 1 } else { 2 })
         }
         if self.audio.magic {
             let names = ["Mitad y mitad", "Mejor sonido", "Más Spotify", "Más YouTube"];
@@ -898,6 +897,11 @@ impl Desk {
                 }
             }
         }
+        if cfg!(target_os = "android") && self.setting_switch(ui, "Cuidar los datos móviles", !self.extra.data_freely) {
+            self.extra.data_freely ^= true;
+            rustify_core::data::freely(self.extra.data_freely);
+            self.save();
+        }
         if cfg!(target_os = "android") && self.setting_switch(ui, "Ahorro automático con poca batería", !self.extra.saver_off) {
             self.extra.saver_off ^= true;
             self.save();
@@ -926,7 +930,7 @@ impl Desk {
             self.extra.no_keys ^= true;
             self.save();
         }
-        if !self.extra.no_keys && (self.media.is_none() || self.v.media_error) {
+        if !cfg!(target_os = "android") && !self.extra.no_keys && (self.media.is_none() || self.v.media_error) {
             para(ui, tr("Media session unavailable. Toggle to retry."))
         }
         #[cfg(windows)]
@@ -987,6 +991,7 @@ impl Desk {
             .changed()
         {
             self.prefs.audio_cache_limit_mb = limits[i];
+            AudioCache::limit(limits[i] * 1024 * 1024);
             self.save();
         }
         ui.horizontal(|ui| {
@@ -1023,7 +1028,7 @@ impl Desk {
             sized_spinner(ui, status.min + vec2(10., 13.), 0.9, 8.);
         }
         let x = if spinning { 28. } else { 0. };
-        let summary = if !updater::FOLLOWS { tf("Versión {version}", &[("version", updater::CURRENT_VERSION)]) } else { tf(
+        let summary = if !updater::FOLLOWS || self.v.phone { tf("Versión {version}", &[("version", updater::CURRENT_VERSION)]) } else { tf(
             "Version {version}  ·  {status}",
             &[
                 ("version", updater::CURRENT_VERSION),
@@ -1038,6 +1043,9 @@ impl Desk {
             Weight::Medium,
             MUTED,
         );
+        if updater::FOLLOWS && self.v.phone {
+            para(ui, &self.updater.summary());
+        }
         let actions = |ui: &mut Ui| {
             if action(ui, tr("Check for updates"), Icon::Repeat, false) && !checking {
                 self.updater.check_now();

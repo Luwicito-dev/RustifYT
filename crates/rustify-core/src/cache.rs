@@ -7,7 +7,8 @@ use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::time::{Duration, SystemTime};
 
 /// Some 250 songs at 320 kbps, or 60 without loss.
-const DEFAULT_MAX_BYTES: u64 = 2048 * 1024 * 1024;
+/// The same for whoever writes in it, whatever the listener chose.
+static MOST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(2048 << 20);
 
 #[derive(Clone, Debug)]
 pub struct AudioCache {
@@ -41,7 +42,7 @@ impl AudioCache {
         };
         Self {
             dir: base.join("audio"),
-            max_bytes: DEFAULT_MAX_BYTES,
+            max_bytes: MOST.load(Relaxed),
         }
     }
 
@@ -50,6 +51,16 @@ impl AudioCache {
             dir: dir.into(),
             max_bytes,
         }
+    }
+
+    /// What the default one may take from now on.
+    pub fn limit(bytes: u64) {
+        MOST.store(bytes, Relaxed);
+    }
+
+    /// Makes room now, as when the limit was lowered.
+    pub fn tidy(&self) {
+        self.prune();
     }
 
     pub fn dir(&self) -> &Path {

@@ -82,6 +82,9 @@ pub enum Event {
     Held(Key),
     /// Text was typed.
     Text(String),
+    /// The keyboard of a phone writes: takes away this many characters before the caret and puts
+    /// this text there. What it still thinks about is in the field already, and is changed so.
+    Edit(usize, String),
     /// The modifier keys changed.
     Modifiers(Modifiers),
     /// The window gained (`true`) or lost focus.
@@ -138,6 +141,8 @@ pub struct Input {
     pub keys: Vec<(Key, Modifiers)>,
     /// Text typed or pasted this frame.
     pub text: String,
+    /// Characters before the caret that go before `text` is written. See [`Event::Edit`].
+    pub erase: usize,
     /// Modifier keys held now.
     pub modifiers: Modifiers,
     /// A key that came this frame is being held, not pressed again.
@@ -170,6 +175,7 @@ impl Input {
         self.keys.clear();
         self.held = false;
         self.text.clear();
+        self.erase = 0;
         if std::mem::take(&mut self.deferred_up) {
             self.released = true;
             self.down = false;
@@ -221,6 +227,15 @@ impl Input {
                     }
                 }
                 Event::Text(t) => self.text.push_str(t),
+                Event::Edit(back, t) => {
+                    for _ in 0..*back {
+                        // What came in this same frame goes first.
+                        if self.text.pop().is_none() {
+                            self.erase += 1;
+                        }
+                    }
+                    self.text.push_str(t);
+                }
                 Event::Paste(t) => self.text.push_str(t),
                 Event::Preedit(t, c) => {
                     self.preedit = (!t.is_empty()).then(|| Preedit { text: t.clone(), cursor: *c });

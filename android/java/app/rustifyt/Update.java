@@ -66,8 +66,13 @@ public final class Update extends BroadcastReceiver {
                 }
             } catch (Exception e) {
                 android.util.Log.e("RustifYT", "update", e);
+                Bridge.UI.post(() -> failed(c));
             }
         }).start();
+    }
+
+    private static void failed(Context c) {
+        Toast.makeText(c, "No se pudo instalar la actualización. Prueba otra vez desde Ajustes", Toast.LENGTH_LONG).show();
     }
 
     @Override
@@ -91,7 +96,9 @@ public final class Update extends BroadcastReceiver {
             return;
         }
         // Android wants the person's yes: it gives the window to show.
-        if (said.getIntExtra(PackageInstaller.EXTRA_STATUS, -1) == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+        int how = said.getIntExtra(PackageInstaller.EXTRA_STATUS, -1);
+        if (how > PackageInstaller.STATUS_SUCCESS && how != PackageInstaller.STATUS_FAILURE_ABORTED) failed(c);
+        if (how == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             Intent ask = said.getParcelableExtra(Intent.EXTRA_INTENT);
             if (ask != null) c.startActivity(ask.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         }

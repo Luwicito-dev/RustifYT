@@ -124,6 +124,7 @@ pub struct Engine {
     premium: AtomicU8,
     /// The account was asked about in this session. Until then what it was last time holds.
     checked: AtomicBool,
+    asking: AtomicBool,
     /// YouTube refused this network the rest of a file: songs come as HLS segments.
     cut: AtomicBool,
     songs: Mutex<Vec<(String, Arc<Song>)>>,
@@ -140,6 +141,17 @@ pub fn engine() -> &'static Engine {
     let engine = ENGINE.get_or_init(|| Engine::new(rustify_core::user_data::data_dir().join("youtube")));
     STARTED.call_once(|| engine.start());
     engine
+}
+
+/// Whether the account can keep music offline.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Standing {
+    /// There's no account.
+    Out,
+    /// It hasn't answered yet.
+    Asking,
+    Free,
+    Premium,
 }
 
 impl Engine {
@@ -164,6 +176,7 @@ impl Engine {
             dir,
             premium: AtomicU8::new(before),
             checked: AtomicBool::new(false),
+            asking: AtomicBool::new(false),
             cut: AtomicBool::new(false),
             songs: Mutex::default(),
             rushed: Mutex::default(),
@@ -223,6 +236,34 @@ impl Engine {
         self.premium.load(Relaxed) == PREMIUM
     }
 
+    /// What is known of the account.
+    pub fn standing(&self) -> Standing {
+        match self.premium.load(Relaxed) {
+            _ if !self.signed_in() => Standing::Out,
+            PREMIUM => Standing::Premium,
+            FREE => Standing::Free,
+            _ => Standing::Asking,
+        }
+    }
+
+    /// Asks again what the account has, until there's an answer. One question at a time.
+    pub fn recheck(&'static self) {
+        if self.standing() == Standing::Premium || self.asking.swap(true, Relaxed) {
+            return;
+        }
+        self.checked.store(false, Relaxed);
+        self.rt.spawn(async move {
+            for wait in [0, 2, 5, 10, 20, 40, 60, 120] {
+                tokio::time::sleep(Duration::from_secs(wait)).await;
+                if self.checked.load(Relaxed) || !self.signed_in() {
+                    break;
+                }
+                self.check_premium().await;
+            }
+            self.asking.store(false, Relaxed);
+        });
+    }
+
     /// Changes with each sign-in, sign-out and what's learned of the account.
     pub fn revision(&self) -> u64 {
         self.revision.load(Relaxed)
@@ -240,6 +281,7 @@ impl Engine {
             anyhow::ensure!(self.api.sign_in(session), "the credential store refused the session");
             self.account_changed();
             self.check_premium().await;
+            self.recheck();
             Ok(())
         })
         .await
@@ -257,6 +299,7 @@ impl Engine {
             anyhow::ensure!(self.api.sign_in(session), "the credential store refused the session");
             self.account_changed();
             self.check_premium().await;
+            self.recheck();
             Ok(())
         })
         .await

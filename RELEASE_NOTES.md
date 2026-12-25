@@ -1,9 +1,17 @@
-# RustifYT 0.2.1
+# RustifYT 1.0.0
 
 Spotify y YouTube Music en un solo reproductor de cristal.
 
 ## What’s new
 
+- En el celular ya se puede escribirle al DJ: el texto no se borra y se envía con la flecha o con Enter.
+- Mantener pulsada una canción solo sirve para moverla; el menú está en los tres puntos. Los carruseles se deslizan con el dedo.
+- El celular gasta mucho menos internet y batería: no descarga nada que no pidas, y las descargas esperan al wifi («Cuidar los datos móviles», en Ajustes).
+- El aleatorio mágico vuelve a encenderse en verde al momento, también cuando la música suena en otro equipo o con el DJ.
+- Las descargas dicen la verdad sobre tu cuenta de YouTube: si falta vincularla, si se está comprobando o si no tiene Premium.
+- Deslizar listas va más suelto: nada se busca por pasar el dedo encima, y si un celular va justo la app simplifica el cristal sola.
+- Dos cambios seguidos (dos corazones, dos canciones a una lista) ya no se pierden: esperan su turno.
+- Si una actualización no se puede instalar en el celular, te lo dice.
 - Descargas: una canción que falla un momento se reintenta sola y ya no sale con ✕ ni cuenta como descargada; quitar descargas pide confirmación con «¿Estás seguro?».
 - Descargar una playlist grande ya no le quita el procesador a la pantalla del celular.
 - Desde el celular puedes controlar la PC también con canciones de YouTube: lo que eliges suena allá.
