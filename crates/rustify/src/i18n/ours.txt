@@ -1143,3 +1143,12 @@ Tu sesión terminó en este aparato: entra otra vez|Your session ended on this d
 Tu sesión terminó: entra otra vez|Your session ended: sign in again|Deine Sitzung ist abgelaufen: melde dich wieder an|Twoja sesja wygasła: zaloguj się ponownie|Сеанс завершён: войдите снова
 Apuntada. Se descarga en cuanto vincules YouTube Music|Noted. It downloads as soon as you link YouTube Music|Vorgemerkt. Der Download startet, sobald du YouTube Music verknüpfst|Zapisano. Pobierze się, gdy połączysz YouTube Music|Отмечено. Загрузится, как только вы подключите YouTube Music
 Apuntada. Se descarga en cuanto tu sesión de YouTube vuelva|Noted. It downloads as soon as your YouTube session is back|Vorgemerkt. Der Download startet, sobald deine YouTube-Sitzung wieder da ist|Zapisano. Pobierze się, gdy wróci twoja sesja YouTube|Отмечено. Загрузится, как только вернётся ваш сеанс YouTube
+Furigana y romanización (japonés, coreano y chino)|Furigana and romanization (Japanese, Korean and Chinese)|Furigana und Umschrift (Japanisch, Koreanisch, Chinesisch)|Furigana i romanizacja (japoński, koreański, chiński)|Фуригана и романизация (японский, корейский, китайский)
+Iniciar RustifYT con Windows|Start RustifYT with Windows|RustifYT mit Windows starten|Uruchamiaj RustifYT z Windows|Запускать RustifYT вместе с Windows
+Minimizado|Minimized|Minimiert|Zminimalizowany|Свёрнутым
+No se pudo cambiar el inicio con Windows.|Couldn’t change startup with Windows.|Autostart konnte nicht geändert werden.|Nie udało się zmienić autostartu.|Не удалось изменить автозапуск.
+Más antiguos primero|Oldest first|Älteste zuerst|Od najstarszych|Сначала старые
+Más recientes primero|Newest first|Neueste zuerst|Od najnowszych|Сначала новые
+Exportar OGG Vorbis local|Export local OGG Vorbis|Lokales OGG Vorbis exportieren|Eksportuj lokalny OGG Vorbis|Экспортировать локальный OGG Vorbis
+OGG Vorbis exportado|OGG Vorbis exported|OGG Vorbis exportiert|Wyeksportowano OGG Vorbis|OGG Vorbis экспортирован
+No se pudo exportar: el archivo debe ser Ogg Vorbis local|Couldn’t export: the file must be a local Ogg Vorbis|Export fehlgeschlagen: Die Datei muss lokales Ogg Vorbis sein|Nie można wyeksportować: plik musi być lokalnym Ogg Vorbis|Не удалось экспортировать: нужен локальный файл Ogg Vorbis

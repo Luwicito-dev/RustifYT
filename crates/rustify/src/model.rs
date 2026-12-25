@@ -292,6 +292,24 @@ pub const LIKED_SORTS: [PlaylistSort; 5] = [
     PlaylistSort::Album,
     PlaylistSort::Duration,
 ];
+/// Order of a podcast's episodes. Oldest first unless the listener picks otherwise.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EpisodeSort {
+    #[default]
+    Oldest,
+    Newest,
+}
+impl EpisodeSort {
+    pub const ALL: [Self; 2] = [Self::Oldest, Self::Newest];
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Oldest => tr("Más antiguos primero"),
+            Self::Newest => tr("Más recientes primero"),
+        }
+    }
+}
+
 pub fn playlist_sort_label(key: PlaylistSort, liked: bool) -> &'static str {
     match key {
         PlaylistSort::Custom => tr("Custom order"),
@@ -332,6 +350,8 @@ pub fn playlist_sort_order(tracks: &[Track], setting: PlaylistSortSetting) -> Ve
 #[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct Extras {
+    #[serde(default)]
+    pub show_sort: HashMap<String, EpisodeSort>,
     /// The YouTube account's name and photo.
     pub youtube_me: Option<(String, String)>,
     /// What the player says of the sound: simple, detailed or nothing.
@@ -700,7 +720,7 @@ pub struct View {
     /// When one that failed was last asked for, and how many times.
     pub unsaid: HashMap<String, (Instant, u32)>,
     /// How their lines are read in Latin letters.
-    pub read_as: HashMap<String, Option<Arc<Vec<String>>>>,
+    pub read_as: HashMap<String, Option<Arc<Vec<rustify_core::readings::LineReading>>>>,
     pub pop_at: Rect,
     /// Where the pointer took the small panel that's open, from its corner.
     pub pop_grab: Option<Vec2>,

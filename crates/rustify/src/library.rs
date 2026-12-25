@@ -939,6 +939,8 @@ impl Desk {
         }
         #[cfg(windows)]
         self.taskbar_settings(ui);
+        #[cfg(windows)]
+        self.startup_setting(ui);
         if cfg!(windows) {
             let b = self.setting_wide(ui, "Atajos desde cualquier programa", &hotkeys::HELD);
             let mut held = self.extra.hotkeys.min(hotkeys::HELD.len() - 1);
@@ -1176,6 +1178,38 @@ impl Desk {
         }
     }
     /// With as much room for the choices as their names need.
+    #[cfg(windows)]
+    fn startup_setting(&mut self, ui: &mut Ui) {
+        use crate::autostart::Mode;
+        let modes = [Mode::Off, Mode::Normal, Mode::Minimized];
+        let labels = ["No", "Sí", "Minimizado"];
+        let b = self.setting_wide(ui, "Iniciar RustifYT con Windows", &labels);
+        // Refresh external changes without querying the registry every frame.
+        let current = match self.startup {
+            Some((at, mode)) if at.elapsed() < Duration::from_secs(1) => mode,
+            _ => {
+                let mode = Mode::current().unwrap_or_default();
+                self.startup = Some((Instant::now(), mode));
+                mode
+            }
+        };
+        let mut selected = current as usize;
+        let picked = ui.in_rect("windows-startup", b, |ui| {
+            ComboBox::new(&mut selected, &labels)
+                .width(b.width())
+                .show(ui)
+        });
+        let next = modes.get(selected).copied().unwrap_or(current);
+        if picked && next != current {
+            if next.apply().is_err() {
+                ui.ctx.toast(
+                    Some(Icon::Warning),
+                    "No se pudo cambiar el inicio con Windows.",
+                );
+            }
+            self.startup = None;
+        }
+    }
     pub fn setting_wide(&self, ui: &mut Ui, label: &str, names: &[&str]) -> Rect {
         if let Some(b) = stacked(ui, label) {
             return b;

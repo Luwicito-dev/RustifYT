@@ -543,6 +543,16 @@ impl Desk {
                         s.total_episodes
                     ),
                 );
+                if a.is_podcast {
+                    let choices = EpisodeSort::ALL;
+                    let labels = choices.map(EpisodeSort::label);
+                    let current = self.episode_sort_for(&a.uri);
+                    let mut selected = choices.iter().position(|&sort| sort == current).unwrap_or_default();
+                    if ComboBox::new(&mut selected, &labels).width(216.).show(ui) {
+                        self.set_episode_sort(&a.uri, choices[selected]);
+                    }
+                    ui.space(8.);
+                }
                 for (i, e) in s.episodes.iter().enumerate() {
                     let b = row(ui, 82.);
                     if !ui.clip.intersects(&b) {

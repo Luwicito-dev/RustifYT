@@ -264,6 +264,8 @@ impl State {
     #[inline]
     fn run(&mut self, c: Biquad, x: f64) -> f64 {
         let y = c.b0 * x + c.b1 * self.x1 + c.b2 * self.x2 - c.a1 * self.y1 - c.a2 * self.y2;
+        // Silence leaves numbers so small that the CPU takes 25 times as long for them.
+        let y = if y.abs() < 1e-30 { 0. } else { y };
         self.x2 = self.x1;
         self.x1 = x;
         self.y2 = self.y1;
@@ -576,7 +578,8 @@ impl EqRuntime {
                 }
             }
         }
-        let mut y = finite(x) as f64;
+        // A broken file can hold anything, and an effect would repeat it for good.
+        let mut y = finite(x).clamp(-16., 16.) as f64;
         let states = &mut self.states[channel];
         for &i in &self.active[..self.count] {
             y = states[i].run(self.coeffs[i], y);
@@ -663,6 +666,7 @@ impl EqRuntime {
             || self.active_effect != EqEffect::None
             || self.wanted_effect != self.active_effect
             || self.limit < 1.
+            || peak > 1.
         {
             self.limit += (1. - self.limit) * self.release;
             if self.limit > 0.9998 {

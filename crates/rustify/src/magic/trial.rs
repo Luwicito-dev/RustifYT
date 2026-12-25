@@ -42,6 +42,7 @@ async fn gather_lists() {
                 limit: Arc::new(tokio::sync::Semaphore::new(1)),
                 decoding: Arc::new(tokio::sync::Semaphore::new(1)),
                 tracks: Default::default(),
+                show_sort: Default::default(),
             };
             for card in found.playlists.into_iter().take(4) {
                 let page = {
@@ -295,6 +296,7 @@ async fn how_long_pages_take() {
         limit: Arc::new(tokio::sync::Semaphore::new(4)),
         decoding: Arc::new(tokio::sync::Semaphore::new(1)),
         tracks: Default::default(),
+        show_sort: Default::default(),
     };
     let mut asked = vec![("home", Route::home()), ("library", Route::library()), ("liked", Route::item(LIKED)), ("recents", Route::Recents(0)), ("browse", Route::Search(String::new()))];
     if let Ok(Page::Library(l)) = j.read(&Route::library()).await {
@@ -438,6 +440,7 @@ async fn songs_are_kept_and_play_offline() {
         limit: Arc::new(tokio::sync::Semaphore::new(4)),
         decoding: Arc::new(tokio::sync::Semaphore::new(1)),
         tracks: Default::default(),
+        show_sort: Default::default(),
     };
     let songs: Vec<Track> = cases[now() as usize % cases.len()].hidden[..5].to_vec();
     offline::allow(true);

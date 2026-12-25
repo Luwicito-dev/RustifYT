@@ -196,6 +196,7 @@ enum Do {
     Equalize,
     /// The star of the song, to put it elsewhere.
     MyStar,
+    ExportLocalOgg,
     Download,
     DownloadList(String),
     Love(bool),
@@ -333,6 +334,9 @@ impl Desk {
                 list.push(Entry::new(Icon::Equalizer, "Ecualizador de esta canción", Do::Equalize));
                 list.push(Entry::new(Icon::Star, "Escuchar su mejor momento", Do::Best));
                 list.push(Entry::new(Icon::Spark, "Poner mi estrella", Do::MyStar));
+                if local {
+                    list.push(Entry::new(Icon::Download, "Exportar OGG Vorbis local", Do::ExportLocalOgg));
+                }
                 if !local && !t.uri.starts_with("spotify:episode:") {
                     let kept = rustify_core::offline::state(&t.uri) != rustify_core::offline::State::No;
                     list.push(Entry::new(if kept { Icon::Trash } else { Icon::Download }, if kept { "Quitar de las descargas" } else { "Descargar" }, Do::Download));
@@ -1427,6 +1431,16 @@ impl Desk {
                 Do::MyStar => {
                     if let Song(t, _) = &m {
                         self.open_my_star(Some((**t).clone()), ctx.time);
+                    }
+                }
+                Do::ExportLocalOgg => {
+                    if let Song(t, _) = &m {
+                        let (jobs, uri) = (self.jobs.clone(), t.uri.clone());
+                        tokio::task::spawn_blocking(move || {
+                            let Some(folder) = native::pick_folder() else { return };
+                            let result = local_files::export_local_ogg(&uri, std::path::Path::new(&folder));
+                            jobs.send(Event::LocalExport(result.is_ok()));
+                        });
                     }
                 }
                 Do::Download => {

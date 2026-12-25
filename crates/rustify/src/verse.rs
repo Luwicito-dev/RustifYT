@@ -224,6 +224,18 @@ impl Style {
     }
 }
 
+/// Place the original reading engine's byte spans above the corresponding glyphs.
+fn show_ruby(ui: &mut Ui, main: &rust_glass::text::TextLayout, reading: &rustify_core::readings::LineReading, at: Vec2, size: f32, color: Color, scale: f32, origin: Vec2) {
+    let small = TextStyle::new(size * 0.42).weight(Weight::Bold);
+    for ruby in &reading.ruby {
+        let Some((a, b)) = main.span(ruby.start, ruby.end) else { continue };
+        let layout = ui.layout_text(&ruby.text, &small);
+        let (_, top, height) = main.caret(ruby.start);
+        let point = at + vec2((a + b - layout.size.x) * 0.5, top + height * 0.5 - size * 0.46 - layout.size.y);
+        ui.painter().text_scaled(point, &layout, color, scale, origin);
+    }
+}
+
 impl Desk {
     /// How early the lyrics of a song go: what's set for all, and for it.
     pub fn lyric_shift(&self, uri: &str) -> i64 {
@@ -238,7 +250,7 @@ impl Desk {
         }
     }
     /// One line at a time, with the next one waiting under it.
-    fn verse_focus(&mut self, ui: &mut Ui, b: Rect, l: &lyrics::Lyrics, words: &[&str], said: Option<&[String]>, read: Option<&[String]>, song: &Track, now: u64, size: f32) {
+    fn verse_focus(&mut self, ui: &mut Ui, b: Rect, l: &lyrics::Lyrics, words: &[&str], said: Option<&[String]>, read: Option<&[String]>, ruby: Option<&[rustify_core::readings::LineReading]>, song: &Track, now: u64, size: f32) {
         let n = active_line(l, now);
         let next = n.map_or(0, |n| n + 1);
         let id = ui.make_id("focus");
@@ -265,7 +277,8 @@ impl Desk {
         if let Some(n) = n {
             let empty = words[n].trim().is_empty();
             let wrap = even(ui, words[n], &style(1.3), b.width() * 0.88);
-            let layout = ui.layout_text(words[n], &style(1.3).wrap(wrap));
+            let reading = ruby.and_then(|r| r.get(n)).filter(|r| !r.ruby.is_empty());
+            let layout = ui.layout_text(words[n], &style(1.3).wrap(wrap).leading(if reading.is_some() { 1.5 } else { 1. }));
             let at = vec2(mid.x - layout.size.x * 0.5, mid.y - layout.size.y * 0.5 + 26. * (1. - t));
             let length = interval(l, n, song.duration_ms);
             let whole = words[n] != l.lines[n].words;
@@ -288,6 +301,7 @@ impl Desk {
                 let (word, part) = edge(&line, now, length);
                 ui.painter().text_sweep(at, &layout, [dim, ink.fade(t)], 1., mid, word, part, if rise { 0.16 } else { 0.07 });
             }
+            if let Some(reading) = reading { show_ruby(ui, &layout, reading, at, size * 1.3, ink.fade(t), 1., mid); }
             under = at.y + layout.size.y;
             for (of, k, reading) in [(read, 0.5, true), (said, 0.66, false)] {
                 let Some(s) = of.and_then(|s| s.get(n)).filter(|s| !s.is_empty()) else { continue };
@@ -307,6 +321,35 @@ impl Desk {
                 ui.painter().text(vec2(mid.x - layout.size.x * 0.5, y), &layout, WHITE.fade(0.3 * t));
             }
         }
+    }
+    pub fn mini_lyric(&mut self, ui: &mut Ui, b: Rect, song: &Track, pos: u64) -> bool {
+        let key = Route::Lyrics(song.uri.clone());
+        self.ensure(&key);
+        let Some(page) = self.pages.get(&key).cloned() else { return false };
+        let Page::Lyrics(lyrics) = page.as_ref() else { return false };
+        let now = pos.saturating_add_signed(self.lyric_shift(&song.uri));
+        let Some(n) = active_line(lyrics, now) else { return false };
+        let line = &lyrics.lines[n];
+        if line.words.trim().is_empty() { return false; }
+        let translation = match self.v.said.get(&song.uri) {
+            Some(words::Said::Ready(s)) if self.extra.translate_only && !self.extra.translate_off => s.get(n).filter(|s| !s.is_empty()),
+            _ => None,
+        };
+        let words = translation.map_or(line.words.as_str(), String::as_str);
+        let style = TextStyle::new(13.).weight(Weight::Medium).verse();
+        let layout = ui.layout_text(words, &style);
+        if layout.size.x > b.width() || translation.is_some() || self.extra.no_sweep || self.extra.reduce || lyrics.sync_type == "UNSYNCED" {
+            center(ui, b, words, 13., Weight::Medium, MUTED);
+            return true;
+        }
+        let length = interval(lyrics, n, song.duration_ms);
+        let line = timed(line, length);
+        let (word, part) = edge(&line, now, length);
+        let at = b.center() - layout.size * 0.5;
+        let ink = self.lyric_ink(song);
+        ui.painter().text_sweep(at, &layout, [MUTED, ink], 1., b.center(), word, part, 0.07);
+        if self.audio.is_playing() { ui.ctx.request_repaint_after(Duration::from_millis(33)); }
+        true
     }
     pub fn set_lyric_shift(&mut self, uri: &str, ms: i32) {
         let ms = ms.clamp(-30_000, 30_000);
@@ -394,7 +437,8 @@ impl Desk {
         };
         let only = self.extra.translate_only && said.is_some();
         let read = if old { self.v.read_as.get(&song.uri).cloned().flatten() } else { self.read_as(&song.uri) };
-        let read = read.filter(|r| !self.extra.reading_off && !only && r.len() == l.lines.len());
+        let ruby = read.filter(|r| !self.extra.reading_off && !only && r.len() == l.lines.len());
+        let read = ruby.as_ref().map(|r| Arc::new(r.iter().map(|r| r.roman.clone()).collect::<Vec<_>>()));
         let words: Vec<&str> = l
             .lines
             .iter()
@@ -448,7 +492,7 @@ impl Desk {
         let provider = &format!("{provider} {state}");
         if look.alone() && l.sync_type != "UNSYNCED" {
             ui.in_rect(("verse-focus", &song.uri, big), b, |ui| {
-                self.verse_focus(ui, b, l, &words, under.map(|s| s.as_slice()), read.as_ref().map(|s| s.as_slice()), song, now, size * if big { 1. } else { 1.15 });
+                self.verse_focus(ui, b, l, &words, under.map(|s| s.as_slice()), read.as_ref().map(|s| s.as_slice()), ruby.as_ref().map(|r| r.as_slice()), song, now, size * if big { 1. } else { 1.15 });
             });
         }
         if sources {
@@ -465,6 +509,7 @@ impl Desk {
         let layouts = |ui: &mut Ui, i: usize| -> Vec<(Rc<rust_glass::text::TextLayout>, f32, bool)> {
             kinds.iter().filter_map(|(of, style, gap, reading)| of.map(|s| s[i].as_str()).filter(|s| !s.is_empty()).map(|s| (ui.layout_text(s, style), *gap, *reading))).collect()
         };
+        let line_style = |i: usize| style.leading(if ruby.as_ref().is_some_and(|r| !r[i].ruby.is_empty()) { 1.5 } else { 1. });
         ui.in_rect(("verse", &song.uri, big), b, |ui| {
             let id = ui.make_id(("metric", ui.ctx.text.generation, wrap.to_bits(), size.to_bits(), l.lines.len(), under.is_some(), only, told, (read.is_some(), self.extra.said_look == 2, self.extra.lyric_air)));
             let pad = size * [0.46, 0.78, 1.2][self.extra.lyric_air.unwrap_or(1).min(2)];
@@ -477,7 +522,7 @@ impl Desk {
                         .map(|(i, _)| {
                             let below: f32 = layouts(ui, i).iter().map(|(b, gap, _)| b.size.y + gap).sum();
                             let wide = even(ui, words[i], &style, wrap);
-                            (ui.layout_text(words[i], &style.clone().wrap(wide)).size.y.max(size) + below + pad, wide)
+                            (ui.layout_text(words[i], &line_style(i).wrap(wide)).size.y.max(size) + below + pad, wide)
                         })
                         .unzip(),
                 );
@@ -575,7 +620,7 @@ impl Desk {
                             .animate_bool(id.with(("focus", i)), on, Tuning::new(0.42, 0.86))
                             .clamp(0., 1.);
                         let distance = ((r.center().y - b.top() - anchor) / b.height()).abs();
-                        let layout = ui.layout_text(words[i], &style.clone().wrap(wide[i]));
+                        let layout = ui.layout_text(words[i], &line_style(i).wrap(wide[i]));
                         let below = layouts(ui, i);
                         let extra: f32 = below.iter().map(|(b, gap, _)| b.size.y + gap).sum();
                         let origin = vec2(
@@ -684,6 +729,9 @@ impl Desk {
                         } else {
                             let color = shade.lerp(if lit > 0.01 { ink } else { WHITE }, lit.max(h * 0.50));
                             ui.painter().text_scaled(at, &layout, color, scale, origin);
+                        }
+                        if let Some(reading) = ruby.as_ref().map(|r| &r[i]) {
+                            show_ruby(ui, &layout, reading, at, size, shade.lerp(ink, lit), scale, origin);
                         }
                         let mut y = at.y + layout.size.y + lit * size * 0.05;
                         // Away from the middle they go out as the lines do.

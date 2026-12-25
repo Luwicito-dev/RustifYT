@@ -79,6 +79,8 @@ pub struct TextStyle {
     pub align: TextAlign,
     /// Use the font for long, large words such as lyrics: [`Voices::verse`].
     pub verse: bool,
+    /// Distance between lines, as a multiple of the usual one.
+    pub leading: f32,
 }
 
 /// The fonts and spacing of the whole interface.
@@ -101,7 +103,7 @@ pub struct Voices {
 impl TextStyle {
     /// Creates a regular, unwrapped style of `size` points.
     pub fn new(size: f32) -> Self {
-        Self { size, weight: Weight::Regular, mono: false, wrap: None, align: TextAlign::Left, verse: false }
+        Self { size, weight: Weight::Regular, mono: false, wrap: None, align: TextAlign::Left, verse: false, leading: 1.0 }
     }
     /// Sets the weight.
     pub fn weight(mut self, weight: Weight) -> Self {
@@ -123,6 +125,8 @@ impl TextStyle {
         self.wrap = Some(width);
         self
     }
+    /// Moves lines apart by a multiple of their usual distance.
+    pub fn leading(mut self, leading: f32) -> Self { self.leading = leading; self }
     /// Sets the alignment of wrapped lines.
     pub fn align(mut self, align: TextAlign) -> Self {
         self.align = align;
@@ -190,6 +194,16 @@ impl TextLayout {
             return None;
         }
         Some(stops.iter().take_while(|s| s.1 <= width).last().map_or(0, |s| s.0))
+    }
+
+    /// Left and right end of what lies between two bytes, on the line the first of them is on.
+    pub fn span(&self, start: usize, end: usize) -> Option<(f32, f32)> {
+        let line = self.lines.iter().find(|l| l.start <= start && start < l.end)?;
+        let cells = line.stops.windows(2).filter(|c| (start..end).contains(&c[0].0));
+        cells.fold(None, |found, c| {
+            let (a, b) = found.unwrap_or((f32::MAX, f32::MIN));
+            Some((a.min(c[0].1), b.max(c[1].1)))
+        })
     }
 
     /// Returns the byte index closest to `point`.
@@ -449,6 +463,7 @@ impl TextEngine {
         st.mono.hash(&mut h);
         st.wrap.map(f32::to_bits).hash(&mut h);
         st.align.hash(&mut h);
+        st.leading.to_bits().hash(&mut h);
         st.verse.hash(&mut h);
         let key = h.finish();
         if let Some((l, used, at)) = self.layouts.get_mut(&key) {
@@ -463,7 +478,7 @@ impl TextEngine {
     fn shape(&mut self, text: &str, st: &TextStyle) -> TextLayout {
         let ppp = self.ppp;
         let px = st.size * ppp;
-        let line_h = (px * 1.28).round();
+        let line_h = (px * 1.28 * st.leading).round();
         let v = &self.voices;
         let family = if st.mono {
             None

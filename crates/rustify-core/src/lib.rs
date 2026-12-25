@@ -15,6 +15,7 @@ pub mod local_files;
 pub mod login;
 pub mod offline;
 pub mod lyrics;
+pub mod readings;
 pub mod same;
 pub mod pathfinder;
 pub mod playplay;

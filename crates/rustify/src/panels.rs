@@ -501,7 +501,7 @@ impl Desk {
                 changed = true;
             }
         }
-        if self.setting_switch(ui, "Cómo se lee el japonés y el coreano", !self.extra.reading_off) {
+        if self.setting_switch(ui, "Furigana y romanización (japonés, coreano y chino)", !self.extra.reading_off) {
             self.extra.reading_off ^= true;
             changed = true;
         }

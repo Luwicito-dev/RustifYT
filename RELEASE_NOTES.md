@@ -1,9 +1,15 @@
-# RustifYT 1.0.6
+# RustifYT 1.0.7
 
 Spotify y YouTube Music en un solo reproductor de cristal.
 
 ## What’s new
 
+- Letras con furigana y romanización para japonés, coreano y chino, sin internet.
+- RustifYT puede abrirse solo al encender Windows, también minimizado.
+- Tus archivos locales muestran su título, artista, portada y letra, y se pueden exportar en OGG.
+- Los pódcast se ordenan por los más antiguos o los más recientes.
+- El mini reproductor va pintando la línea que suena.
+- Sonido más estable en silencios y con archivos dañados.
 - Si la cuenta de YouTube del aparato no tiene Premium, Sin conexión dice cuál es y deja entrar con otra. Google pregunta la cuenta en lugar de repetir la misma.
 - Lo que pides descargar con una cuenta sin Premium queda apuntado y empieza solo al entrar con la que sí lo tiene.
 - Los avisos del celular se leen enteros, sin cortarse.
@@ -127,5 +133,7 @@ Spotify y YouTube Music en un solo reproductor de cristal.
 - Entera en español, inglés, alemán, polaco y ruso.
 
 ## Licencia
+
+RustifYT es una versión modificada de Rustify, de Davidonchik (https://github.com/Davidonchik/rustify), hecha por juandiegoach99-sys.
 
 Nació del código libre de Rustify, con licencia MIT. Su aviso sigue en `LICENSE`, como pide esa licencia.

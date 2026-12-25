@@ -3,7 +3,7 @@
 # Cargo.toml, apuntar los cambios en RELEASE_NOTES.md y guardarlos con git.
 #
 # Una sola vez, para iniciar sesión:  gh auth login --web -s workflow
-param([string]$Nombre = 'RustifYT')
+param([string]$Nombre = 'RustifYT', [switch]$SoloPC)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 Set-Location $root
@@ -17,7 +17,7 @@ if (git status --porcelain) { throw 'Hay cambios sin guardar en git: la versión
 # La app pregunta en el repositorio con el que se compila.
 $env:RUSTIFY_REPO = $repo
 Invoke-Tool cargo build --release --locked -p rustify
-& "$PSScriptRoot\android.ps1" -For aarch64
+if (-not $SoloPC) { & "$PSScriptRoot\android.ps1" -For aarch64 }
 
 gh repo view $repo *> $null
 # Privado: el programa no se puede repartir (ver README).
@@ -49,7 +49,8 @@ Invoke-Tool git -c 'credential.helper=' -c $gh push mio "${commit}:refs/heads/ma
 
 $out = "$root\dist\$version"
 New-Item -ItemType Directory -Force $out | Out-Null
-$files = @{ "RustifYT-$version-windows-x86_64.exe" = 'target\release\RustifYT.exe'; "RustifYT-$version-android-arm64.apk" = 'dist\RustifYT.apk' }
+$files = @{ "RustifYT-$version-windows-x86_64.exe" = 'target\release\RustifYT.exe' }
+if (-not $SoloPC) { $files["RustifYT-$version-android-arm64.apk"] = 'dist\RustifYT.apk' }
 $sums = foreach ($f in $files.GetEnumerator()) {
     Copy-Item $f.Value "$out\$($f.Key)" -Force
     "$((Get-FileHash "$out\$($f.Key)" -Algorithm SHA256).Hash.ToLower())  $($f.Key)"

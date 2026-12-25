@@ -12,7 +12,6 @@ use std::fs;
 use std::path::Path;
 use std::sync::{Mutex, OnceLock};
 
-mod reading;
 
 const LRCLIB: &str = "https://lrclib.net/api";
 const NETEASE: &str = "https://music.163.com/api";
@@ -147,6 +146,21 @@ fn rests(mut l: lyrics::Lyrics, long: u64) -> lyrics::Lyrics {
     l
 }
 async fn find(api: &ApiClient, uri: &str, song: Option<Track>, later: impl Fn(lyrics::Lyrics) + Send + 'static) -> Result<lyrics::Lyrics, SpotifyError> {
+    if local_files::is_local_uri(uri) {
+        let uri = uri.to_owned();
+        let local = tokio::task::spawn_blocking(move || {
+            let path = local_files::path_for_uri(&uri)?;
+            let (timed, bytes) = local_files::lyric_sidecar(&path)?;
+            if bytes.windows(5).any(|window| window == b"<song") {
+                return lyrics::parse_openlyrics(&bytes);
+            }
+            let text = std::str::from_utf8(&bytes).ok()?;
+            let lines = if timed { parse_lrc(text) } else { Vec::new() };
+            if lines.is_empty() { Some(plain(text, "Archivo local")) }
+            else { Some(lyrics::Lyrics { sync_type: "LINE_SYNCED".into(), lines, provider: Some("local".into()), provider_display_name: Some("Archivo local".into()), ..Default::default() }) }
+        }).await.ok().flatten();
+        if let Some(local) = local { return Ok(local); }
+    }
     let path = file(uri, "json");
     if let Some(l) = read::<lyrics::Lyrics>(&path, KEEP) {
         // Lyrics without times are worth another look before long.
@@ -1074,21 +1088,10 @@ async fn say(uri: String, l: Arc<Page>, to: &'static str, at: Option<u64>, tell:
     work.await.unwrap_or(Said::Failed)
 }
 /// How the lines of a song are read, kept on disk. One per line, empty for those that need none.
-async fn read_out(uri: String, song: Option<Track>, l: Arc<Page>) -> Vec<String> {
+async fn read_out(l: Arc<Page>) -> Vec<rustify_core::readings::LineReading> {
     let Page::Lyrics(l) = l.as_ref() else { return Vec::new() };
-    let path = file(&uri, "read.json");
-    let kept = read::<HashMap<String, String>>(&path, KEEP);
-    let known = match kept {
-        Some(k) => k,
-        None => {
-            let found = tokio::time::timeout(PATIENCE * 2, reading::of(song.as_ref(), l)).await.unwrap_or_default();
-            if !found.is_empty() {
-                write(&path, &found);
-            }
-            found
-        }
-    };
-    l.lines.iter().map(|l| known.get(l.words.trim()).cloned().unwrap_or_default()).collect()
+    let lines: Vec<String> = l.lines.iter().map(|line| line.words.clone()).collect();
+    tokio::task::spawn_blocking(move || rustify_core::readings::read(&lines)).await.unwrap_or_default()
 }
 
 impl Desk {
@@ -1128,7 +1131,7 @@ impl Desk {
     }
     /// How each line of a song is read in Latin letters, if any needs it: it's looked for the
     /// first time it's wanted.
-    pub fn read_as(&mut self, uri: &str) -> Option<Arc<Vec<String>>> {
+    pub fn read_as(&mut self, uri: &str) -> Option<Arc<Vec<rustify_core::readings::LineReading>>> {
         if self.extra.reading_off {
             return None;
         }
@@ -1139,11 +1142,10 @@ impl Desk {
         let Page::Lyrics(l) = page.as_ref() else { return None };
         self.v.read_as.insert(uri.to_owned(), None);
         if l.lines.iter().any(|l| matches!(script(&l.words), 4 | 5) || l.words.chars().any(|c| ('\u{3040}'..='\u{9fff}').contains(&c))) {
-            let song = self.jobs.tracks.lock().ok().and_then(|t| t.get(uri).cloned());
             let (jobs, uri) = (self.jobs.clone(), uri.to_owned());
             tokio::spawn(async move {
-                let read = read_out(uri.clone(), song, page).await;
-                if read.iter().any(|r| !r.is_empty()) {
+                let read = read_out(page).await;
+                if read.iter().any(|r| !r.roman.is_empty() || !r.ruby.is_empty()) {
                     jobs.send(Event::ReadAs(uri, read));
                 }
             });
@@ -1360,13 +1362,13 @@ async fn live_japanese() {
         println!("{:?}", tongues(&l, 0, "es").iter().map(|(k, l)| (*k, l.len())).collect::<Vec<_>>());
         let page = Arc::new(Page::Lyrics(l.clone()));
         let start = Instant::now();
-        let read = read_out(t.uri.clone(), Some(t.clone()), page.clone()).await;
+        let read = read_out(page.clone()).await;
         println!("read in {:.1?}", start.elapsed());
         let start = Instant::now();
         let said = match say(t.uri.clone(), page, "es", Some(0), |_| ()).await { Said::Ready(s) => s, _ => { println!("no translation"); Arc::new(vec![String::new(); l.lines.len()]) } };
         println!("said in {:.1?}", start.elapsed());
         for (i, line) in l.lines.iter().enumerate().filter(|(_, l)| !l.words.is_empty()).take(26) {
-            println!("  {} | {} | {}", line.words, read.get(i).map_or("", |s| s), said[i]);
+            println!("  {} | {} | {}", line.words, read.get(i).map_or("", |s| s.roman.as_str()), said[i]);
         }
         let without = l.lines.iter().zip(said.iter()).filter(|(l, s)| !l.words.is_empty() && s.is_empty()).map(|(l, _)| l.words.clone()).collect::<Vec<_>>();
         println!("  without: {without:?}");

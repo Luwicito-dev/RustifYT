@@ -2,12 +2,12 @@
 //! conversion to playable [`Track`] values. Decoding itself lives in
 //! `rustify-audio::decode_file` (Symphonia: MP3/AAC/FLAC/Ogg/WAV).
 
-use crate::catalog::{AlbumRef, ArtistRef, Track};
+use crate::catalog::{AlbumRef, ArtistRef, ImageSet, ImageSource, Track};
 use crate::error::SpotifyError;
 use crate::user_data::data_dir;
 use serde::{Deserialize, Serialize};
 use std::collections::hash_map::DefaultHasher;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
@@ -52,7 +52,7 @@ impl LocalFile {
                 })
             },
             duration_ms: self.duration_ms,
-            art: Default::default(),
+            art: ImageSet { sources: vec![ImageSource { url: format!("rustify-local-cover:{}", self.uri), ..Default::default() }] },
             color: None,
             playable: true,
             explicit: false,
@@ -158,21 +158,32 @@ fn collect_files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-fn local_file_from_path(path: &Path, existing: &HashSet<String>) -> LocalFile {
+/// The tags of a file, and where it has none its name and folder. `known` is the
+/// uri it had before: history and queues refer to it, so new tags do not change it.
+fn local_file_from_path(path: &Path, known: Option<&String>, existing: &HashSet<String>) -> LocalFile {
     let stem = path
         .file_stem()
         .and_then(|s| s.to_str())
         .unwrap_or("Unknown")
         .to_string();
-    let (artist, title) = parse_stem(&stem);
-    let album = path
-        .parent()
-        .and_then(|p| p.file_name())
-        .and_then(|n| n.to_str())
-        .unwrap_or("Local Files")
-        .to_string();
-    let duration_ms = rustify_audio::probe_duration_ms(path).unwrap_or(0);
-    let mut uri = make_uri(&artist, &album, &title, duration_ms);
+    let info = rustify_audio::probe_info(path).unwrap_or_default();
+    let (artist, title) = match (info.artist.is_empty(), info.title.is_empty()) {
+        (false, false) => (info.artist, info.title),
+        (true, true) => parse_stem(&stem),
+        (true, false) => (parse_stem(&stem).0, info.title),
+        (false, true) => (info.artist, parse_stem(&stem).1),
+    };
+    let album = if info.album.is_empty() {
+        path.parent()
+            .and_then(|p| p.file_name())
+            .and_then(|n| n.to_str())
+            .unwrap_or("Local Files")
+            .to_string()
+    } else {
+        info.album
+    };
+    let duration_ms = info.duration_ms;
+    let mut uri = known.cloned().unwrap_or_else(|| make_uri(&artist, &album, &title, duration_ms));
     if existing.contains(&uri) {
         uri = format!("{uri}:{}", path_hash(path));
     }
@@ -198,6 +209,7 @@ pub fn scan_and_register(folders: &[PathBuf]) -> Result<Vec<LocalFile>, SpotifyE
     }
     paths.sort();
     paths.dedup();
+    let known: HashMap<PathBuf, String> = existing.iter().map(|f| (f.path.clone(), f.uri.clone())).collect();
     // Remove old entries that belong to the rescanned folders.
     existing.retain(|f| {
         !folders
@@ -206,7 +218,7 @@ pub fn scan_and_register(folders: &[PathBuf]) -> Result<Vec<LocalFile>, SpotifyE
     });
     let mut ids: HashSet<_> = existing.iter().map(|f| f.uri.clone()).collect();
     for path in paths {
-        let entry = local_file_from_path(&path, &ids);
+        let entry = local_file_from_path(&path, known.get(&path), &ids);
         ids.insert(entry.uri.clone());
         existing.push(entry);
     }
@@ -231,11 +243,22 @@ pub fn add_file(path: &Path) -> Option<Track> {
     if let Some(known) = all.iter().find(|f| f.path == path) {
         return Some(known.as_track());
     }
-    let made = local_file_from_path(path, &all.iter().map(|f| f.uri.clone()).collect());
+    let made = local_file_from_path(path, None, &all.iter().map(|f| f.uri.clone()).collect());
     let track = (made.duration_ms > 0).then(|| made.as_track())?;
     all.push(made);
     save_registry(&all).ok()?;
     Some(track)
+}
+
+pub fn cover_for_url(url: &str) -> Option<Vec<u8>> {
+    let uri = url.strip_prefix("rustify-local-cover:")?;
+    let path = path_for_uri(uri)?;
+    rustify_audio::local::probe_embedded_cover(&path)
+}
+
+pub fn lyric_sidecar(path: &Path) -> Option<(bool, Vec<u8>)> {
+    let (timed, bytes) = rustify_audio::local::read_lyric_sidecar(path)?;
+    Some((timed, rustify_audio::text::decode(&bytes).into_bytes()))
 }
 
 pub fn path_for_uri(uri: &str) -> Option<PathBuf> {
@@ -267,9 +290,91 @@ pub fn is_playable_local(uri: &str) -> bool {
     is_local_uri(uri) || uri.starts_with("file://")
 }
 
+/// Filesystem-safe base name for a downloaded track: `Artist - Title`.
+fn export_file_base(track: &Track) -> String {
+    let title = track.title.trim();
+    let title = if title.is_empty() { "Track" } else { title };
+    let artists = track.artist_names.trim();
+    let raw = if artists.is_empty() {
+        title.to_string()
+    } else {
+        format!("{artists} - {title}")
+    };
+    let mut clean = String::with_capacity(raw.len());
+    for ch in raw.chars() {
+        let ch = if ch.is_control() || matches!(ch, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*') {
+            '_'
+        } else {
+            ch
+        };
+        clean.push(ch);
+    }
+    let clean = clean.trim().trim_end_matches(['.', ' ']).trim();
+    let clean: String = clean.chars().take(120).collect();
+    let clean = clean.trim_end_matches(['.', ' ']).trim();
+    let clean = if clean.is_empty() { "Track" } else { clean };
+    let stem = clean.split('.').next().unwrap_or(clean).to_ascii_uppercase();
+    let reserved = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || (stem.len() == 4
+            && (stem.starts_with("COM") || stem.starts_with("LPT"))
+            && stem.as_bytes()[3].is_ascii_digit());
+    if reserved {
+        format!("_{clean}")
+    } else {
+        clean.to_string()
+    }
+}
+
+/// Copies a registered local Vorbis file, keeping complete Ogg pages and avoiding overwrite.
+pub fn export_local_ogg(uri: &str, dir: &Path) -> std::io::Result<PathBuf> {
+    let entry = entry_for_uri(uri).ok_or(std::io::ErrorKind::NotFound)?;
+    export_local_entry(&entry, dir)
+}
+
+fn export_local_entry(entry: &LocalFile, dir: &Path) -> std::io::Result<PathBuf> {
+    use std::io::Write;
+    let data = fs::read(&entry.path)?;
+    let (start, end) = rustify_audio::ogg::ogg_stream_bounds(&data).map_err(std::io::Error::other)?;
+    let data = &data[start..end];
+    if rustify_audio::vorbis_info(data).is_err() {
+        return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "Not an Ogg Vorbis file"));
+    }
+    let base = export_file_base(&entry.as_track());
+    for n in 1..=u32::MAX {
+        let path = dir.join(if n == 1 { format!("{base}.ogg") } else { format!("{base} ({n}).ogg") });
+        match fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+            Ok(mut file) => {
+                if let Err(error) = file.write_all(data) {
+                    drop(file);
+                    let _ = fs::remove_file(&path);
+                    return Err(error);
+                }
+                return Ok(path);
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(error) => return Err(error),
+        }
+    }
+    Err(std::io::ErrorKind::AlreadyExists.into())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn exports_local_vorbis_without_overwriting() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("sweep.ogg");
+        fs::write(&source, include_bytes!("../../rustify-audio/testdata/sweep.ogg")).unwrap();
+        let track = LocalFile { uri: "spotify:local:test".into(), path: source, title: "Sweep".into(), artist: "Test".into(), album: String::new(), duration_ms: 1 };
+        let first = export_local_entry(&track, dir.path()).unwrap();
+        let second = export_local_entry(&track, dir.path()).unwrap();
+        assert_ne!(first, second);
+        let decoded = rustify_audio::decode_ogg_vorbis(&fs::read(&first).unwrap()).unwrap();
+        assert!(decoded.frames() > 0);
+        assert_eq!(fs::read(first).unwrap(), fs::read(second).unwrap());
+    }
 
     #[test]
     fn parses_artist_title_and_makes_uri() {

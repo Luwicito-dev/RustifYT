@@ -1,5 +1,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 mod artist_modal;
+#[cfg(windows)]
+mod autostart;
 mod brand;
 mod chrome;
 mod connect;
@@ -121,6 +123,8 @@ enum Auth {
     Approved(login::StoredSession),
 }
 struct Rustify {
+    #[cfg(windows)]
+    start_minimized: bool,
     window: Option<Arc<Window>>,
     auth: Auth,
     rx: mpsc::Receiver<Auth>,
@@ -146,6 +150,8 @@ fn guest() -> PathBuf {
 impl Rustify {
     fn new() -> Self {
         Self {
+            #[cfg(windows)]
+            start_minimized: false,
             window: None,
             auth: Auth::Start(tr("Sign in to listen on this device.")),
             rx: mpsc::channel().1,
@@ -154,6 +160,28 @@ impl Rustify {
             glow: None,
             login_since: None,
             css: css::CssWatcher::new(css::default_css_path()),
+        }
+    }
+    fn poll_auth(&mut self) {
+        while let Ok(event) = self.rx.try_recv() {
+            match event {
+                Auth::Ready(s) => {
+                    self.desk = Some(Desk::new(s));
+                    self.login_since = None;
+                    self.auth = Auth::Checking;
+                }
+                Auth::Approved(s) => {
+                    if login::save_stored_session(&s).is_ok() {
+                        let _ = std::fs::remove_file(signed_out());
+                        let _ = std::fs::remove_file(guest());
+                        self.connect(false);
+                    } else {
+                        self.auth =
+                            Auth::Start(tr("Can’t save the session. Check disk permissions."))
+                    }
+                }
+                e => self.auth = e,
+            }
         }
     }
     fn sync_tray_visibility(&self) {
@@ -475,6 +503,7 @@ impl App for Rustify {
         }
     }
     fn minimized_update_with_context(&mut self, _ctx: &mut Context) {
+        self.poll_auth();
         #[cfg(windows)]
         taskbar::sync(self.desk.as_mut(), _ctx);
         self.sync_tray_visibility();
@@ -523,6 +552,8 @@ impl App for Rustify {
         chrome::native_frame(&w, true);
         tray::init(w.clone());
         tray::set_visible(true);
+        #[cfg(windows)]
+        if self.start_minimized { chrome::show_minimized(&w); }
         self.css.set_window(w.clone());
         self.window = Some(w)
     }
@@ -582,26 +613,7 @@ impl App for Rustify {
             }
             self.connect(false);
         }
-        while let Ok(event) = self.rx.try_recv() {
-            match event {
-                Auth::Ready(s) => {
-                    self.desk = Some(Desk::new(s));
-                    self.login_since = None;
-                    self.auth = Auth::Checking;
-                }
-                Auth::Approved(s) => {
-                    if login::save_stored_session(&s).is_ok() {
-                        let _ = std::fs::remove_file(signed_out());
-                        let _ = std::fs::remove_file(guest());
-                        self.connect(false);
-                    } else {
-                        self.auth =
-                            Auth::Start(tr("Can’t save the session. Check disk permissions."))
-                    }
-                }
-                e => self.auth = e,
-            }
-        }
+        self.poll_auth();
         self.css
             .set_enabled(self.desk.as_ref().is_some_and(|d| d.extra.custom_css));
         self.css.poll();
@@ -700,7 +712,13 @@ fn run_app() -> Result<(), String> {
     let handoff = std::env::args_os()
         .skip(1)
         .any(|arg| arg.to_str() == Some("--replace-instance"));
-    let instance = match instance::acquire(handoff) {
+    #[cfg(windows)]
+    let startup = autostart::Mode::from_arg(std::env::args_os().nth(1).as_deref().and_then(std::ffi::OsStr::to_str));
+    #[cfg(windows)]
+    let background = startup != autostart::Mode::Off;
+    #[cfg(not(windows))]
+    let background = false;
+    let instance = match instance::acquire(handoff, background) {
         instance::Start::First(guard) => guard,
         instance::Start::Existing => return Ok(()),
         instance::Start::Stuck => return Err(tr("RustifYT ya está abierto pero no responde. Ciérralo desde el Administrador de tareas y vuelve a abrirlo.").into()),
@@ -717,6 +735,8 @@ fn run_app() -> Result<(), String> {
     };
     let _enter = rt.enter();
     let mut app = Rustify::new();
+    #[cfg(windows)]
+    { app.start_minimized = startup == autostart::Mode::Minimized; }
     // Signing in goes on while the window gets ready.
     if let Some((session, _player)) = playing {
         #[cfg(target_os = "android")]
@@ -731,6 +751,8 @@ fn run_app() -> Result<(), String> {
     use droid::run;
     let result = run(
         Options {
+            #[cfg(windows)]
+            visible: !app.start_minimized,
             title: "RustifYT".into(),
             icon: (!cfg!(target_os = "android")).then(brand::app_icon),
             size: (1340., 844.),
@@ -826,6 +848,8 @@ fn start() {
 }
 
 struct Desk {
+    #[cfg(windows)]
+    startup: Option<(Instant, autostart::Mode)>,
     #[cfg(windows)]
     setup_child: Option<std::process::Child>,
     dj: dj::PanelState,

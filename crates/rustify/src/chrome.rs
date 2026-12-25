@@ -23,6 +23,20 @@ extern "system" {
     ) -> i32;
 }
 
+#[cfg(windows)]
+pub fn show_minimized(w: &Window) {
+    if let Ok(handle) = w.window_handle() {
+        if let RawWindowHandle::Win32(raw) = handle.as_raw() {
+            unsafe {
+                let _ = ShowWindow(HWND(raw.hwnd.get() as _), SW_SHOWMINNOACTIVE);
+            }
+            return;
+        }
+    }
+    w.set_visible(true);
+    w.set_minimized(true);
+}
+
 // Native non-client hit tests run before press/move events can be batched
 // by the frame limiter. No Rust pointers are retained by the window.
 #[cfg(windows)]

@@ -94,6 +94,31 @@ pub struct ShowPage {
     pub next_offset: Option<u64>,
 }
 
+struct EpisodeChunk {
+    episodes: Vec<Episode>,
+    total_episodes: u64,
+    next_offset: Option<u64>,
+}
+
+/// `(offset, take)` to request from the newest-first episode listing so its
+/// reversed slice is the oldest-first page starting at `offset`.
+fn oldest_page(total: u64, offset: u64, limit: u64) -> Option<(u64, u64)> {
+    if limit == 0 || offset >= total {
+        return None;
+    }
+    Some((total.saturating_sub(offset.saturating_add(limit)), limit.min(total - offset)))
+}
+
+fn oldest_first(mut episodes: Vec<Episode>) -> Vec<Episode> {
+    episodes.sort_by(|a, b| match (a.release_date.is_empty(), b.release_date.is_empty()) {
+        (true, true) => std::cmp::Ordering::Equal,
+        (true, false) => std::cmp::Ordering::Greater,
+        (false, true) => std::cmp::Ordering::Less,
+        (false, false) => a.release_date.cmp(&b.release_date),
+    });
+    episodes
+}
+
 fn parse_show(v: &Value) -> Option<Show> {
     let obj = v.get("podcastUnionV2")?;
     let typename = obj.get("__typename").and_then(|x| x.as_str()).unwrap_or("");
@@ -240,14 +265,7 @@ pub async fn load_episode(pf: &Pathfinder, uri: &str) -> Result<Episode, Spotify
     })
 }
 
-/// Loads a podcast/audiobook show metadata and a page of its episodes.
-/// `limit == 0` loads only show metadata.
-pub async fn load_show(
-    pf: &Pathfinder,
-    uri: &str,
-    offset: u64,
-    limit: u64,
-) -> Result<ShowPage, SpotifyError> {
+async fn load_show_metadata(pf: &Pathfinder, uri: &str) -> Result<Show, SpotifyError> {
     let meta = pf
         .web(
             "queryShowMetadataV2",
@@ -258,25 +276,54 @@ pub async fn load_show(
             }),
         )
         .await?;
-    let show = parse_show(meta.get("data").unwrap_or(&Value::Null)).ok_or_else(|| {
+    parse_show(meta.get("data").unwrap_or(&Value::Null)).ok_or_else(|| {
         SpotifyError::Status {
             status: 200,
             body: "queryShowMetadataV2 returned no Podcast/Audiobook".into(),
         }
-    })?;
-    let mut page = ShowPage {
-        show,
-        ..Default::default()
-    };
-    if limit == 0 {
-        return Ok(page);
+    })
+}
+
+fn parse_episode_page(page_val: &Value) -> EpisodeChunk {
+    let total_episodes = page_val
+        .get("totalCount")
+        .and_then(|x| x.as_u64())
+        .unwrap_or(0);
+    let next_offset = page_val
+        .pointer("/pagingInfo/nextOffset")
+        .and_then(|x| x.as_u64());
+    let mut episodes = Vec::new();
+    if let Some(items) = page_val.get("items").and_then(|x| x.as_array()) {
+        for it in items {
+            if let Some(ep) = it.pointer("/entity/data").and_then(parse_episode_data) {
+                episodes.push(ep);
+            }
+        }
     }
-    let (op, page_pointer) = if page.show.is_audiobook {
+    EpisodeChunk {
+        episodes,
+        total_episodes,
+        next_offset,
+    }
+}
+
+async fn load_episode_chunk(
+    pf: &Pathfinder,
+    uri: &str,
+    show: &Show,
+    offset: u64,
+    limit: u64,
+) -> Result<EpisodeChunk, SpotifyError> {
+    let (op, page_pointer) = if show.is_audiobook {
         ("queryBookChapters", "/data/podcastUnionV2/chaptersV2")
-    } else if page.show.is_podcast {
+    } else if show.is_podcast {
         ("queryPodcastEpisodes", "/data/podcastUnionV2/episodesV2")
     } else {
-        return Ok(page);
+        return Ok(EpisodeChunk {
+            episodes: Vec::new(),
+            total_episodes: 0,
+            next_offset: None,
+        });
     };
     let eps = pf
         .web(
@@ -290,23 +337,68 @@ pub async fn load_show(
         )
         .await?;
     let page_val = eps.pointer(page_pointer).unwrap_or(&Value::Null);
-    page.total_episodes = page_val
-        .get("totalCount")
-        .and_then(|x| x.as_u64())
-        .unwrap_or(0);
-    page.next_offset = page_val
-        .pointer("/pagingInfo/nextOffset")
-        .and_then(|x| x.as_u64());
-    if let Some(items) = page_val.get("items").and_then(|x| x.as_array()) {
-        for it in items {
-            if let Some(ep) = it
-                .pointer("/entity/data")
-                .and_then(parse_episode_data)
-            {
-                page.episodes.push(ep);
-            }
-        }
+    Ok(parse_episode_page(page_val))
+}
+
+/// Loads a podcast/audiobook show metadata and a page of its episodes.
+/// `limit == 0` loads only show metadata.
+pub async fn load_show(
+    pf: &Pathfinder,
+    uri: &str,
+    offset: u64,
+    limit: u64,
+) -> Result<ShowPage, SpotifyError> {
+    let show = load_show_metadata(pf, uri).await?;
+    let mut page = ShowPage {
+        show,
+        ..Default::default()
+    };
+    if limit == 0 || (!page.show.is_audiobook && !page.show.is_podcast) {
+        return Ok(page);
     }
+    let chunk = load_episode_chunk(pf, uri, &page.show, offset, limit).await?;
+    page.total_episodes = chunk.total_episodes;
+    page.next_offset = chunk.next_offset;
+    page.episodes = chunk.episodes;
+    Ok(page)
+}
+
+/// Loads a podcast's episodes oldest first. `offset` and `limit` page through
+/// the ascending list, so `offset == 0` starts with the oldest episode.
+/// Audiobooks keep the catalog chapter order.
+pub async fn load_show_oldest(
+    pf: &Pathfinder,
+    uri: &str,
+    offset: u64,
+    limit: u64,
+) -> Result<ShowPage, SpotifyError> {
+    let show = load_show_metadata(pf, uri).await?;
+    let mut page = ShowPage {
+        show,
+        ..Default::default()
+    };
+    if limit == 0 || (!page.show.is_audiobook && !page.show.is_podcast) {
+        return Ok(page);
+    }
+    if page.show.is_audiobook {
+        let chunk = load_episode_chunk(pf, uri, &page.show, offset, limit).await?;
+        page.total_episodes = chunk.total_episodes;
+        page.next_offset = chunk.next_offset;
+        page.episodes = chunk.episodes;
+        return Ok(page);
+    }
+    let probe = load_episode_chunk(pf, uri, &page.show, 0, if offset == 0 { limit } else { 1 }).await?;
+    page.total_episodes = probe.total_episodes;
+    let Some((server_offset, take)) = oldest_page(page.total_episodes, offset, limit) else {
+        return Ok(page);
+    };
+    page.episodes = if offset == 0 && take == page.total_episodes {
+        oldest_first(probe.episodes)
+    } else {
+        let chunk = load_episode_chunk(pf, uri, &page.show, server_offset, take).await?;
+        oldest_first(chunk.episodes)
+    };
+    page.next_offset = (offset.saturating_add(take) < page.total_episodes).then_some(offset.saturating_add(take));
     Ok(page)
 }
 
@@ -317,4 +409,39 @@ pub async fn load_show_episodes(
     limit: u64,
 ) -> Result<ShowPage, SpotifyError> {
     load_show(pf, uri, 0, limit).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ep(uri: &str, date: &str) -> Episode {
+        Episode {
+            uri: uri.into(),
+            release_date: date.into(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn oldest_pages_map_to_the_tail_of_the_newest_first_listing() {
+        assert_eq!(oldest_page(100, 0, 40), Some((60, 40)));
+        assert_eq!(oldest_page(100, 40, 40), Some((20, 40)));
+        assert_eq!(oldest_page(100, 80, 40), Some((0, 20)));
+        assert_eq!(oldest_page(6, 0, 40), Some((0, 6)));
+        assert_eq!(oldest_page(100, 100, 40), None);
+        assert_eq!(oldest_page(0, 0, 40), None);
+    }
+
+    #[test]
+    fn episodes_sort_oldest_first_with_undated_last() {
+        let eps = vec![
+            ep("c", "2026-12-03T00:00:00Z"),
+            ep("none", ""),
+            ep("a", "2026-10-01T00:00:00Z"),
+            ep("b", "2026-11-02T00:00:00Z"),
+        ];
+        let order: Vec<_> = oldest_first(eps).into_iter().map(|e| e.uri).collect();
+        assert_eq!(order, ["a", "b", "c", "none"]);
+    }
 }

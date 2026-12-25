@@ -55,7 +55,7 @@ pub fn registered() -> Option<PathBuf> {
 
 // Shell links expand DOS short names. The target itself may already have
 // been moved aside during uninstall, so resolve only the directory.
-fn same_target(a: &Path, b: &Path) -> bool {
+pub(crate) fn same_target(a: &Path, b: &Path) -> bool {
     if a == b {
         return true;
     }
@@ -389,6 +389,7 @@ fn remove_installed() -> Result<()> {
         fs::rename(retired, exe)?;
         return Err(e.into());
     }
+    let _ = crate::autostart::clear_for(&exe);
     for path in std::iter::once(&locations.menu).chain(locations.desktop.iter()) {
         let _ = shortcut(path, &exe, false);
     }

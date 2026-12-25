@@ -22,7 +22,7 @@ pub enum Event {
     /// The name and photo of the YouTube account.
     YouTubeWho(String, String),
     Said(String, words::Said),
-    ReadAs(String, Vec<String>),
+    ReadAs(String, Vec<rustify_core::readings::LineReading>),
     /// Better timed lyrics than the ones shown.
     Words(String, rustify_core::lyrics::Lyrics),
     Outputs(Vec<(String, String)>),
@@ -49,6 +49,7 @@ pub enum Event {
     /// Something that couldn't be done, to be told.
     Failed(&'static str),
     Picked(Option<String>),
+    LocalExport(bool),
     /// The photo picked for a list, ready to send. None when it can't be read.
     Photo(Option<PathBuf>),
     /// Lists by other people for that page.
@@ -74,6 +75,7 @@ pub struct Jobs {
     /// Covers opened at once.
     pub decoding: Arc<tokio::sync::Semaphore>,
     pub tracks: Arc<std::sync::Mutex<HashMap<String, Track>>>,
+    pub show_sort: Arc<std::sync::Mutex<HashMap<String, EpisodeSort>>>,
 }
 impl Jobs {
     pub fn send(&self, event: Event) {
@@ -307,7 +309,11 @@ impl Jobs {
                 Some("album") => Page::Album(load_album(&pf, u).await?),
                 Some("artist") => Page::Artist(load_artist(&pf, u).await?),
                 Some("show") => {
-                    let p = podcast::load_show(&pf, u, *offset, 40).await?;
+                    let sort = self.show_sort.lock().ok().and_then(|sorts| sorts.get(u).copied()).unwrap_or_default();
+                    let p = match sort {
+                        EpisodeSort::Oldest => podcast::load_show_oldest(&pf, u, *offset, 40).await?,
+                        EpisodeSort::Newest => podcast::load_show(&pf, u, *offset, 40).await?,
+                    };
                     let tracks = p.episodes.iter().map(|e| e.as_track()).collect();
                     Page::Show(p, tracks)
                 }
@@ -349,6 +355,9 @@ impl Jobs {
     /// The file of a cover: from this computer, or brought and kept.
     pub async fn cover_file(&self, url: &str) -> Option<Vec<u8>> {
         let of = url.to_owned();
+        if of.starts_with("rustify-local-cover:") {
+            return tokio::task::spawn_blocking(move || local_files::cover_for_url(&of)).await.ok().flatten();
+        }
         let kept = tokio::task::spawn_blocking(move || match photo::file(&of) {
             Some(path) => std::fs::read(path).ok(),
             None => covers::get(&covers::dir(), &of),
@@ -368,6 +377,7 @@ impl Jobs {
             let kept = {
                 let url = url.clone();
                 tokio::task::spawn_blocking(move || match photo::file(&url) {
+                    _ if url.starts_with("rustify-local-cover:") => local_files::cover_for_url(&url),
                     Some(path) => std::fs::read(path).ok(),
                     None if cfg!(test) => None,
                     None => covers::get(&covers::dir(), &url),
@@ -377,7 +387,7 @@ impl Jobs {
                 .flatten()
             };
             let was_kept = kept.is_some();
-            let data = if was_kept || photo::file(&url).is_some() {
+            let data = if was_kept || photo::file(&url).is_some() || url.starts_with("rustify-local-cover:") {
                 kept
             } else {
                 // The profile photo has its own slot, even while Home is fetching covers.
@@ -406,7 +416,7 @@ impl Jobs {
             let of = url.clone();
             let img = tokio::task::spawn_blocking(move || {
                 let data = data?;
-                let is_file = photo::file(&of).is_some();
+                let is_file = photo::file(&of).is_some() || of.starts_with("rustify-local-cover:");
                 let Ok(mut img) = image::load_from_memory(&data) else {
                     if was_kept && !is_file {
                         covers::drop_one(&covers::dir(), &of);

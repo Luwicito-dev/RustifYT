@@ -155,6 +155,7 @@ pub(super) fn reader(api: ApiClient) -> Jobs {
         limit: Arc::new(tokio::sync::Semaphore::new(8)),
         decoding: Arc::new(tokio::sync::Semaphore::new(1)),
         tracks: Default::default(),
+        show_sort: Default::default(),
     }
 }
 #[cfg(test)]

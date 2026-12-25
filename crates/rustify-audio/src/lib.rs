@@ -10,6 +10,7 @@ pub mod playback;
 mod hearing;
 pub use hearing::Hearing;
 mod spectrum;
+pub mod text;
 mod study;
 pub use study::Facts;
 mod polish;
@@ -19,7 +20,7 @@ pub use spectrum::Spectrum;
 
 pub use eq::{EqShared, EQ_BANDS, EQ_FREQUENCIES, EQ_MAX_DB};
 pub use flac::decode_flac;
-pub use local::{decode_file, decode_file_bytes, probe_duration_ms, StreamDecoder};
+pub use local::{decode_file, decode_file_bytes, probe_duration_ms, probe_info, AudioInfo, StreamDecoder};
 pub use ogg::{decode_ogg_vorbis, vorbis_info, DecodedAudio};
 pub use playback::Player;
 

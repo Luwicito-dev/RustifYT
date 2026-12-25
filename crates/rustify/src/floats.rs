@@ -438,9 +438,10 @@ impl Desk {
                     center(ui, rect(a.left() + 20., base, wide, 24.), title, 16., Weight::Bold, WHITE);
                 }
                 if has(2) || loud {
-                    let line = self.line_now(audio);
-                    let under = line.as_deref().filter(|_| !loud).unwrap_or(&by);
-                    center(ui, rect(a.left() + 20., base + 23., wide, 20.), under, 13., Weight::Medium, MUTED);
+                    let lyric = rect(a.left() + 20., base + 23., wide, 20.);
+                    if loud || !audio.now_playing.as_ref().is_some_and(|song| self.mini_lyric(ui, lyric, song, audio.position_ms)) {
+                        center(ui, lyric, &by, 13., Weight::Medium, MUTED);
+                    }
                 }
                 if has(3) {
                     self.mini_progress(ui, rect(a.left() + 20., a.bottom() - 36., wide, 26.));
@@ -637,22 +638,6 @@ impl Desk {
         if look::style().line == 1 && self.audio.is_playing() && !self.extra.reduce && !self.eco() {
             ui.ctx.request_repaint_after(Duration::from_millis(33));
         }
-    }
-
-    /// The line being sung, in Spanish when that is how lyrics are read.
-    fn line_now(&mut self, audio: &PlayerState) -> Option<String> {
-        let song = audio.now_playing.as_ref()?;
-        let key = Route::Lyrics(song.uri.clone());
-        self.ensure(&key);
-        let page = self.pages.get(&key).cloned();
-        let Some(Page::Lyrics(l)) = page.as_deref() else { return None };
-        let n = playback::active_line(l, audio.position_ms.saturating_add_signed(self.lyric_shift(&audio.now_playing.as_ref().map(|t| t.uri.clone()).unwrap_or_default())))?;
-        let said = match self.v.said.get(&song.uri) {
-            Some(words::Said::Ready(s)) if self.extra.translate_only && !self.extra.translate_off => s.get(n),
-            _ => None,
-        };
-        let line = said.filter(|s| !s.is_empty()).unwrap_or(&l.lines[n].words);
-        (!line.trim().is_empty()).then(|| line.clone())
     }
 
     /// The lyrics or the queue with a slim header.

@@ -5,6 +5,8 @@ use crate::error::SpotifyError;
 use rustify_proto::endpoints::SPCLIENT_BASE;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use quick_xml::events::Event;
+use quick_xml::{Reader, XmlVersion};
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct LyricLine {
@@ -73,6 +75,112 @@ pub struct Lyrics {
     pub is_rtl: bool,
 }
 
+fn xml_name(name: &[u8]) -> &[u8] {
+    name.rsplit(|b| *b == b':').next().unwrap_or(name)
+}
+
+fn push_openlyrics_line(lines: &mut Vec<LyricLine>, text: &mut String) {
+    let words = text.trim().to_owned();
+    text.clear();
+    if !words.is_empty() {
+        lines.push(LyricLine {
+            words,
+            ..Default::default()
+        });
+    }
+}
+
+/// Parse an OpenLyrics 0.6–0.9 XML song into the plain-line lyrics model.
+/// Chords and comments are presentation metadata and are intentionally omitted.
+pub fn parse_openlyrics(bytes: &[u8]) -> Option<Lyrics> {
+    if bytes.len() > 128 * 1024 || !bytes.windows(5).any(|w| w == b"<song") {
+        return None;
+    }
+    let mut reader = Reader::from_reader(bytes);
+    reader.config_mut().trim_text(false);
+    let mut buf = Vec::new();
+    let mut lines = Vec::new();
+    let mut text = String::new();
+    let mut in_lyrics = false;
+    let mut in_lines = false;
+    let mut ignored = 0usize;
+    let mut language = None;
+    let mut root_seen = false;
+    loop {
+        match reader.read_event_into(&mut buf).ok()? {
+            Event::Start(event) => {
+                let qname = event.name();
+                let name = xml_name(qname.as_ref());
+                match name {
+                    b"song" if !root_seen => {
+                        root_seen = true;
+                        language = event
+                            .attributes()
+                            .flatten()
+                            .find(|a| xml_name(a.key.as_ref()) == b"lang")
+                            .and_then(|a| {
+                                a.decoded_and_normalized_value(
+                                    XmlVersion::Implicit1_0,
+                                    reader.decoder(),
+                                )
+                                    .ok()
+                                    .map(|v| v.into_owned())
+                            });
+                    }
+                    b"lyrics" => in_lyrics = true,
+                    b"lines" if in_lyrics => {
+                        in_lines = true;
+                        text.clear();
+                    }
+                    b"br" if in_lines && ignored == 0 => {
+                        push_openlyrics_line(&mut lines, &mut text);
+                    }
+                    b"comment" | b"chord" if in_lines => ignored += 1,
+                    _ => (),
+                }
+            }
+            Event::Empty(event) => {
+                let qname = event.name();
+                let name = xml_name(qname.as_ref());
+                if name == b"br" && in_lines && ignored == 0 {
+                    push_openlyrics_line(&mut lines, &mut text);
+                }
+            }
+            Event::Text(event) if in_lines && ignored == 0 => {
+                let decoded = event.decode().ok()?;
+                text.push_str(&quick_xml::escape::unescape(&decoded).ok()?);
+            }
+            Event::CData(event) if in_lines && ignored == 0 => {
+                text.push_str(&String::from_utf8_lossy(event.as_ref()));
+            }
+            Event::End(event) => {
+                let qname = event.name();
+                let name = xml_name(qname.as_ref());
+                match name {
+                    b"lines" if in_lines => {
+                        push_openlyrics_line(&mut lines, &mut text);
+                        in_lines = false;
+                    }
+                    b"comment" | b"chord" if ignored > 0 => ignored -= 1,
+                    b"lyrics" => in_lyrics = false,
+                    _ => (),
+                }
+            }
+            Event::Eof => break,
+            _ => (),
+        }
+        buf.clear();
+    }
+    (root_seen && !lines.is_empty()).then_some(Lyrics {
+        sync_type: "UNSYNCED".into(),
+        lines,
+        provider: Some("openlyrics".into()),
+        provider_display_name: Some("OpenLyrics".into()),
+        language,
+        ..Default::default()
+    })
+}
+
 pub fn parse_lyrics(v: &Value) -> Option<Lyrics> {
     let l = v.get("lyrics")?;
     let sync_type = l
@@ -134,6 +242,14 @@ pub async fn load_lyrics(api: &ApiClient, track_uri: &str) -> Result<Lyrics, Spo
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn parses_local_openlyrics() {
+        let xml = br#"<song xml:lang="en"><lyrics><verse name="v1"><lines><chord name="G"/>First <comment>note</comment>line<br/>Second line</lines></verse></lyrics></song>"#;
+        let lyrics = super::parse_openlyrics(xml).unwrap();
+        assert_eq!(lyrics.sync_type, "UNSYNCED");
+        assert_eq!(lyrics.language.as_deref(), Some("en"));
+        assert_eq!(lyrics.lines.iter().map(|l| l.words.as_str()).collect::<Vec<_>>(), ["First line", "Second line"]);
+    }
     use super::*;
     use serde_json::json;
 
