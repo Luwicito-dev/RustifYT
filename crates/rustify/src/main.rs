@@ -432,7 +432,10 @@ impl App for Rustify {
         let quiet = cfg!(target_os = "android") && !self.desk.as_ref().is_some_and(|d| d.audio.is_on());
         #[cfg(target_os = "android")]
         let quiet = quiet && !droid::lately();
-        Some(Duration::from_millis(if small { 120 } else if quiet { 5000 } else { 500 }))
+        // Music alone, with nothing about to happen: the player goes on by itself, and this
+        // only follows it.
+        let steady = cfg!(target_os = "android") && self.desk.as_ref().is_some_and(Desk::steady);
+        Some(Duration::from_millis(if small { 120 } else if quiet { 5000 } else if steady { 1000 } else { 500 }))
     }
     fn floats(&self) -> Vec<rust_glass::Float> {
         self.desk.as_ref().map_or_else(Vec::new, Desk::float_list)
@@ -474,7 +477,9 @@ impl App for Rustify {
                 d.moments_tick();
             } else {
                 // The small windows live on what the whole app does.
-                d.dress(_ctx);
+                if !cfg!(target_os = "android") {
+                    d.dress(_ctx);
+                }
                 d.tick(_ctx);
             }
             d.follow_eq(_ctx.frame);
@@ -484,10 +489,10 @@ impl App for Rustify {
     }
     fn frame_limit(&self) -> Option<Duration> {
         self.desk.as_ref().and_then(|d| {
-            if d.eco() && !phone::touched() {
-                Some(Duration::from_micros(33333))
-            } else if cfg!(target_os = "android") && phone::calm() {
+            if cfg!(target_os = "android") && phone::calm() {
                 Some(Duration::from_millis(66))
+            } else if d.eco() && !phone::touched() {
+                Some(Duration::from_micros(33333))
             } else {
                 d.extra.fps_limit.interval()
             }

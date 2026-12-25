@@ -1029,7 +1029,18 @@ impl Desk {
         }
         self.v.magic.load();
         // Another corner of what's liked each time.
-        let seeds = self.starting_points((now() / 10_800) as usize, 8);
+        let turn = (now() / 10_800) as usize;
+        let mut seeds = self.starting_points(turn, 8);
+        // Two of them from the mixed list that's played most.
+        if let Some(l) = self.first_mixed().and_then(|u| lists::page(&u).ok()).filter(|l| !l.tracks.is_empty() && seeds.len() > 4) {
+            seeds.truncate(6);
+            for i in 0..2 {
+                let t = &l.tracks[(turn * 13 + i * 29) % l.tracks.len()];
+                if t.playable && youtube::is_track(&t.uri) && !self.track_blocked(t) && !seeds.iter().any(|s| song_key(s) == song_key(t)) {
+                    seeds.push(t.clone());
+                }
+            }
+        }
         // The library may be on its way.
         self.v.homes.sought = Some((Instant::now(), if seeds.len() < 3 { 2 } else { 3 * 3600 }));
         if seeds.len() < 3 {

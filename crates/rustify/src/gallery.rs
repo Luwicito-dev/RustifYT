@@ -333,7 +333,30 @@ async fn gallery() {
     let g = glow(&mut host.ctx);
     type Set = fn(&mut Desk);
     let shots: &[(&str, Set)] = &[
-        ("home", |_| ()),
+        ("home", |d| {
+            // As it comes from the services, with a mixed list in the library.
+            let Some(Page::Home(h)) = d.pages.remove(&Route::home()).map(|p| p.as_ref().clone()) else { return };
+            if let Some(Page::Library(l)) = d.pages.get_mut(&Route::library()).map(Arc::make_mut) {
+                for (i, name) in ["Mi mixta de siempre", "Viajes en carro"].into_iter().enumerate() {
+                    l.items.push(LibraryItem { uri: format!("rustify:list:a{i}"), name: name.into(), subtitle: "You".into(), kind: LibraryKind::Playlist, art: art(6 + i), count: Some(40), ..Default::default() });
+                }
+            }
+            let page = d.spotify_home(&h).unwrap();
+            d.pages.insert(Route::home(), page);
+        }),
+        // Little battery left: the waves are still there, and Personalizar says why they don't move.
+        ("still", |d| {
+            waves_all(d);
+            phone::set_low(2);
+        }),
+        ("still_said", |d| {
+            waves_all(d);
+            (d.v.pane, d.v.studio.zone) = (Pane::Studio, 4);
+        }),
+        ("still_big", |d| {
+            waves_all(d);
+            d.v.expanded = true;
+        }),
         ("loading", |d| {
             d.pages.remove(&Route::home());
             d.loading.insert(Route::home(), 1);
@@ -1010,6 +1033,34 @@ async fn a_finger_that_does_anything() {
     // After all that a tap still opens a place.
     app.0.v.menu = None;
     println!("MONKEY {did} things in {} places, the slowest frame {:.0} ms at {}", seen.len(), slow.0, slow.1);
+}
+
+/// The listener's mixed lists are the first shortcuts of Home, and a tap opens them.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "GPU gallery, requires RUSTIFY_MIX_FIXTURE and synthetic credentials"]
+async fn a_mixed_list_opens_from_home() {
+    use rust_glass::input::{Event::Touch, TouchPhase::*};
+    let (mut host, mut app) = phone_host().await;
+    let Some(Page::Home(h)) = app.0.pages.get(&Route::home()).map(|p| p.as_ref().clone()) else { unreachable!() };
+    app.0.pages.remove(&Route::home());
+    let page = app.0.spotify_home(&h).unwrap();
+    app.0.pages.insert(Route::home(), page);
+    // It's made afterwards: Home knows as soon as the library does.
+    if let Some(Page::Library(l)) = app.0.pages.get_mut(&Route::library()).map(Arc::make_mut) {
+        l.items.push(LibraryItem { uri: "rustify:list:a1".into(), name: "Mi mixta".into(), kind: LibraryKind::Playlist, count: Some(2), ..Default::default() });
+    }
+    app.0.home_lists();
+    let r = Route::item("rustify:list:a1");
+    let list = PlaylistPage { uri: "rustify:list:a1".into(), title: "Mi mixta".into(), owner: "You".into(), tracks: vec![song(0), song(1)], uids: vec!["a".into(), "b".into()], total_tracks: 2, ..Default::default() };
+    app.0.pages.insert(r.clone(), Arc::new(Page::List(list)));
+    app.0.go(Route::home());
+    host.settle(&mut app, 1.);
+    let at = app.0.v.right_targets.iter().find(|(_, m)| matches!(m, menus::Menu::Details(u, ..) if u == "rustify:list:a1")).map(|t| t.0).expect("it isn't in Home");
+    assert!(at.top() < 300. && at.left() < 60., "it isn't the first: {at:?}");
+    host.step(&mut app, 0.016, &[Touch(Down, at.center())]);
+    host.step(&mut app, 0.05, &[Touch(Up, at.center())]);
+    host.settle(&mut app, 1.);
+    assert_eq!(app.0.route, r);
 }
 
 /// The bar at the edge comes while the page moves, and takes it as far as the finger goes.
@@ -1837,6 +1888,12 @@ fn film(d: &mut Desk, w: u32, h: u32) {
     d.movie.uri = d.audio.now_playing.as_ref().map(|t| t.uri.clone()).unwrap_or_default();
     d.movie.available = Some(true);
     d.movie.reel = Some(reel::Reel::still(p));
+}
+fn waves_all(d: &mut Desk) {
+    phone::set_low(0);
+    for (n, w) in d.extra.style.waves.iter_mut().enumerate() {
+        *w = style::Wave { kind: [1, 2, 7, 4, 20, 1][n], power: 0.8, ..Default::default() };
+    }
 }
 fn my_list(d: &mut Desk) {
     let r = Route::item("spotify:playlist:l3");

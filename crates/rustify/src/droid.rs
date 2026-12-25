@@ -137,10 +137,14 @@ fn event(what: &str, with: String) {
             rustify_core::offline::network(!with.is_empty());
         }
         "saver" => {
-            phone::set_low(!with.is_empty());
+            phone::set_low(with.parse().unwrap_or(0));
             rust_glass::app::wake();
         }
-        "media" => control(&with),
+        "media" => {
+            control(&with);
+            // Its card shows what was pressed at once.
+            rust_glass::app::wake();
+        }
         "cookie" | "photo" | "music" => {
             lock(&WAITS).retain(|(k, tx)| {
                 let mine = *k == what;

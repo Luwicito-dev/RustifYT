@@ -600,6 +600,9 @@ impl Desk {
         if s.back < 3 || s.back == style::FILM_BACK {
             slide(ui, "Oscuridad", &mut s.veil, 0.0..=1.7, percent);
         }
+        if self.saving() && self.extra.style.back == style::FILM_BACK {
+            para(ui, "El video descansa mientras el celular ahorra batería.");
+        }
         self.waves_link(ui, place::BACK);
     }
     /// Goes to the waves of a part of the app.
@@ -616,7 +619,11 @@ impl Desk {
     }
     fn studio_waves(&mut self, ui: &mut Ui) {
         if self.extra.reduce {
-            para(ui, "Ahora no se ven: «Reducir movimiento» está activado en Movimiento.");
+            para(ui, "Ahora están quietas: «Reducir movimiento» está activado en Movimiento.");
+        } else if self.resting() {
+            para(ui, "Queda poca batería: las ondas se ven quietas, menos aquí. Vuelven a moverse al cargar.");
+        } else if self.saving() {
+            para(ui, "El celular ahorra batería: las ondas se mueven más despacio.");
         }
         let v = &mut self.v.studio;
         let s = &mut self.extra.style;
@@ -643,10 +650,17 @@ impl Desk {
             center(ui, sub(b, 0., b.height() - 18., b.width(), 17.), name, 11.5, Weight::Medium, if on { WHITE } else { MUTED });
             r.clicked()
         };
+        // A phone has no floating windows: the other five fill both rows.
+        let phone = self.v.phone;
+        if phone && v.place == place::FLOATS {
+            v.place = place::BACK;
+        }
         let w = (ui.available_width() - 16.) / 3.;
         for r in 0..2 {
             let a = row(ui, 77.);
-            for c in 0..3 {
+            let cols = if phone && r == 1 { 2 } else { 3 };
+            let w = (a.width() + 8.) / cols as f32 - 8.;
+            for c in 0..cols {
                 let n = r * 3 + c;
                 let one = s.waves[n];
                 if tile(ui, ("place", n), sub(a, (w + 8.) * c as f32, 0., w, 77.), (one.kind > 0).then_some(&one), style::PLACES[n], v.place == n, Icon::Plus) {

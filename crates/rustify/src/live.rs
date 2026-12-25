@@ -142,7 +142,11 @@ impl Desk {
             }
         }
         downloads::follow(&page);
+        let library = matches!(r, Route::Library(_) | Route::Mixes);
         self.pages.insert(r, page);
+        if library {
+            self.home_lists();
+        }
         ctx.request_repaint();
     }
 }

@@ -1337,7 +1337,8 @@ impl Desk {
         let first = &h.sections[0];
         let cols = (width / 285.).floor().clamp(2., 4.) as usize;
         let cols = cols.min(first.cards.len().max(1));
-        let n = first.cards.len().min(cols * 2);
+        // On a phone, narrower, one more row.
+        let n = first.cards.len().min(cols * if self.v.phone { 3 } else { 2 });
         // Whole rows.
         let n = n - n % cols;
         let w = (width + 12.) / cols as f32 - 12.;

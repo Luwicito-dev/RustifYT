@@ -2,7 +2,7 @@
 use super::*;
 use crate::style::Style;
 use menus::Menu;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU8, Ordering::Relaxed};
 
 /// Left, top, right, bottom and what the keyboard covers, in pixels.
 static EDGES: [AtomicU32; 5] = [const { AtomicU32::new(0) }; 5];
@@ -15,7 +15,7 @@ pub fn set_edges(n: [f32; 5]) {
     }
 }
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
-static LOW: AtomicBool = AtomicBool::new(false);
+static LOW: AtomicU8 = AtomicU8::new(0);
 static CALM: AtomicBool = AtomicBool::new(false);
 static TOUCHED: AtomicBool = AtomicBool::new(false);
 /// Nobody has touched the screen for a while.
@@ -34,15 +34,20 @@ pub fn touched() -> bool {
 pub fn calm() -> bool {
     CALM.load(Relaxed)
 }
-/// The phone says it's short of battery, or that it's saving it.
+/// What the phone says of its battery: 0 is fine, 1 that it's saving it, 2 that little is left.
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
-pub fn set_low(on: bool) {
-    LOW.store(on, Relaxed);
+pub fn set_low(how: u8) {
+    LOW.store(how, Relaxed);
 }
 impl Desk {
     /// Short of battery, and the app may do something about it by itself.
     pub fn saving(&self) -> bool {
-        LOW.load(Relaxed) && !self.extra.saver_off
+        LOW.load(Relaxed) > 0 && !self.extra.saver_off
+    }
+    /// So little is left that the waves stay as a picture. They never go away: what was chosen
+    /// and can't be seen looks broken.
+    pub fn resting(&self) -> bool {
+        LOW.load(Relaxed) > 1 && !self.extra.saver_off
     }
     /// There's no pointer that rests on things before pressing them: what's under a finger is
     /// most of the times only where it began to slide, and nothing is fetched for it.

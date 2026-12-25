@@ -97,6 +97,16 @@ impl Heard {
         songs.truncate(40);
         (!songs.is_empty()).then(|| songs[turn * 7 % songs.len()].clone())
     }
+    /// How much each list was played from, what's recent counting for more.
+    pub fn played_from(&mut self) -> HashMap<String, f32> {
+        self.load();
+        let now = now();
+        let mut all = HashMap::new();
+        for e in self.list.iter().filter(|e| !e.from.is_empty()) {
+            *all.entry(e.from.clone()).or_default() += 0.5f32.powf(now.saturating_sub(e.at) as f32 / (14. * 86_400.));
+        }
+        all
+    }
     /// Songs not heard in three weeks.
     pub fn old(&mut self) -> Vec<Track> {
         self.load();
@@ -195,6 +205,7 @@ impl Desk {
             let from = if a.context_uri.starts_with(URI) { String::new() } else { a.context_uri.clone() };
             self.v.heard.add(Entry { track: t.clone(), at: now(), from, label: a.context_label.clone() });
             self.v.heard.keep();
+            self.home_lists();
         }
     }
     /// The page: one side for the songs, the other for where they came from.

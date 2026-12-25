@@ -1856,7 +1856,11 @@ impl Desk {
                                 Vec::new()
                             };
                             downloads::follow(&p);
+                            let library = matches!(r, Route::Library(_) | Route::Mixes);
                             self.pages.insert(r, p);
+                            if library {
+                                self.home_lists();
+                            }
                             for facet in facets {
                                 if facet != self.route
                                     && !self.pages.contains_key(&facet)

@@ -171,6 +171,13 @@ impl Desk {
         Both::of(&t.uri, twin.filter(|_| !self.v.lone.contains(&t.uri)))
     }
     /// Finds the other copy once a song is really being heard, and measures both when it's asked.
+    /// A song that sounds with nothing about to happen that has to be on time.
+    pub fn steady(&self) -> bool {
+        let a = &self.audio;
+        // The card has the next song as soon as it begins.
+        a.position_ms + 3_000 < a.duration_ms
+            && a.is_playing() && !a.audio_loading && !a.switching && !self.extra.star_mode && self.v.best.is_none() && !self.dj.open && self.v.connect_remote.is_empty()
+    }
     pub fn copies_tick(&mut self, ctx: &mut Context) {
         let failed = self.audio.switch_failed;
         if failed != self.v.switch_failed {

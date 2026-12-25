@@ -401,6 +401,7 @@ impl Desk {
         let Some(undo) = self.pending.take() else {
             return;
         };
+        let res_ok = res.is_ok();
         match res {
             Err(msg) => {
                 self.v.create_add_track = None;
@@ -456,7 +457,19 @@ impl Desk {
                 }
             }
         }
+        // A heart is already in its place. On a phone the whole list isn't asked for again each
+        // time: once in a while, however many there were.
+        let heart = matches!(undo.change, Like(..)) && res_ok && self.fingers();
         for k in undo.keys {
+            if heart && k != self.route && !undo.stopped.contains(&k) {
+                if let Some(p) = self.pages.get(&k).filter(|_| k != Route::library()) {
+                    // If it's downloaded, the new one comes too.
+                    downloads::follow(p);
+                    self.v.looks.insert(k.clone(), (ctx.time, ctx.time + 90.));
+                    self.v.nudged.insert(k);
+                }
+                continue;
+            }
             if k == Route::library() || undo.stopped.contains(&k) || self.pages.contains_key(&k) {
                 self.reload(k)
             }

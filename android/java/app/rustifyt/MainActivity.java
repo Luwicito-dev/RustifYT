@@ -256,12 +256,12 @@ public final class MainActivity extends NativeActivity {
         }
     };
 
-    /** Short of battery: the system is saving it, or a fifth is left and it isn't charging. */
+    /** "1" while the system saves battery, "2" when a fifth is left and it isn't charging. */
     void battery() {
         android.os.BatteryManager m = getSystemService(android.os.BatteryManager.class);
         int left = m.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY);
-        boolean low = getSystemService(android.os.PowerManager.class).isPowerSaveMode() || (left > 0 && left <= 20 && !m.isCharging());
-        Bridge.event("saver", low ? "1" : "");
+        boolean out = left > 0 && left <= 20 && !m.isCharging();
+        Bridge.event("saver", out ? "2" : getSystemService(android.os.PowerManager.class).isPowerSaveMode() ? "1" : "");
     }
 
     @Override

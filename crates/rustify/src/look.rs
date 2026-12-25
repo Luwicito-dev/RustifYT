@@ -446,25 +446,27 @@ impl Desk {
                 place::PANES => self.v.pane != Pane::None,
                 place::STAGE => self.v.expanded,
                 place::FLOATS => !self.floats.is_empty(),
+                // On a phone the big view covers all the rest.
+                _ if self.v.phone && self.v.expanded => n == place::BACK && s.waves[place::STAGE].kind == 0,
                 _ => true,
             }
         }) || s.stage == 4 && self.v.expanded
     }
     /// Listens to the music for what moves with it, no more often than it's seen.
     fn feel(&mut self, ctx: &mut Context) {
-        let mut s = self.extra.style.clone();
-        if self.saving() {
-            s.waves.iter_mut().for_each(|w| w.kind = 0);
-        }
+        let s = self.extra.style.clone();
         let picking = self.v.pane == Pane::Studio && self.v.studio.zone == 4;
         let seen = picking || self.waving(&s) || s.back == 1 || matches!(s.line, 1) || s.star_move == 1 && !self.extra.no_star || s.edge == 4 || s.edge > 0 && s.edge_ink == 3;
         let mut now = pulse();
         let local = self.remote_target().is_none();
         let playing = self.audio.is_playing();
-        if !seen || self.extra.reduce {
+        let still = self.extra.reduce || self.resting() && !picking;
+        if !seen || still {
             // Nobody sees them leave.
             let gone = std::array::from_fn(|n| (s.waves[n].with_music && !self.audio.is_on()) as u8 as f32);
-            LOOK.with_borrow_mut(|l| l.pulse = Pulse { time: l.pulse.time, times: l.pulse.times, held: l.pulse.held, gone, ..Pulse::default() });
+            // Still ones are a picture: drawn once, they cost nothing more.
+            let bands = if seen { std::array::from_fn(|i| 0.42 + 0.3 * (i as f32 * 1.7).sin()) } else { [0.; 12] };
+            LOOK.with_borrow_mut(|l| l.pulse = Pulse { time: l.pulse.time, times: l.pulse.times, held: l.pulse.held, gone, bands, ..Pulse::default() });
             return;
         }
         let period = self.wave_pace();
@@ -565,12 +567,9 @@ impl Desk {
             l.phone = self.v.phone;
             let mine = if self.v.phone {
                 let mut s = phone::fitted(&self.extra.style);
-                // Running out: nothing moves and no video, only the music.
-                if self.saving() {
-                    s.waves.iter_mut().for_each(|w| w.kind = 0);
-                    if s.back == style::FILM_BACK {
-                        s.back = 0;
-                    }
+                // A video behind it all is the dearest there is. The waves stay, slower or still.
+                if self.saving() && s.back == style::FILM_BACK {
+                    s.back = 0;
                 }
                 s
             } else if self.v.big {

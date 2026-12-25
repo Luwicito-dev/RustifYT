@@ -1,9 +1,15 @@
-# RustifYT 1.0.1
+# RustifYT 1.0.2
 
 Spotify y YouTube Music en un solo reproductor de cristal.
 
 ## What’s new
 
+- Las ondas vuelven a verse siempre: con el ahorro de batería se mueven más despacio, y con poca batería se quedan quietas en vez de desaparecer. Personalizar te lo dice.
+- Tus playlists mixtas salen en Inicio: arriba, junto a lo de Spotify, y en «Tus playlists», primero las que más escuchas.
+- Menos batería: con la app detrás trabaja la mitad de veces, y un corazón ya no vuelve a descargar toda tu lista. La calidad y la carga rápida de canciones no cambian.
+- «Para ti ahora» también se fija en tu playlist mixta favorita.
+- Los botones de la tarjeta de música responden al momento.
+- Arreglado: en el celular se podían poner ondas en «Flotantes», que allí no existe.
 - En el celular, la tarjeta de música es la de RustifYT: la app de Spotify ya no pone la suya encima ni se queda despierta gastando batería.
 - Esa tarjeta lleva lo nuestro: aleatorio normal, mágico y un destello cuando la canción la eligió la magia; corazón doble en las que te encantan.
 - Barrita para recorrer listas largas de una vez: aparece al deslizar, se agarra con el dedo y dice por qué canción vas.

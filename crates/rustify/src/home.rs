@@ -14,6 +14,8 @@ pub struct Homes {
     /// By who isn't known, and most like what is.
     pub fresh: Vec<Card>,
     pub sought: Option<(Instant, u64)>,
+    /// The listener's own playlists as they were last shown, the most played first.
+    own: Vec<Card>,
     account: String,
     /// The page shown is from the last time the app was open.
     old: bool,
@@ -146,6 +148,45 @@ fn song_card(t: Track) -> Card {
         track: Some(t),
     }
 }
+/// How many of the shortcuts on top are the listener's own playlists.
+const OWN: usize = 3;
+/// The listener's own lists take turns with what the services put on top: on a phone, a column
+/// for each.
+fn with_own(mut first: Vec<Card>, own: &[Card]) -> Vec<Card> {
+    let top = &own[..own.len().min(OWN)];
+    first.retain(|c| !top.iter().any(|o| o.uri == c.uri));
+    for (i, c) in top.iter().enumerate() {
+        first.insert((i * 2).min(first.len()), c.clone());
+    }
+    first
+}
+/// The lists made by the listener, the mixed ones before the others that are played as much.
+fn ranked(items: &[LibraryItem], played: &HashMap<String, f32>) -> Vec<Card> {
+    let mut all: Vec<(f32, &LibraryItem)> = items
+        .iter()
+        .filter(|i| i.kind == LibraryKind::Playlist && i.count != Some(0))
+        .filter_map(|i| {
+            let mixed = lists::is_mixed(&i.uri);
+            let heard = played.get(&i.uri).copied().unwrap_or(0.);
+            let mine = mixed || i.subtitle == "You" || i.can_edit == Some(true) && !i.subtitle.eq_ignore_ascii_case("spotify");
+            mine.then_some((heard + if mixed { 2. } else { 0. } + if i.pinned { 1. } else { 0. }, i))
+        })
+        .collect();
+    all.sort_by(|a, b| b.0.total_cmp(&a.0));
+    all.into_iter()
+        .take(18)
+        .map(|(_, i)| Card {
+            uri: i.uri.clone(),
+            kind: EntityKind::Playlist,
+            title: i.name.clone(),
+            subtitle: if lists::is_mixed(&i.uri) { tr("Playlist mixta").into() } else { tr("Playlist").into() },
+            art: i.art.clone(),
+            color: i.color,
+            round: false,
+            track: None,
+        })
+        .collect()
+}
 pub fn shelves(list: Vec<rustify_youtube::model::Shelf>) -> Vec<HomeSection> {
     list.into_iter()
         .map(|s| HomeSection {
@@ -252,15 +293,49 @@ impl Desk {
         self.show_home();
         self.jobs.youtube_home();
     }
+    fn own_lists(&mut self) -> Vec<Card> {
+        let played = self.v.heard.played_from();
+        let mut items = self.library().to_vec();
+        for l in self.mixed_lists() {
+            if !items.iter().any(|i| i.uri == l.uri) {
+                items.push(l);
+            }
+        }
+        ranked(&items, &played)
+    }
+    /// The library came or changed, or something was heard: Home puts the listener's lists up to
+    /// date, unless that would move what's being looked at.
+    pub fn home_lists(&mut self) {
+        if self.v.homes.spotify.is_none() || !self.home_free() {
+            return;
+        }
+        let own = self.own_lists();
+        let said = |all: &[Card]| all.iter().map(|c| (c.uri.clone(), c.title.clone(), c.art.pick(300).map(|u| u.to_owned()))).collect::<Vec<_>>();
+        if said(&own) != said(&self.v.homes.own) {
+            self.show_home();
+        }
+    }
+    /// The mixed list that's played most, to look for more like it.
+    pub fn first_mixed(&mut self) -> Option<String> {
+        self.own_lists().into_iter().map(|c| c.uri).find(|u| lists::is_mixed(u))
+    }
     fn show_home(&mut self) {
+        let own = self.own_lists();
+        self.v.homes.own = own;
         let h = &self.v.homes;
         let Some(spotify) = &h.spotify else { return };
         let mut sections = merge(&spotify.sections, &h.youtube);
+        if let Some(first) = sections.first_mut() {
+            first.cards = with_own(std::mem::take(&mut first.cards), &h.own);
+        }
+        if h.own.len() > 2 && !sections.is_empty() {
+            sections.insert(1, HomeSection { title: tr("Tus playlists").into(), subtitle: String::new(), cards: h.own.clone() });
+        }
         if h.mine.len() > 4 && !sections.is_empty() {
             sections.insert(1, HomeSection { title: tr("Para ti ahora").into(), subtitle: String::new(), cards: h.mine.clone() });
         }
         if h.fresh.len() > 4 && sections.len() > 2 {
-            sections.insert(3.min(sections.len()), HomeSection { title: tr("Nuevas para ti, con lo que te gusta").into(), subtitle: String::new(), cards: h.fresh.clone() });
+            sections.insert(4.min(sections.len()), HomeSection { title: tr("Nuevas para ti, con lo que te gusta").into(), subtitle: String::new(), cards: h.fresh.clone() });
         }
         let page = HomeData {
             greeting: greeting().map_or_else(|| spotify.greeting.clone(), str::to_owned),
@@ -459,6 +534,18 @@ mod tests {
         let out = merge(&all, &[]);
         let sizes: Vec<_> = out.iter().map(|s| (s.title.as_str(), s.cards.len())).collect();
         assert_eq!(sizes, [("", 1), ("Vídeos", 3), (tr("Because of what you play"), 2)]);
+    }
+    #[test]
+    fn mixed_lists_are_offered_first() {
+        let item = |uri: &str, by: &str| LibraryItem { uri: uri.into(), name: uri.into(), subtitle: by.into(), kind: LibraryKind::Playlist, count: Some(3), ..Default::default() };
+        let lib = [item("spotify:playlist:theirs", "Spotify"), item("spotify:playlist:mine", "You"), item("rustify:list:ab-1", "You"), item("spotify:playlist:loved", "You")];
+        let uris = |all: &[Card]| all.iter().map(|c| c.uri.clone()).collect::<Vec<_>>();
+        // What a service makes isn't the listener's; and what's played a lot goes before all.
+        let own = ranked(&lib, &HashMap::from([("spotify:playlist:loved".to_owned(), 5.)]));
+        assert_eq!(uris(&own), ["spotify:playlist:loved", "rustify:list:ab-1", "spotify:playlist:mine"]);
+        let first = shelf("", &[("s:1", "A"), ("rustify:list:ab-1", "B"), ("s:2", "C"), ("s:3", "D")]).cards;
+        assert_eq!(uris(&with_own(first, &own)), ["spotify:playlist:loved", "s:1", "rustify:list:ab-1", "s:2", "spotify:playlist:mine", "s:3"]);
+        assert_eq!(uris(&with_own(vec![], &own)).len(), 3);
     }
     #[test]
     fn one_service_is_enough() {
