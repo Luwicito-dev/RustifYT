@@ -1,0 +1,15 @@
+[package]
+name = "rustify-player"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+rustify-core = { path = "../rustify-core" }
+rustify-audio = { path = "../rustify-audio" }
+rustify-youtube = { path = "../rustify-youtube" }
+reqwest.workspace = true
+tokio = { workspace = true, features = ["time", "net"] }
+serde.workspace = true
+serde_json.workspace = true

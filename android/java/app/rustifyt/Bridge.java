@@ -1,0 +1,162 @@
+package app.rustifyt;
+
+import android.app.Activity;
+import android.app.PictureInPictureParams;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.util.Rational;
+
+/** All that the program in Rust and Android say to each other: a name and a text. */
+public final class Bridge {
+    static MainActivity main;
+    static final Handler UI = new Handler(Looper.getMainLooper());
+
+    static native void event(String what, String with);
+
+    /** What Rust asks for. Comes from any thread. */
+    static String call(String what, String with) {
+        final MainActivity a = main;
+        if (a == null) return null;
+        switch (what) {
+            case "paste": {
+                final String[] out = new String[1];
+                java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+                UI.post(() -> {
+                    try {
+                        ClipData clip = a.getSystemService(ClipboardManager.class).getPrimaryClip();
+                        if (clip != null && clip.getItemCount() > 0) {
+                            out[0] = String.valueOf(clip.getItemAt(0).coerceToText(a));
+                        }
+                    } catch (RuntimeException ignored) {
+                    }
+                    done.countDown();
+                });
+                try {
+                    done.await(400, java.util.concurrent.TimeUnit.MILLISECONDS);
+                } catch (InterruptedException ignored) {
+                }
+                return out[0];
+            }
+            case "can_hear":
+                return Voice.available(a) ? "1" : "";
+            default:
+                UI.post(() -> {
+                    try {
+                        act(a, what, with);
+                    } catch (RuntimeException e) {
+                        android.util.Log.w("RustifYT", what, e);
+                    }
+                });
+                return null;
+        }
+    }
+
+    private static void act(MainActivity a, String what, String with) {
+        switch (what) {
+            case "copy":
+                a.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("RustifYT", with));
+                break;
+            case "open":
+                a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(with)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                break;
+            case "share": {
+                Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, with);
+                a.startActivity(Intent.createChooser(send, null));
+                break;
+            }
+            case "keyboard":
+                a.keys.show(!with.isEmpty());
+                break;
+            case "buzz":
+                buzz(a);
+                break;
+            case "media":
+                PlayService.say(a, with);
+                break;
+            case "place":
+                PlayService.place(with);
+                break;
+            case "youtube":
+                a.startActivityForResult(new Intent(a, LoginActivity.class), MainActivity.LOGIN);
+                break;
+            case "fast":
+                a.fast(!with.isEmpty());
+                break;
+            case "install":
+                Update.install(a, with);
+                break;
+            case "widget": {
+                android.appwidget.AppWidgetManager w = a.getSystemService(android.appwidget.AppWidgetManager.class);
+                if (w != null && w.isRequestPinAppWidgetSupported()) w.requestPinAppWidget(new android.content.ComponentName(a, Widget.class), null, null);
+                break;
+            }
+            case "forget":
+                android.webkit.CookieManager.getInstance().removeAllCookies(null);
+                android.webkit.WebStorage.getInstance().deleteAllData();
+                break;
+            case "photo":
+                a.startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), MainActivity.PHOTO);
+                break;
+            case "music":
+                a.askForMusic();
+                break;
+            case "listen":
+                a.listen(with);
+                break;
+            case "hush":
+                Voice.stop();
+                break;
+            case "awake":
+                if (with.isEmpty()) a.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else a.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                break;
+            case "bars":
+                a.bars(with.isEmpty());
+                break;
+            case "small": {
+                if (!a.getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) break;
+                PictureInPictureParams.Builder p = new PictureInPictureParams.Builder().setAspectRatio(new Rational(1, 1));
+                a.autoSmall = with.equals("auto");
+                if (Build.VERSION.SDK_INT >= 31) p.setAutoEnterEnabled(a.autoSmall).setSeamlessResizeEnabled(true);
+                a.setPictureInPictureParams(p.build());
+                if (with.equals("now")) a.enterPictureInPictureMode(p.build());
+                break;
+            }
+            case "codec":
+                Codec.start(a, with);
+                break;
+            case "codec_ask":
+                if (!Codec.allowed(a)) a.requestPermissions(new String[] {android.Manifest.permission.BLUETOOTH_CONNECT}, MainActivity.HEADSET);
+                break;
+            case "codec_link":
+                Codec.link(a);
+                break;
+            case "codec_open":
+                Codec.open(a);
+                break;
+            case "back":
+                a.moveTaskToBack(true);
+                break;
+            case "quit":
+                a.finishAndRemoveTask();
+                break;
+            default:
+        }
+    }
+
+    private static void buzz(Activity a) {
+        Vibrator v = (Vibrator) a.getSystemService(Context.VIBRATOR_SERVICE);
+        if (v != null && v.hasVibrator()) v.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK));
+    }
+
+    private Bridge() {}
+}

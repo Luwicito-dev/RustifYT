@@ -1,0 +1,35 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/rustify-proto",
+    "crates/rustify-core",
+    "crates/rustify-audio",
+    "crates/rustify-player",
+    "crates/rustify-youtube",
+    "crates/rustify-cli",
+    "crates/rustify",
+]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Its TLS is chosen in rustify-core: the system's, or Rust's own on Android.
+reqwest = { version = "0.12", default-features = false, features = ["charset", "http2", "json", "system-proxy", "socks"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync"] }
+
+# The published one plus one thing: compiled shaders are kept on disk, so the window opens
+# at once. See "RustifYT" in src/dx12/shader_compilation.rs.
+[patch.crates-io]
+wgpu-hal = { path = "vendor/wgpu-hal" }
+# The published one, with the bindings of 64-bit Android (the same as those of Linux).
+rquickjs-sys = { path = "vendor/rquickjs-sys" }
+
+# Faster and smaller, which is what a phone notices.
+[profile.release]
+lto = "thin"
+codegen-units = 1

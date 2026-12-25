@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="go_dj">DJ</string>
+    <string name="go_search">Buscar</string>
+    <string name="go_liked">Me gusta</string>
+    <string name="go_shazam">Shazam</string>
+</resources>

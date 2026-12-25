@@ -1,0 +1,1097 @@
+# Texts written in Spanish: es|en|de|pl|ru
+Playlist mixta creada|Mixed playlist created|Gemischte Playlist erstellt|Utworzono mieszaną playlistę|Смешанный плейлист создан
+Canciones añadidas|Songs added|Titel hinzugefügt|Dodano utwory|Треки добавлены
+Vincula YouTube Music en Ajustes para guardar cambios|Link YouTube Music in Settings to save changes|Verknüpfe YouTube Music in den Einstellungen, um Änderungen zu speichern|Połącz YouTube Music w Ustawieniach, aby zapisać zmiany|Подключите YouTube Music в настройках, чтобы сохранить изменения
+La otra copia no está disponible: sigue sonando esta|The other copy isn’t available: this one keeps playing|Die andere Version ist nicht verfügbar: diese läuft weiter|Druga wersja jest niedostępna: nadal gra ta|Другая версия недоступна: играет эта
+Suena en otro dispositivo: cámbialo desde aquí|Playing on another device: change it from here|Läuft auf einem anderen Gerät: hier ändern|Gra na innym urządzeniu: zmień to stąd|Играет на другом устройстве: измените отсюда
+Original|Original|Original|Oryginał|Оригинал
+La que elija|The one I choose|Die ich wähle|Którą wybiorę|Которую выберу
+La mejor|The best|Die beste|Najlepsza|Лучшая
+Escuchar en {name}|Listen on {name}|Auf {name} hören|Słuchaj w {name}|Слушать в {name}
+Pasar a {name}|Switch to {name}|Zu {name} wechseln|Przełącz na {name}|Перейти на {name}
+No la encontramos|We couldn’t find it|Nicht gefunden|Nie znaleziono|Не нашли
+Pulsa para buscarla|Click to look for it|Klicken zum Suchen|Kliknij, aby poszukać|Нажмите, чтобы найти
+Buscando…|Searching…|Suche…|Szukam…|Поиск…
+Publicada|Released|Erschienen|Wydano|Вышла
+Pulsaciones|Tempo|Tempo|Tempo|Темп
+Tonalidad|Key|Tonart|Tonacja|Тональность
+Volumen|Volume|Lautstärke|Głośność|Громкость
+Reproducciones|Plays|Wiedergaben|Odtworzenia|Прослушивания
+Tus escuchas|Your plays|Deine Wiedergaben|Twoje odtworzenia|Ваши прослушивания
+Calidad|Quality|Qualität|Jakość|Качество
+Álbum|Album|Album|Album|Альбом
+Duración|Length|Länge|Długość|Длительность
+Recorrido|Progress|Fortschritt|Postęp|Прогресс
+Sello|Label|Label|Wytwórnia|Лейбл
+Pista|Track|Titel|Ścieżka|Трек
+En la playlist desde|In the list since|In der Liste seit|Na liście od|В списке с
+Nada|Nothing|Nichts|Nic|Ничего
+1 vez|once|1-mal|1 raz|1 раз
+{n} veces|{n} times|{n}-mal|{n} razy|{n} раз
+La canción en datos|The song in facts|Der Titel in Zahlen|Utwór w liczbach|Трек в цифрах
+Listo|Done|Fertig|Gotowe|Готово
+Elegir datos|Choose facts|Daten wählen|Wybierz dane|Выбрать данные
+Se están midiendo mientras suena.|They’re being measured while it plays.|Wird während der Wiedergabe gemessen.|Mierzone podczas odtwarzania.|Измеряется во время воспроизведения.
+Quitar|Remove|Entfernen|Usuń|Убрать
+Mostrar|Show|Anzeigen|Pokaż|Показать
+Ver los cuatro primeros también arriba|Show the first four at the top too|Die ersten vier auch oben zeigen|Pokaż pierwsze cztery także u góry|Показывать первые четыре и сверху
+Ajustes|Settings|Einstellungen|Ustawienia|Настройки
+Cuentas|Accounts|Konten|Konta|Аккаунты
+Ir al mejor momento|Go to the best moment|Zum besten Moment|Przejdź do najlepszego momentu|К лучшему моменту
+Sonido y ecualizador|Sound and equalizer|Klang und Equalizer|Dźwięk i korektor|Звук и эквалайзер
+Personalizar la app|Customize the app|App anpassen|Dostosuj aplikację|Настроить вид приложения
+Velocidad y tono|Speed and pitch|Tempo und Tonhöhe|Szybkość i wysokość|Скорость и тон
+Temporizador para apagarse|Sleep timer|Einschlaf-Timer|Wyłącznik czasowy|Таймер сна
+Letra de la canción|Song lyrics|Songtext|Tekst utworu|Текст песни
+Cola|Queue|Warteschlange|Kolejka|Очередь
+Aleatorio mágico|Magic shuffle|Magischer Zufallsmix|Magiczne losowanie|Волшебное перемешивание
+Mini reproductor flotante|Floating mini player|Schwebender Mini-Player|Pływający miniodtwarzacz|Плавающий мини-плеер
+Letra flotante|Floating lyrics|Schwebender Songtext|Pływający tekst|Плавающий текст
+Cola flotante|Floating queue|Schwebende Warteschlange|Pływająca kolejka|Плавающая очередь
+Pantalla completa|Full screen|Vollbild|Pełny ekran|Полный экран
+Ampliar la canción|Enlarge the song|Titel vergrößern|Powiększ utwór|Развернуть трек
+Vídeo de fondo|Background video|Hintergrundvideo|Wideo w tle|Видео на фоне
+Pausar o seguir|Pause or resume|Pause oder weiter|Wstrzymaj lub wznów|Пауза или продолжить
+Siguiente canción|Next song|Nächster Titel|Następny utwór|Следующий трек
+Canción anterior|Previous song|Vorheriger Titel|Poprzedni utwór|Предыдущий трек
+Canciones que te gustan|Liked Songs|Lieblingssongs|Polubione utwory|Любимые треки
+Tu biblioteca|Your Library|Deine Bibliothek|Twoja biblioteka|Моя медиатека
+Playlists mixtas|Mixed playlists|Gemischte Playlists|Mieszane playlisty|Смешанные плейлисты
+Archivos locales|Local files|Lokale Dateien|Pliki lokalne|Локальные файлы
+Apagar en {m} min|Turn off in {m} min|In {m} Min. ausschalten|Wyłącz za {m} min|Выключить через {m} мин
+Temporizador|Timer|Timer|Wyłącznik|Таймер
+Estilo {name}|Style {name}|Stil {name}|Styl {name}|Стиль {name}
+Uno de los tuyos|One of yours|Einer von deinen|Jeden z twoich|Один из ваших
+Orden|Command|Befehl|Polecenie|Команда
+Tu playlist|Your playlist|Deine Playlist|Twoja playlista|Ваш плейлист
+Álbum guardado|Saved album|Gespeichertes Album|Zapisany album|Сохранённый альбом
+Artista que sigues|Artist you follow|Künstler, dem du folgst|Obserwowany artysta|Исполнитель, на которого вы подписаны
+YouTube Music buscó «{words}»|YouTube Music searched for “{words}”|YouTube Music hat nach „{words}“ gesucht|YouTube Music wyszukał „{words}”|YouTube Music искал «{words}»
+¿Querías decir «{words}»?|Did you mean “{words}”?|Meintest du „{words}“?|Czy chodziło o „{words}”?|Возможно, вы имели в виду «{words}»?
+Mini reproductor|Mini player|Mini-Player|Miniodtwarzacz|Мини-плеер
+Letra|Lyrics|Songtext|Tekst|Текст
+Abrir RustifYT|Open RustifYT|RustifYT öffnen|Otwórz RustifYT|Открыть RustifYT
+Siempre encima|Always on top|Immer im Vordergrund|Zawsze na wierzchu|Поверх всех окон
+Nada sonando|Nothing playing|Nichts läuft|Nic nie gra|Ничего не играет
+Elige una canción en RustifYT|Choose a song in RustifYT|Wähle einen Titel in RustifYT|Wybierz utwór w RustifYT|Выберите трек в RustifYT
+Volumen {n} %|Volume {n}%|Lautstärke {n} %|Głośność {n}%|Громкость {n} %
+Posición|Position|Position|Pozycja|Позиция
+Buscando en YouTube Music…|Searching YouTube Music…|Suche in YouTube Music…|Szukam w YouTube Music…|Поиск в YouTube Music…
+YouTube Music no respondió · Reintentar|YouTube Music didn’t answer · Try again|YouTube Music hat nicht geantwortet · Erneut versuchen|YouTube Music nie odpowiedział · Spróbuj ponownie|YouTube Music не ответил · Повторить
+Buscando en Spotify…|Searching Spotify…|Suche in Spotify…|Szukam w Spotify…|Поиск в Spotify…
+Sin canciones en Spotify ni YouTube Music|No songs on Spotify or YouTube Music|Keine Titel auf Spotify oder YouTube Music|Brak utworów w Spotify i YouTube Music|Нет треков ни в Spotify, ни в YouTube Music
+Añadir a Mi mezcla|Add to My mix|Zu Mein Mix hinzufügen|Dodaj do Mojego miksu|Добавить в «Мой микс»
+Mostrar menos|Show less|Weniger anzeigen|Pokaż mniej|Показать меньше
+Ver todas las canciones|See all songs|Alle Titel ansehen|Zobacz wszystkie utwory|Все треки
+Jueves|Thursday|Donnerstag|Czwartek|Четверг
+Viernes|Friday|Freitag|Piątek|Пятница
+Sábado|Saturday|Samstag|Sobota|Суббота
+Domingo|Sunday|Sonntag|Niedziela|Воскресенье
+Lunes|Monday|Montag|Poniedziałek|Понедельник
+Martes|Tuesday|Dienstag|Wtorek|Вторник
+Miércoles|Wednesday|Mittwoch|Środa|Среда
+enero|January|Januar|stycznia|января
+febrero|February|Februar|lutego|февраля
+marzo|March|März|marca|марта
+abril|April|April|kwietnia|апреля
+mayo|May|Mai|maja|мая
+junio|June|Juni|czerwca|июня
+julio|July|Juli|lipca|июля
+agosto|August|August|sierpnia|августа
+septiembre|September|September|września|сентября
+octubre|October|Oktober|października|октября
+noviembre|November|November|listopada|ноября
+diciembre|December|Dezember|grudnia|декабря
+{d} de {month}|{month} {d}|{d}. {month}|{d} {month}|{d} {month}
+{d} de {month} de {year}|{month} {d}, {year}|{d}. {month} {year}|{d} {month} {year}|{d} {month} {year}
+Hoy|Today|Heute|Dzisiaj|Сегодня
+Ayer|Yesterday|Gestern|Wczoraj|Вчера
+ahora|now|jetzt|teraz|сейчас
+Playlist mixta|Mixed playlist|Gemischte Playlist|Mieszana playlista|Смешанный плейлист
+¿Seguro? Borrar|Sure? Delete|Sicher? Löschen|Na pewno? Usuń|Точно? Удалить
+Borrar historial|Clear history|Verlauf löschen|Wyczyść historię|Очистить историю
+Canciones|Songs|Titel|Utwory|Треки
+Playlists y artistas|Playlists and artists|Playlists und Künstler|Playlisty i artyści|Плейлисты и исполнители
+No se pudo cargar lo de Spotify|Couldn’t load what’s from Spotify|Spotify-Inhalte konnten nicht geladen werden|Nie udało się wczytać danych ze Spotify|Не удалось загрузить данные Spotify
+Aquí también saldrán las playlists que pongas en esta app.|The playlists you play in this app will show up here too.|Hier erscheinen auch die Playlists, die du in dieser App abspielst.|Tu pojawią się też playlisty odtwarzane w tej aplikacji.|Здесь появятся и плейлисты, которые вы включаете в приложении.
+Aún no hay nada|Nothing yet|Noch nichts hier|Jeszcze nic tu nie ma|Пока пусто
+Las canciones que escuches, de Spotify o de YouTube, saldrán aquí por días.|The songs you hear, from Spotify or YouTube, will show up here by day.|Titel, die du hörst, von Spotify oder YouTube, erscheinen hier nach Tagen.|Słuchane utwory, ze Spotify lub YouTube, pojawią się tu według dni.|Прослушанные треки из Spotify и YouTube появятся здесь по дням.
+Recientes · {name}|Recent · {name}|Zuletzt · {name}|Ostatnie · {name}|Недавние · {name}
+Aquí saldrá lo que vayas escuchando.|What you listen to will show up here.|Hier erscheint, was du hörst.|Tu pojawi się to, czego słuchasz.|Здесь появится то, что вы слушаете.
+Ver todo por días|See everything by day|Alles nach Tagen|Zobacz wszystko według dni|Всё по дням
+Más como {who}|More like {who}|Mehr wie {who}|Więcej jak {who}|Похоже на {who}
+Buenos días|Good morning|Guten Morgen|Dzień dobry|Доброе утро
+Buenas tardes|Good afternoon|Guten Tag|Dzień dobry|Добрый день
+Buenas noches|Good evening|Guten Abend|Dobry wieczór|Добрый вечер
+Vuelve al orden de la playlist para mover canciones|Go back to the list’s own order to move songs|Kehre zur Listenreihenfolge zurück, um Titel zu verschieben|Wróć do kolejności listy, aby przenosić utwory|Вернитесь к порядку списка, чтобы перемещать треки
+Sonido|Sound|Klang|Dźwięk|Звук
+Reproducción|Playback|Wiedergabe|Odtwarzanie|Воспроизведение
+Aspecto|Look|Aussehen|Wygląd|Вид
+Letras|Lyrics|Songtexte|Teksty|Тексты
+Sistema|System|System|System|Система
+Acerca de|About|Über|O aplikacji|О программе
+Archivo|File|Datei|Plik|Файл
+Escuchar todo en|Listen to everything on|Alles hören auf|Słuchaj wszystkiego w|Слушать всё в
+Olvidar las {n} elegidas a mano|Forget the {n} chosen by hand|Die {n} von Hand gewählten vergessen|Zapomnij {n} wybranych ręcznie|Забыть {n} выбранных вручную
+Calidad junto a la canción|Quality next to the song|Qualität neben dem Titel|Jakość obok utworu|Качество рядом с треком
+Sencilla|Simple|Einfach|Prosta|Просто
+Detallada|Detailed|Detailliert|Szczegółowa|Подробно
+Aleatorio mágico: sugerencias entre tus canciones|Magic shuffle: suggestions among your songs|Magischer Zufallsmix: Vorschläge zwischen deinen Titeln|Magiczne losowanie: propozycje między twoimi utworami|Волшебное перемешивание: рекомендации среди ваших треков
+Mitad y mitad|Half and half|Halb und halb|Pół na pół|Поровну
+Mejor sonido|Best sound|Bester Klang|Najlepszy dźwięk|Лучший звук
+Más Spotify|More Spotify|Mehr Spotify|Więcej Spotify|Больше Spotify
+Más YouTube|More YouTube|Mehr YouTube|Więcej YouTube|Больше YouTube
+De dónde trae canciones|Where it brings songs from|Woher die Titel kommen|Skąd bierze utwory|Откуда берёт треки
+Lo que ya me gusta|What I already like|Was mir schon gefällt|To, co już lubię|То, что уже нравится
+Un poco de todo|A bit of everything|Von allem etwas|Wszystkiego po trochu|Всего понемногу
+Descubrir|Discover|Entdecken|Odkrywaj|Открывать новое
+Qué busca|What it looks for|Wonach er sucht|Czego szuka|Что ищет
+2 o 3 canciones|2 or 3 songs|2 oder 3 Titel|2 lub 3 utwory|2 или 3 трека
+De 3 a 5|3 to 5|3 bis 5|Od 3 do 5|От 3 до 5
+De 5 a 8|5 to 8|5 bis 8|Od 5 do 8|От 5 до 8
+Una sugerencia cada|One suggestion every|Ein Vorschlag alle|Jedna propozycja co|Одна рекомендация каждые
+Ya conoce {songs} canciones y {artists} artistas tuyos, solo en este equipo|It already knows {songs} songs and {artists} artists of yours, only on this computer|Kennt schon {songs} Titel und {artists} Künstler von dir, nur auf diesem Computer|Zna już {songs} twoich utworów i {artists} artystów, tylko na tym komputerze|Уже знает {songs} ваших треков и {artists} исполнителей, только на этом компьютере
+Empezar de cero|Start from scratch|Von vorn beginnen|Zacznij od zera|Начать с нуля
+Vuelve a aprender desde ahora|It starts learning again from now|Lernt ab jetzt neu|Od teraz uczy się od nowa|С этого момента учится заново
+Saltar silencios largos dentro de las canciones|Skip long silences inside songs|Lange Stille in Titeln überspringen|Pomijaj długą ciszę w utworach|Пропускать долгую тишину в треках
+Estrella en el mejor momento de la canción|Star at the best moment of the song|Stern am besten Moment des Titels|Gwiazdka przy najlepszym momencie utworu|Звезда у лучшего момента трека
+Vídeo de fondo al ampliar la canción|Background video when the song is enlarged|Hintergrundvideo in der großen Ansicht|Wideo w tle po powiększeniu utworu|Видео на фоне при развороте трека
+Videoclip primero|Music video first|Musikvideo zuerst|Najpierw teledysk|Сначала клип
+Canvas primero|Canvas first|Canvas zuerst|Najpierw Canvas|Сначала Canvas
+Solo Canvas|Canvas only|Nur Canvas|Tylko Canvas|Только Canvas
+Qué vídeo|Which video|Welches Video|Które wideo|Какое видео
+En toda la vista|In the whole view|In der ganzen Ansicht|W całym widoku|Во весь экран
+En el sitio de la portada|In place of the cover|Anstelle des Covers|W miejscu okładki|На месте обложки
+Dónde se ve|Where it’s shown|Wo es zu sehen ist|Gdzie je widać|Где показывать
+Personalizar|Customize|Anpassen|Dostosuj|Настроить
+Dato junto a cada canción|Fact next to each song|Angabe neben jedem Titel|Informacja przy każdym utworze|Данные рядом с каждым треком
+Personalizar por partes|Customize part by part|Teil für Teil anpassen|Dostosuj po kolei|Настроить по частям
+Mis estilos|My styles|Meine Stile|Moje style|Мои стили
+Abrir la app donde la dejé|Open the app where I left it|App dort öffnen, wo ich war|Otwieraj tam, gdzie skończyłem|Открывать там, где я остановился
+Spotify y YouTube Music en un solo sitio|Spotify and YouTube Music in one place|Spotify und YouTube Music an einem Ort|Spotify i YouTube Music w jednym miejscu|Spotify и YouTube Music в одном месте
+Versión {version}|Version {version}|Version {version}|Wersja {version}|Версия {version}
+RustifYT no pertenece a Spotify ni a YouTube. Nació del código libre de Rustify (licencia MIT).|RustifYT doesn’t belong to Spotify or YouTube. It grew from Rustify’s open code (MIT license).|RustifYT gehört weder zu Spotify noch zu YouTube. Es entstand aus dem freien Code von Rustify (MIT-Lizenz).|RustifYT nie należy do Spotify ani YouTube. Powstał z otwartego kodu Rustify (licencja MIT).|RustifYT не принадлежит ни Spotify, ни YouTube. Основан на открытом коде Rustify (лицензия MIT).
+Nueva playlist mixta|New mixed playlist|Neue gemischte Playlist|Nowa mieszana playlista|Новый смешанный плейлист
+Junta canciones de Spotify y de YouTube Music en una misma playlist. Se guardan en este equipo.|Put songs from Spotify and YouTube Music in the same playlist. They’re kept on this computer.|Vereine Titel von Spotify und YouTube Music in einer Playlist. Sie bleiben auf diesem Computer.|Połącz utwory ze Spotify i YouTube Music na jednej playliście. Są zapisane na tym komputerze.|Соберите треки из Spotify и YouTube Music в один плейлист. Он хранится на этом компьютере.
+Aún no tienes playlists mixtas|You don’t have mixed playlists yet|Du hast noch keine gemischten Playlists|Nie masz jeszcze mieszanych playlist|У вас пока нет смешанных плейлистов
+Crea una vacía o parte de una de tus playlists.|Create an empty one or start from one of your playlists.|Erstelle eine leere oder beginne mit einer deiner Playlists.|Utwórz pustą lub zacznij od jednej ze swoich playlist.|Создайте пустой или начните с одного из своих плейлистов.
+1 canción|1 song|1 Titel|1 utwór|1 трек
+{count} canciones|{count} songs|{count} Titel|Utwory: {count}|Треков: {count}
+Partir de tus playlists|Start from your playlists|Mit deinen Playlists beginnen|Zacznij od swoich playlist|Начать со своих плейлистов
+Vincula YouTube Music para ver aquí también las playlists de esa cuenta.|Link YouTube Music to see that account’s playlists here too.|Verknüpfe YouTube Music, um auch dessen Playlists hier zu sehen.|Połącz YouTube Music, aby zobaczyć tu też playlisty z tego konta.|Подключите YouTube Music, чтобы видеть здесь и его плейлисты.
+Iniciar sesión con Google|Sign in with Google|Mit Google anmelden|Zaloguj się przez Google|Войти через Google
+De tus cuentas|From your accounts|Aus deinen Konten|Z twoich kont|Из ваших аккаунтов
+Añadir a…|Add to…|Hinzufügen zu…|Dodaj do…|Добавить в…
+Abrir Mi mezcla|Open My mix|Mein Mix öffnen|Otwórz Mój miks|Открыть «Мой микс»
+Tus dos cuentas|Your two accounts|Deine zwei Konten|Twoje dwa konta|Два ваших аккаунта
+Une tus playlists, álbumes y favoritos en una sola biblioteca.|Bring your playlists, albums and favorites into one library.|Vereine deine Playlists, Alben und Favoriten in einer Bibliothek.|Połącz playlisty, albumy i ulubione w jednej bibliotece.|Соберите плейлисты, альбомы и любимое в одной медиатеке.
+Conectada|Connected|Verbunden|Połączono|Подключено
+Entra en la ventana de Google|Sign in in the Google window|Melde dich im Google-Fenster an|Zaloguj się w oknie Google|Войдите в окне Google
+Sin vincular|Not linked|Nicht verknüpft|Niepołączone|Не подключено
+Ahora no|Not now|Nicht jetzt|Nie teraz|Не сейчас
+Me encanta: la tendré muy en cuenta|Loved: I’ll keep it very much in mind|Geliebt: wird stark berücksichtigt|Uwielbiam: będę o tym mocno pamiętać|Обожаю: это сильно повлияет на подбор
+Queda como una más de las que te gustan|It stays as one more song you like|Bleibt ein Titel, der dir gefällt|Zostaje zwykłym polubionym utworem|Остаётся обычным любимым треком
+Te encanta|You love it|Du liebst es|Uwielbiasz|Обожаете
+Te gusta  ·  dos toques: Me encanta|You like it  ·  double-click: Love it|Gefällt dir  ·  Doppelklick: Lieben|Lubisz  ·  dwa kliknięcia: Uwielbiam|Нравится  ·  двойной щелчок: Обожаю
+Me gusta  ·  dos toques: Me encanta|Like  ·  double-click: Love it|Gefällt mir  ·  Doppelklick: Lieben|Lubię to  ·  dwa kliknięcia: Uwielbiam|Нравится  ·  двойной щелчок: Обожаю
+Ya no me encanta tanto|I don’t love it that much anymore|Liebe ich nicht mehr so sehr|Już tak nie uwielbiam|Уже не так обожаю
+Me encanta|Love it|Lieben|Uwielbiam|Обожаю
+Escuchar su mejor momento|Hear its best moment|Besten Moment hören|Posłuchaj najlepszego momentu|Послушать лучший момент
+Añadir a una playlist mixta|Add to a mixed playlist|Zu gemischter Playlist hinzufügen|Dodaj do mieszanej playlisty|Добавить в смешанный плейлист
+Mi mezcla|My mix|Mein Mix|Mój miks|Мой микс
+Selecciona una lista JSON guardada desde la app|Choose a JSON playlist saved from the app|Wähle eine aus der App gespeicherte JSON-Playlist|Wybierz playlistę JSON zapisaną z aplikacji|Выберите JSON-плейлист, сохранённый из приложения
+La playlist contiene un enlace no compatible|The playlist has a link that isn’t supported|Die Playlist enthält einen nicht unterstützten Link|Playlista zawiera nieobsługiwany link|В плейлисте есть неподдерживаемая ссылка
+Leyendo playlist…|Reading playlist…|Playlist wird gelesen…|Wczytuję playlistę…|Чтение плейлиста…
+No se pudo leer la playlist|Couldn’t read the playlist|Playlist konnte nicht gelesen werden|Nie udało się odczytać playlisty|Не удалось прочитать плейлист
+Reproducir|Play|Abspielen|Odtwórz|Воспроизвести
+Cerrar|Close|Schließen|Zamknij|Закрыть
+Gestionar|Manage|Verwalten|Zarządzaj|Управлять
+Elegir la copia con mejor calidad|Choose the copy with the best quality|Version mit bester Qualität wählen|Wybierz wersję o najlepszej jakości|Выбирать версию с лучшим качеством
+Arrastra a la ventana el JSON de una playlist guardada para importar todas sus canciones.|Drop a saved playlist’s JSON on the window to import all its songs.|Ziehe die JSON-Datei einer Playlist ins Fenster, um alle Titel zu importieren.|Przeciągnij do okna plik JSON playlisty, aby zaimportować wszystkie utwory.|Перетащите в окно JSON сохранённого плейлиста, чтобы импортировать все треки.
+Nombre de la nueva playlist|Name of the new playlist|Name der neuen Playlist|Nazwa nowej playlisty|Название нового плейлиста
+Guardar copia de la mezcla|Save a copy of the mix|Kopie des Mixes speichern|Zapisz kopię miksu|Сохранить копию микса
+Añadir playlist · {name} ({n})|Add playlist · {name} ({n})|Playlist hinzufügen · {name} ({n})|Dodaj playlistę · {name} ({n})|Добавить плейлист · {name} ({n})
+Exportar mezcla y playlists por servicio|Export the mix and playlists by service|Mix und Playlists je Dienst exportieren|Eksportuj miks i playlisty według serwisu|Экспортировать микс и плейлисты по сервисам
+Preparando tu mezcla…|Preparing your mix…|Dein Mix wird vorbereitet…|Przygotowuję twój miks…|Готовим ваш микс…
+Añade una canción para empezar|Add a song to start|Füge zum Start einen Titel hinzu|Dodaj utwór, aby zacząć|Добавьте трек, чтобы начать
+Duración de cada una|Length of each one|Länge je Titel|Długość każdego|Длительность каждого
+Al terminar|When it ends|Am Ende|Po zakończeniu|По окончании
+Siguiente|Next|Weiter|Następny|Следующий
+Para|Stop|Stopp|Zatrzymaj|Остановить
+Para ti|For you|Für dich|Dla ciebie|Для вас
+De todo|Everything|Alles|Wszystko|Всё
+Lo mío|Mine|Meins|Moje|Моё
+Nuevo|New|Neu|Nowe|Новое
+Me gusta|Liked|Gefällt mir|Polubione|Любимое
+En orden|In order|Der Reihe nach|Po kolei|По порядку
+Mezcladas|Shuffled|Gemischt|Wymieszane|Вперемешку
+Final|Ending|Ende|Koniec|Конец
+De golpe|Sudden|Abrupt|Nagły|Резкий
+Suave|Soft|Sanft|Łagodny|Плавный
+El mejor momento de cada canción, uno tras otro|The best moment of every song, one after another|Der beste Moment jedes Titels, einer nach dem anderen|Najlepszy moment każdego utworu, jeden po drugim|Лучшие моменты треков, один за другим
+Opciones|Options|Optionen|Opcje|Параметры
+Otras|Others|Andere|Inne|Другие
+Buscando canciones para ti|Looking for songs for you|Titel für dich werden gesucht|Szukam utworów dla ciebie|Ищем треки для вас
+Un momento.|One moment.|Einen Moment.|Chwileczkę.|Минутку.
+Pon una canción|Play a song|Spiele einen Titel ab|Włącz utwór|Включите трек
+Con ella buscamos otras parecidas para probar.|We use it to find similar ones to try.|Damit suchen wir ähnliche zum Probieren.|Na jego podstawie znajdziemy podobne do wypróbowania.|По нему найдём похожие, чтобы попробовать.
+Aún no hay favoritas|No favorites yet|Noch keine Favoriten|Brak ulubionych|Пока нет любимых
+Las canciones que marques con el corazón aparecen aquí.|The songs you mark with the heart show up here.|Titel, die du mit dem Herz markierst, erscheinen hier.|Tu pojawią się utwory oznaczone sercem.|Здесь появятся треки, отмеченные сердечком.
+el que eligió su sello|the one its label chose|vom Label gewählt|wybrany przez wytwórnię|выбран лейблом
+encontrado al escucharla|found by listening to it|beim Anhören gefunden|znaleziony podczas słuchania|найден при прослушивании
+su estribillo|its chorus|der Refrain|refren|припев
+Empieza en {time}  ·  {who}|Starts at {time}  ·  {who}|Beginnt bei {time}  ·  {who}|Zaczyna się o {time}  ·  {who}|Начало в {time}  ·  {who}
+Sin un momento claro|No clear moment|Kein klarer Moment|Brak wyraźnego momentu|Нет явного момента
+Buscando su mejor momento…|Looking for its best moment…|Bester Moment wird gesucht…|Szukam najlepszego momentu…|Ищем лучший момент…
+Ir a esa parte|Go to that part|Zu dieser Stelle|Przejdź do tego miejsca|К этому месту
+El siguiente|The next one|Der nächste|Następny|Следующий
+Parar|Stop|Stopp|Zatrzymaj|Остановить
+Escuchar todos|Listen to all|Alle anhören|Słuchaj wszystkich|Слушать все
+Tuya|Yours|Deine|Twoja|Ваш
+Añadir una descripción|Add a description|Beschreibung hinzufügen|Dodaj opis|Добавить описание
+Busca una canción de cualquiera de los dos servicios y, en su menú, elige Añadir a la playlist. También puedes traer una playlist entera desde Playlists mixtas.|Search for a song from either service and choose Add to playlist in its menu. You can also bring a whole playlist from Mixed playlists.|Suche einen Titel aus einem der beiden Dienste und wähle im Menü „Zur Playlist hinzufügen“. Ganze Playlists holst du über „Gemischte Playlists“.|Wyszukaj utwór z dowolnego serwisu i wybierz w menu „Dodaj do playlisty”. Całą playlistę możesz dodać z „Mieszanych playlist”.|Найдите трек в любом из сервисов и выберите в меню «Добавить в плейлист». Целый плейлист можно взять в «Смешанных плейлистах».
+Buscar canciones|Search for songs|Titel suchen|Szukaj utworów|Искать треки
+Por lo que te gusta, de otras personas|Because of what you like, from other people|Nach deinem Geschmack, von anderen|Według twojego gustu, od innych|По вашему вкусу, от других людей
+Playlists parecidas de otras personas|Similar playlists by other people|Ähnliche Playlists von anderen|Podobne playlisty innych osób|Похожие плейлисты других людей
+Playlists donde suena, de otras personas|Playlists it’s in, by other people|Playlists anderer mit diesem Titel|Playlisty innych z tym utworem|Плейлисты других людей с этим треком
+Playlists de otras personas|Playlists by other people|Playlists von anderen|Playlisty innych osób|Плейлисты других людей
+Cambiar la foto, el nombre o la descripción|Change the picture, name or description|Bild, Name oder Beschreibung ändern|Zmień zdjęcie, nazwę lub opis|Изменить фото, название или описание
+Playlists de otras personas para ti|Playlists by other people for you|Playlists von anderen für dich|Playlisty innych osób dla ciebie|Плейлисты других людей для вас
+Tus cuentas|Your accounts|Deine Konten|Twoje konta|Ваши аккаунты
+Pulsa para iniciar sesión|Tap to sign in|Zum Anmelden tippen|Dotknij, aby się zalogować|Нажмите, чтобы войти
+YouTube Music · Conectada|YouTube Music · Connected|YouTube Music · Verbunden|YouTube Music · Połączono|YouTube Music · Подключено
+Pon una canción para ver cómo suena.|Play a song to see how it sounds.|Spiele einen Titel ab, um die Qualität zu sehen.|Włącz utwór, aby zobaczyć, jak brzmi.|Включите трек, чтобы увидеть качество.
+Preparando…|Preparing…|Wird vorbereitet…|Przygotowuję…|Подготовка…
+{format} · la mejor copia|{format} · the best copy|{format} · beste Version|{format} · najlepsza wersja|{format} · лучшая версия
+{format} · elegida por ti|{format} · chosen by you|{format} · von dir gewählt|{format} · wybrana przez ciebie|{format} · выбрано вами
+Etiqueta en el reproductor|Label in the player|Anzeige im Player|Etykieta w odtwarzaczu|Метка в плеере
+Simple|Simple|Einfach|Prosta|Просто
+Oculta|Hidden|Ausgeblendet|Ukryta|Скрыто
+Salida|Output|Ausgabe|Wyjście|Выход
+Tienes elegida una calidad más baja que la que da tu cuenta.|You chose a lower quality than your account gives.|Du hast eine niedrigere Qualität gewählt, als dein Konto bietet.|Wybrano niższą jakość, niż daje twoje konto.|Выбрано качество ниже, чем даёт ваш аккаунт.
+Escuchas todo en {mine}. La copia de {other} suena algo mejor.|You listen to everything on {mine}. {other}’s copy sounds a bit better.|Du hörst alles auf {mine}. Die Version von {other} klingt etwas besser.|Słuchasz wszystkiego w {mine}. Wersja z {other} brzmi trochę lepiej.|Вы слушаете всё в {mine}. Версия {other} звучит немного лучше.
+La copia de {other} suena mejor. Púlsala para cambiar.|{other}’s copy sounds better. Click it to switch.|Die Version von {other} klingt besser. Zum Wechseln anklicken.|Wersja z {other} brzmi lepiej. Kliknij, aby przełączyć.|Версия {other} звучит лучше. Нажмите, чтобы переключить.
+Estilo de la letra|Lyrics style|Stil des Songtexts|Styl tekstu|Стиль текста
+Traducción|Translation|Übersetzung|Tłumaczenie|Перевод
+Debajo|Below|Darunter|Pod spodem|Под строкой
+Sola|On its own|Allein|Samo|Только он
+Color de la letra|Lyrics color|Farbe des Songtexts|Kolor tekstu|Цвет текста
+Blanco|White|Weiß|Biały|Белый
+Portada|Cover|Cover|Okładka|Обложка
+El de la app|The app’s|App|Aplikacja|Акцент
+El mío|Mine|Eigene|Mój|Свой
+Posición en pantalla completa|Position in full screen|Position im Vollbild|Położenie na pełnym ekranie|Положение на полном экране
+Centro|Center|Mitte|Środek|Центр
+Izquierda|Left|Links|Lewo|Слева
+Derecha|Right|Rechts|Prawo|Справа
+Estilo|Style|Stil|Styl|Стиль
+La palabra que suena|The word being sung|Das gesungene Wort|Śpiewane słowo|Звучащее слово
+Mostrar de dónde viene la letra|Show where the lyrics come from|Quelle des Songtexts zeigen|Pokaż źródło tekstu|Показывать источник текста
+Calidad normal|Normal quality|Normale Qualität|Normalna jakość|Обычное качество
+Calidad alta|High quality|Hohe Qualität|Wysoka jakość|Высокое качество
+Calidad muy alta|Very high quality|Sehr hohe Qualität|Bardzo wysoka jakość|Очень высокое качество
+Sin pérdida|Lossless|Verlustfrei|Bezstratna|Без потерь
+Las canciones vuelven a empezar desde el principio|Songs start from the beginning again|Titel beginnen wieder am Anfang|Utwory znów zaczynają się od początku|Треки снова начинаются с начала
+Cada canción empezará en su mejor momento|Every song will start at its best moment|Jeder Titel beginnt an seinem besten Moment|Każdy utwór zacznie się od najlepszego momentu|Каждый трек начнётся с лучшего момента
+Empiezan en su mejor momento  ·  púlsala para quitarlo|They start at their best moment  ·  click to turn it off|Beginnen am besten Moment  ·  klicken zum Ausschalten|Zaczynają się od najlepszego momentu  ·  kliknij, aby wyłączyć|Начинаются с лучшего момента  ·  нажмите, чтобы отключить
+Empezar cada canción en su mejor momento|Start every song at its best moment|Jeden Titel am besten Moment beginnen|Zaczynaj utwory od najlepszego momentu|Начинать треки с лучшего момента
+Aún se está buscando su mejor momento|Its best moment is still being looked for|Der beste Moment wird noch gesucht|Najlepszy moment jest jeszcze szukany|Лучший момент ещё ищется
+No suena nada|Nothing is playing|Es läuft nichts|Nic nie gra|Ничего не играет
+El mejor momento  ·  {time}|The best moment  ·  {time}|Der beste Moment  ·  {time}|Najlepszy moment  ·  {time}|Лучший момент  ·  {time}
+Desde su mejor momento  ·  {time}|From its best moment  ·  {time}|Ab dem besten Moment  ·  {time}|Od najlepszego momentu  ·  {time}|С лучшего момента  ·  {time}
+Desde su mejor momento|From its best moment|Ab dem besten Moment|Od najlepszego momentu|С лучшего момента
+El mejor momento empieza en {time}|The best moment starts at {time}|Der beste Moment beginnt bei {time}|Najlepszy moment zaczyna się o {time}|Лучший момент начинается в {time}
+Esa imagen no se puede abrir. Prueba con un JPG o un PNG|That picture can’t be opened. Try a JPG or a PNG|Dieses Bild lässt sich nicht öffnen. Versuche JPG oder PNG|Nie można otworzyć tego obrazu. Spróbuj JPG lub PNG|Не удаётся открыть изображение. Попробуйте JPG или PNG
+Elegir una foto|Choose a picture|Bild auswählen|Wybierz zdjęcie|Выбрать фото
+Poner foto|Add picture|Bild hinzufügen|Dodaj zdjęcie|Добавить фото
+Cambiar foto|Change picture|Bild ändern|Zmień zdjęcie|Изменить фото
+Acceso directo en el escritorio|Desktop shortcut|Desktop-Verknüpfung|Skrót na pulpicie|Ярлык на рабочем столе
+Acceso en el menú Inicio|Start menu shortcut|Startmenü-Verknüpfung|Skrót w menu Start|Ярлык в меню «Пуск»
+Abrir al encender el equipo|Open when the computer starts|Beim Start des Computers öffnen|Otwieraj przy starcie komputera|Открывать при включении компьютера
+Mini reproductor  ·  Ctrl+M|Mini player  ·  Ctrl+M|Mini-Player  ·  Ctrl+M|Miniodtwarzacz  ·  Ctrl+M|Мини-плеер  ·  Ctrl+M
+Abrir en su propia ventana|Open in its own window|In eigenem Fenster öffnen|Otwórz w osobnym oknie|Открыть в отдельном окне
+Estilo y traducción|Style and translation|Stil und Übersetzung|Styl i tłumaczenie|Стиль и перевод
+Dejarlo abierto|Keep it open|Offen lassen|Pozostaw otwarte|Оставить открытым
+Mi mezcla · {added} nuevas|My mix · {added} new|Mein Mix · {added} neu|Mój miks · nowe: {added}|Мой микс · новых: {added}
+Recientes|Recent|Zuletzt|Ostatnie|Недавние
+De la A a la Z|A to Z|A bis Z|Od A do Z|От А до Я
+Por tipo|By type|Nach Art|Według typu|По типу
+1 cosa guardada|1 saved item|1 gespeichertes Element|1 zapisany element|1 сохранённый элемент
+{count} cosas guardadas|{count} saved items|{count} gespeicherte Elemente|Zapisane elementy: {count}|Сохранено: {count}
+Nada coincide|Nothing matches|Keine Treffer|Brak wyników|Ничего не найдено
+Cambia los filtros o el texto que buscas.|Change the filters or the text you’re searching for.|Ändere die Filter oder den Suchtext.|Zmień filtry lub szukany tekst.|Измените фильтры или текст поиска.
+Tus canciones|Your songs|Deine Titel|Twoje utwory|Ваши треки
+Las dos apps juntas|Both apps together|Beide Apps zusammen|Obie aplikacje razem|Оба сервиса вместе
+Lo que sonó|What played|Was lief|Co grało|Что играло
+En este equipo|On this computer|Auf diesem Computer|Na tym komputerze|На этом компьютере
+Tus archivos|Your files|Deine Dateien|Twoje pliki|Ваши файлы
+Todo|All|Alles|Wszystko|Всё
+Ver como portadas|View as covers|Als Cover anzeigen|Pokaż okładki|Показать обложками
+Ver como lista|View as a list|Als Liste anzeigen|Pokaż jako listę|Показать списком
+Buscar en tu biblioteca|Search your library|Bibliothek durchsuchen|Szukaj w bibliotece|Искать в медиатеке
+Buscar en Spotify y YouTube Music|Search Spotify and YouTube Music|Spotify und YouTube Music durchsuchen|Szukaj w Spotify i YouTube Music|Искать в Spotify и YouTube Music
+Playlists|Playlists|Playlists|Playlisty|Плейлисты
+Álbumes|Albums|Alben|Albumy|Альбомы
+Artistas|Artists|Künstler|Artyści|Исполнители
+Playlist|Playlist|Playlist|Playlista|Плейлист
+Artista|Artist|Künstler|Artysta|Исполнитель
+Carpeta|Folder|Ordner|Folder|Папка
+Guardado|Saved|Gespeichert|Zapisane|Сохранено
+Cargando|Loading|Lädt|Wczytywanie|Загрузка
+Vídeo|Video|Video|Wideo|Видео
+Canción|Song|Titel|Utwór|Трек
+No hay un vídeo de esta canción|There’s no video for this song|Zu diesem Titel gibt es kein Video|Nie ma wideo do tego utworu|Для этого трека нет видео
+Temporizador para apagar la música|Timer to turn the music off|Timer zum Ausschalten der Musik|Wyłącznik czasowy muzyki|Таймер отключения музыки
+Guarda y comparte|Save and share|Speichern und teilen|Zapisz i udostępnij|Сохраняйте и делитесь
+Colores|Colors|Farben|Kolory|Цвета
+Paletas y los tuyos|Palettes and your own|Paletten und eigene|Palety i własne|Палитры и свои
+Fondo|Background|Hintergrund|Tło|Фон
+Lo que hay detrás|What’s behind|Was dahinter liegt|To, co z tyłu|То, что позади
+Ondas|Waves|Wellen|Fale|Волны
+Siguen la música|They follow the music|Folgen der Musik|Podążają za muzyką|Следуют за музыкой
+Cristal|Glass|Glas|Szkło|Стекло
+El de toda la app|The whole app’s|Der ganzen App|W całej aplikacji|Во всём приложении
+Reproductor|Player|Player|Odtwarzacz|Плеер
+Menú y cabecera|Menu and header|Menü und Kopfzeile|Menu i nagłówek|Меню и шапка
+Barra y buscador|Bar and search|Leiste und Suche|Pasek i wyszukiwarka|Панель и поиск
+Mini y ventanas|Mini and windows|Mini und Fenster|Mini i okna|Мини и окна
+Vista grande|Large view|Große Ansicht|Duży widok|Большой вид
+La canción a lo grande|The song, large|Der Titel ganz groß|Utwór w dużym widoku|Трек крупным планом
+Portadas y listas|Covers and lists|Cover und Listen|Okładki i listy|Обложки и списки
+Formas y huecos|Shapes and gaps|Formen und Abstände|Kształty i odstępy|Формы и отступы
+Tipos y tamaño|Fonts and size|Schriften und Größe|Czcionki i rozmiar|Шрифты и размер
+Movimiento|Motion|Bewegung|Ruch|Движение
+Velocidad y saltos|Speed and bounce|Tempo und Federn|Szybkość i sprężystość|Скорость и отскок
+Todas las partes|All the parts|Alle Teile|Wszystkie części|Все части
+Dejar esta parte como venía|Leave this part as it came|Diesen Teil zurücksetzen|Przywróć tę część|Сбросить эту часть
+Deshacer|Undo|Rückgängig|Cofnij|Отменить
+Guardar|Save|Speichern|Zapisz|Сохранить
+De fábrica|Default|Standard|Domyślny|По умолчанию
+Personalizado {n}|Custom {n}|Eigener {n}|Własny {n}|Свой {n}
+«{name}» guardado|“{name}” saved|„{name}“ gespeichert|Zapisano „{name}”|«{name}» сохранён
+Deja la app a tu gusto y guárdala aquí con el nombre que quieras.|Set up the app to your taste and save it here under any name.|Richte die App nach deinem Geschmack ein und speichere sie hier.|Dostosuj aplikację do gustu i zapisz ją tu pod dowolną nazwą.|Настройте приложение под себя и сохраните здесь под любым именем.
+Probar y compartir|Try and share|Ausprobieren und teilen|Wypróbuj i udostępnij|Пробуйте и делитесь
+Inventar uno al azar|Make up a random one|Zufälligen Stil erfinden|Wymyśl losowy|Придумать случайный
+Copiar el de ahora como texto|Copy the current one as text|Aktuellen als Text kopieren|Skopiuj obecny jako tekst|Скопировать текущий как текст
+Copiado|Copied|Kopiert|Skopiowano|Скопировано
+Pega aquí el texto de otro estilo|Paste another style’s text here|Text eines anderen Stils hier einfügen|Wklej tu tekst innego stylu|Вставьте сюда текст другого стиля
+Estilo puesto|Style applied|Stil angewendet|Zastosowano styl|Стиль применён
+Ese texto no es un estilo. Empieza por «rustify:».|That text isn’t a style. Styles start with “rustify:”.|Dieser Text ist kein Stil. Stile beginnen mit „rustify:“.|Ten tekst nie jest stylem. Style zaczynają się od „rustify:”.|Это не стиль. Стили начинаются с «rustify:».
+Guardar en él lo de ahora|Save the current look in it|Aktuelles Aussehen darin speichern|Zapisz w nim obecny wygląd|Сохранить в него текущий вид
+Borrar este estilo|Delete this style|Diesen Stil löschen|Usuń ten styl|Удалить этот стиль
+«{name}» actualizado|“{name}” updated|„{name}“ aktualisiert|Zaktualizowano „{name}”|«{name}» обновлён
+El color de la app|The app’s color|Die Farbe der App|Kolor aplikacji|Цвет приложения
+El de cada portada|Each cover’s|Die jedes Covers|Z każdej okładki|Цвет каждой обложки
+El que yo elija|The one I choose|Den ich wähle|Ten, który wybiorę|Который выберу
+Sale de la portada que suena. Con una portada en blanco y negro, la app se queda en blanco.|It comes from the cover playing. With a black and white cover, the app stays white.|Sie kommt vom laufenden Cover. Bei Schwarz-Weiß-Covern bleibt die App weiß.|Pochodzi z odtwarzanej okładki. Przy czarno-białej okładce aplikacja pozostaje biała.|Берётся с играющей обложки. С чёрно-белой обложкой приложение остаётся белым.
+Paletas|Palettes|Paletten|Palety|Палитры
+A tu medida|Made to measure|Nach Maß|Na miarę|На свой вкус
+Color principal|Main color|Hauptfarbe|Kolor główny|Основной цвет
+Segundo color, para degradados y ondas|Second color, for gradients and waves|Zweite Farbe, für Verläufe und Wellen|Drugi kolor, do gradientów i fal|Второй цвет, для градиентов и волн
+Que combine solo|Match by itself|Passt sich selbst an|Dobierany sam|Подбирать самому
+Elegirlo|Choose it|Selbst wählen|Wybierz|Выбрать
+Sus colores salen de|Its colors come from|Seine Farben kommen von|Kolory pochodzą z|Цвета берутся из
+Los de «Colores», también sin música.|The ones in “Colors”, also with no music.|Die aus „Farben“, auch ohne Musik.|Te z „Kolorów”, także bez muzyki.|Из раздела «Цвета», даже без музыки.
+Oscuridad|Darkness|Dunkelheit|Ciemność|Затемнение
+Sus ondas: {name}|Its waves: {name}|Wellen: {name}|Fale: {name}|Волны: {name}
+Ponerle ondas|Add waves to it|Wellen hinzufügen|Dodaj fale|Добавить волны
+Ahora no se ven: «Reducir movimiento» está activado en Movimiento.|You can’t see them now: “Reduce motion” is on in Motion.|Gerade nicht sichtbar: „Bewegung reduzieren“ ist aktiviert.|Teraz ich nie widać: włączono „Ogranicz ruch” w Ruchu.|Сейчас их не видно: включено «Уменьшить движение».
+Detrás de la cola, la letra y estos paneles.|Behind the queue, the lyrics and these panels.|Hinter Warteschlange, Songtext und diesen Feldern.|Za kolejką, tekstem i tymi panelami.|За очередью, текстом и этими панелями.
+Se ven al abrir la vista grande de la canción.|You see them when you open the song’s large view.|Sichtbar in der großen Ansicht des Titels.|Widać je w dużym widoku utworu.|Видны в большом виде трека.
+En el mini reproductor, la letra y la cola cuando flotan.|In the mini player, the lyrics and the queue when they float.|Im Mini-Player, Songtext und Warteschlange, wenn sie schweben.|W miniodtwarzaczu, tekście i kolejce, gdy pływają.|В мини-плеере, тексте и очереди, когда они плавают.
+Elige la onda|Choose the wave|Welle wählen|Wybierz falę|Выберите волну
+Dónde y cómo de grande|Where and how big|Wo und wie groß|Gdzie i jak duże|Где и какого размера
+Cuánto ocupa|How much room it takes|Wie viel Platz|Ile zajmuje|Сколько места занимает
+Tamaño de sus formas|Size of its shapes|Größe der Formen|Rozmiar kształtów|Размер фигур
+Altura|Height|Höhe|Wysokość|Высота
+La suya|Its own|Eigene|Własna|Своя
+{v} % más arriba|{v}% higher|{v} % höher|{v}% wyżej|На {v} % выше
+{v} % más abajo|{v}% lower|{v} % tiefer|{v}% niżej|На {v} % ниже
+En medio|In the middle|In der Mitte|Pośrodku|Посередине
+Hacia dónde mira|Which side it rests on|Auf welcher Seite sie liegt|Na której stronie leży|На какой стороне лежит
+La app y lo que flota|The app and what floats|Die App und was schwebt|Aplikacja i to, co pływa|Приложение и плавающие окна
+La ventana de la app|The app’s window|Das Fenster der App|Okno aplikacji|Окно приложения
+Ventanas flotantes|Floating windows|Schwebende Fenster|Pływające okna|Плавающие окна
+Esquinas redondas|Rounded corners|Runde Ecken|Zaokrąglone rogi|Скруглённые углы
+Vídeo en toda la vista|Video over the whole view|Video in der ganzen Ansicht|Wideo na całym widoku|Видео на весь экран
+Vídeo en un cuadrito|Video in a small square|Video in einem kleinen Feld|Wideo w małym oknie|Видео в маленьком окне
+Telaraña|Cobweb|Spinnennetz|Pajęczyna|Паутина
+Relámpago|Lightning|Blitz|Błyskawica|Молния
+Red|Network|Netz|Sieć|Сеть
+Corona|Crown|Krone|Korona|Корона
+Bloques|Blocks|Blöcke|Klocki|Блоки
+Nieve|Snow|Schnee|Śnieg|Снег
+Fuegos|Fireworks|Feuerwerk|Fajerwerki|Фейерверк
+Eclipse|Eclipse|Finsternis|Zaćmienie|Затмение
+Movimiento y color|Motion and color|Bewegung und Farbe|Ruch i kolor|Движение и цвет
+Reacción a la música|Reaction to the music|Reaktion auf die Musik|Reakcja na muzykę|Реакция на музыку
+Velocidad|Speed|Tempo|Szybkość|Скорость
+Fuerza del color|Strength of the color|Farbstärke|Siła koloru|Сила цвета
+Arcoíris|Rainbow|Regenbogen|Tęcza|Радуга
+Color|Color|Farbe|Kolor|Цвет
+Al azar|Random|Zufällig|Losowo|Случайно
+En todos los sitios|Everywhere|Überall|Wszędzie|Везде
+Puesta en toda la app|Applied to the whole app|In der ganzen App angewendet|Zastosowano w całej aplikacji|Применено ко всему приложению
+Movimiento más fluido (60 por segundo)|Smoother motion (60 per second)|Flüssigere Bewegung (60 pro Sekunde)|Płynniejszy ruch (60 na sekundę)|Более плавное движение (60 в секунду)
+El reproductor, el menú y las ventanas flotantes pueden tener el suyo: está en cada una de esas partes.|The player, the menu and the floating windows can have their own: it’s in each of those parts.|Player, Menü und schwebende Fenster können eigene haben: in ihren jeweiligen Teilen.|Odtwarzacz, menu i pływające okna mogą mieć własne: w każdej z tych części.|У плеера, меню и плавающих окон может быть своё: оно в соответствующих разделах.
+Sitio|Place|Ort|Miejsce|Место
+Abajo|Bottom|Unten|Dół|Снизу
+Arriba|Top|Oben|Góra|Сверху
+Forma|Shape|Form|Kształt|Форма
+Orden de los botones|Order of the buttons|Reihenfolge der Tasten|Kolejność przycisków|Порядок кнопок
+Línea de la canción|Song line|Titellinie|Linia utworu|Линия трека
+Cristal en|Glass in|Glas in|Szkło w|Стекло в
+Hueco entre piezas|Gap between pieces|Abstand zwischen Teilen|Odstęp między częściami|Зазор между частями
+La isla en tres piezas lleva siempre los botones al centro.|The island in three pieces always has its buttons in the center.|Die dreiteilige Insel hat die Tasten immer in der Mitte.|Wyspa w trzech częściach zawsze ma przyciski pośrodku.|У острова из трёх частей кнопки всегда в центре.
+Qué botones tiene|Which buttons it has|Welche Tasten er hat|Jakie ma przyciski|Какие кнопки показывать
+Menú|Menu|Menü|Menu|Меню
+Aparece al llevar el puntero al borde izquierdo.|It appears when the pointer goes to the left edge.|Erscheint, wenn der Zeiger am linken Rand ist.|Pojawia się po najechaniu na lewą krawędź.|Появляется, когда указатель у левого края.
+Ancho|Width|Breite|Szerokość|Ширина
+Cabecera|Header|Kopfzeile|Nagłówek|Шапка
+Buscador|Search box|Suchfeld|Wyszukiwarka|Поиск
+Hecha de|Made of|Besteht aus|Zrobiony z|Состоит из
+Botones de la ventana|Window buttons|Fenstertasten|Przyciski okna|Кнопки окна
+Mini|Mini|Mini|Mini|Мини
+Siempre encima de lo demás|Always on top of everything else|Immer über allem anderen|Zawsze nad wszystkim|Всегда поверх остального
+Lo que se ve detrás|What’s seen behind|Was dahinter zu sehen ist|Co widać z tyłu|Что видно позади
+Portada del mini|Mini player’s cover|Cover im Mini-Player|Okładka w mini|Обложка в мини-плеере
+Dentro de la app|Inside the app|In der App|W aplikacji|Внутри приложения
+Cola, letra y demás paneles|Queue, lyrics and other panels|Warteschlange, Songtext und weitere Felder|Kolejka, tekst i inne panele|Очередь, текст и другие панели
+Lado de los paneles|Side of the panels|Seite der Felder|Strona paneli|Сторона панелей
+Cerrar la vista grande|Close the large view|Große Ansicht schließen|Zamknij duży widok|Закрыть большой вид
+Verla mientras la cambio|See it while I change it|Beim Ändern ansehen|Podgląd podczas zmian|Смотреть во время настройки
+Diseño|Layout|Layout|Układ|Макет
+Cómo se abre|How it opens|Wie sie sich öffnet|Jak się otwiera|Как открывается
+Tamaño de la portada|Cover size|Größe des Covers|Rozmiar okładki|Размер обложки
+Vídeo de la canción|Song’s video|Video des Titels|Wideo utworu|Видео трека
+Ponerlo cuando lo tenga|Show it when there is one|Zeigen, wenn vorhanden|Pokazuj, gdy jest|Показывать, если есть
+Curva de las esquinas|Curve of the corners|Rundung der Ecken|Zaokrąglenie rogów|Скругление углов
+Portadas|Covers|Cover|Okładki|Обложки
+Tamaño de las portadas|Size of the covers|Größe der Cover|Rozmiar okładek|Размер обложек
+Canciones y discos|Songs and records|Titel und Alben|Utwory i płyty|Треки и альбомы
+Filas de las listas|Rows of the lists|Zeilen der Listen|Wiersze list|Строки списков
+Huecos|Gaps|Abstände|Odstępy|Отступы
+Aire entre partes|Space between parts|Luft zwischen Teilen|Przestrzeń między częściami|Воздух между частями
+Secciones de la página|Sections of the page|Abschnitte der Seite|Sekcje strony|Разделы страницы
+Contenido en su propio cristal|Content in its own glass|Inhalt in eigenem Glas|Treść we własnym szkle|Содержимое в своём стекле
+La de siempre|The usual one|Die übliche|Ta co zawsze|Обычный
+Textos|Texts|Texte|Teksty|Тексты
+Títulos|Titles|Überschriften|Tytuły|Заголовки
+Letras de canciones|Song lyrics|Songtexte|Teksty utworów|Тексты песен
+Grosor|Weight|Stärke|Grubość|Толщина
+Espacio entre letras|Letter spacing|Buchstabenabstand|Odstęp między literami|Интервал между буквами
+Títulos en mayúsculas|Titles in capitals|Überschriften in Großbuchstaben|Tytuły wielkimi literami|Заголовки заглавными
+Tamaño de todo|Size of everything|Größe von allem|Rozmiar wszystkiego|Размер всего
+Velocidad de todo|Speed of everything|Tempo von allem|Szybkość wszystkiego|Скорость всего
+Rebote|Bounce|Federn|Odbicie|Отскок
+Al cambiar de página|When changing page|Beim Seitenwechsel|Przy zmianie strony|При смене страницы
+Con el movimiento reducido no hay ondas ni rebotes.|With reduced motion there are no waves or bounces.|Bei reduzierter Bewegung gibt es keine Wellen und kein Federn.|Przy ograniczonym ruchu nie ma fal ani odbić.|При уменьшенном движении нет волн и отскоков.
+Código exacto|Exact code|Genauer Code|Dokładny kod|Точный код
+Tipo de cristal|Kind of glass|Art des Glases|Rodzaj szkła|Тип стекла
+Desenfoque|Blur|Unschärfe|Rozmycie|Размытие
+Refracción|Refraction|Lichtbrechung|Załamanie|Преломление
+Tinte|Tint|Tönung|Odcień|Оттенок
+Viveza de lo de detrás|Vividness of what’s behind|Farbkraft des Hintergrunds|Żywość tła|Яркость фона
+Brillo del borde|Edge shine|Glanz des Rands|Połysk krawędzi|Блеск края
+Sombra|Shadow|Schatten|Cień|Тень
+Marco|Frame|Rahmen|Ramka|Рамка
+Color del marco|Frame color|Rahmenfarbe|Kolor ramki|Цвет рамки
+Grosor del marco|Frame thickness|Rahmenstärke|Grubość ramki|Толщина рамки
+Su cristal|Its glass|Sein Glas|Jego szkło|Своё стекло
+Cristal de esta parte|This part’s glass|Glas dieses Teils|Szkło tej części|Стекло этой части
+Uno propio|Its own|Ein eigenes|Własne|Собственное
+Tono|Pitch|Tonhöhe|Wysokość|Тон
+Intensidad|Intensity|Intensität|Intensywność|Насыщенность
+Luna|Moon|Mond|Księżyc|Луна
+Coral|Coral|Koralle|Koral|Коралл
+Melocotón|Peach|Pfirsich|Brzoskwinia|Персик
+Miel|Honey|Honig|Miód|Мёд
+Lima|Lime|Limette|Limonka|Лайм
+Menta|Mint|Minze|Mięta|Мята
+Jade|Jade|Jade|Jadeit|Нефрит
+Laguna|Lagoon|Lagune|Laguna|Лагуна
+Cielo|Sky|Himmel|Niebo|Небо
+Zafiro|Sapphire|Saphir|Szafir|Сапфир
+Lavanda|Lavender|Lavendel|Lawenda|Лаванда
+Uva|Grape|Traube|Winogrono|Виноград
+Orquídea|Orchid|Orchidee|Orchidea|Орхидея
+Rosa|Pink|Rosa|Róż|Розовый
+Cereza|Cherry|Kirsche|Wiśnia|Вишня
+Rubí|Ruby|Rubin|Rubin|Рубин
+Cobre|Copper|Kupfer|Miedź|Медь
+Arena|Sand|Sand|Piasek|Песок
+Hielo|Ice|Eis|Lód|Лёд
+Grafito|Graphite|Graphit|Grafit|Графит
+Ahumado|Smoked|Rauchglas|Dymne|Дымчатое
+Esmerilado|Frosted|Milchglas|Matowe|Матовое
+Líquido|Liquid|Flüssig|Płynne|Жидкое
+Una pieza|One piece|Ein Teil|Jedna część|Одна часть
+Dos piezas|Two pieces|Zwei Teile|Dwie części|Две части
+Tres piezas|Three pieces|Drei Teile|Trzy części|Три части
+Piezas sueltas|Loose pieces|Lose Teile|Osobne części|Отдельные части
+Barra de cristal|Glass bar|Glasleiste|Szklany pasek|Стеклянная панель
+Sueltas|Loose|Lose|Osobno|Отдельно
+Cada una en su cristal|Each in its own glass|Jede in eigenem Glas|Każda we własnym szkle|Каждый в своём стекле
+Sin marco|No frame|Kein Rahmen|Bez ramki|Без рамки
+Fino|Thin|Dünn|Cienka|Тонкая
+Marcado|Strong|Kräftig|Wyraźna|Заметная
+Doble|Double|Doppelt|Podwójna|Двойная
+Neón|Neon|Neon|Neon|Неон
+Dos colores|Two colors|Zwei Farben|Dwa kolory|Два цвета
+Suaves|Soft|Weich|Łagodne|Мягкие
+Rectas|Straight|Eckig|Proste|Прямые
+Muy curvas|Very round|Sehr rund|Bardzo zaokrąglone|Очень круглые
+Discos|Discs|Scheiben|Dyski|Диски
+Tarjeta|Card|Karte|Karta|Карточка
+Juntas|Tight|Eng|Ciasno|Плотно
+Normal|Normal|Normal|Normalnie|Обычно
+Amplias|Wide|Weit|Luźno|Просторно
+Flotante|Floating|Schwebend|Pływający|Плавающая
+De lado a lado|Edge to edge|Von Rand zu Rand|Od krawędzi do krawędzi|Во всю ширину
+Isla|Island|Insel|Wyspa|Остров
+Botones al centro|Buttons in the center|Tasten in der Mitte|Przyciski pośrodku|Кнопки в центре
+Botones a la izquierda|Buttons on the left|Tasten links|Przyciski po lewej|Кнопки слева
+Línea arriba|Line on top|Linie oben|Linia u góry|Линия сверху
+Línea|Line|Linie|Linia|Линия
+Onda|Wave|Welle|Fala|Волна
+Gruesa|Thick|Dick|Gruba|Толстая
+Puntos|Dots|Punkte|Kropki|Точки
+Relieve|Relief|Relief|Relief|Рельеф
+Portada difuminada|Blurred cover|Unscharfes Cover|Rozmyta okładka|Размытая обложка
+Portada en movimiento|Moving cover|Bewegtes Cover|Ruchoma okładka|Движущаяся обложка
+Degradado|Gradient|Verlauf|Gradient|Градиент
+Color liso|Plain color|Einfarbig|Jednolity kolor|Однотонный
+Negro|Black|Schwarz|Czarny|Чёрный
+De la canción|From the song|Vom Titel|Z utworu|Из трека
+Violeta|Violet|Violett|Fioletowy|Фиолетовый
+Celeste|Light blue|Hellblau|Błękitny|Голубой
+Dorado|Gold|Gold|Złoty|Золотой
+Ninguna|None|Keine|Brak|Нет
+Olas|Waves|Wogen|Fale|Волны
+Barras|Bars|Balken|Słupki|Столбцы
+Anillos|Rings|Ringe|Pierścienie|Кольца
+Aurora|Aurora|Polarlicht|Zorza|Сияние
+Estrellas|Stars|Sterne|Gwiazdy|Звёзды
+Gotas|Drops|Tropfen|Krople|Капли
+Hilos|Threads|Fäden|Nici|Нити
+Atardecer|Sunset|Sonnenuntergang|Zachód słońca|Закат
+Lluvia|Rain|Regen|Deszcz|Дождь
+Nubes de color|Color clouds|Farbwolken|Kolorowe chmury|Цветные облака
+Voz|Voice|Stimme|Głos|Голос
+Picos|Peaks|Spitzen|Szczyty|Пики
+Chispa|Spark|Funke|Iskra|Искра
+Seda|Silk|Seide|Jedwab|Шёлк
+Trama|Weave|Gewebe|Splot|Плетение
+Pulso|Pulse|Puls|Puls|Пульс
+Cinta|Ribbon|Band|Wstążka|Лента
+Latido|Heartbeat|Herzschlag|Bicie serca|Сердцебиение
+Panal|Honeycomb|Waben|Plaster miodu|Соты
+Rayos|Rays|Strahlen|Promienie|Лучи
+Túnel|Tunnel|Tunnel|Tunel|Туннель
+Mar de puntos|Sea of dots|Punktemeer|Morze kropek|Море точек
+Mármol|Marble|Marmor|Marmur|Мрамор
+Vidriera|Stained glass|Buntglas|Witraż|Витраж
+Cortina|Curtain|Vorhang|Kurtyna|Занавес
+Estanque|Pond|Teich|Staw|Пруд
+Hélice|Helix|Helix|Helisa|Спираль
+Burbujas|Bubbles|Blasen|Bąbelki|Пузыри
+Mosaico|Mosaic|Mosaik|Mozaika|Мозаика
+Llamas|Flames|Flammen|Płomienie|Пламя
+Reflejo|Reflection|Spiegelung|Odbicie|Отражение
+Mapa|Map|Landkarte|Mapa|Карта
+Cuerdas|Strings|Saiten|Struny|Струны
+Lazo|Bow|Schleife|Kokarda|Бант
+Ecos|Echoes|Echos|Echa|Эхо
+Cometas|Shooting stars|Sternschnuppen|Spadające gwiazdy|Падающие звёзды
+Nebulosa|Nebula|Nebel|Mgławica|Туманность
+Ciudad|City|Stadt|Miasto|Город
+Galaxia|Galaxy|Galaxie|Galaktyka|Галактика
+Dos orillas|Two shores|Zwei Ufer|Dwa brzegi|Два берега
+Flechas|Arrows|Pfeile|Strzałki|Стрелки
+Órbitas|Orbits|Umlaufbahnen|Orbity|Орбиты
+Líneas|Lines|Linien|Linie|Линии
+Formas|Shapes|Formen|Kształty|Фигуры
+La canción|The song|Dem Titel|Utwór|Трека
+Lo que miras|What you’re viewing|Was du ansiehst|To, co oglądasz|Того, что на экране
+Mis colores|My colors|Meinen Farben|Moje kolory|Моих цветов
+A un lado|To one side|An der Seite|Z boku|Сбоку
+Paneles|Panels|Felder|Panele|Панели
+Flotantes|Floating|Schwebende|Pływające|Плавающие
+Deslizar|Slide|Gleiten|Przesuwanie|Сдвиг
+Fundir|Fade|Überblenden|Przenikanie|Растворение
+Subir|Rise|Aufsteigen|Unoszenie|Подъём
+Al instante|Instant|Sofort|Natychmiast|Сразу
+Desde la portada|From the cover|Vom Cover aus|Z okładki|Из обложки
+Círculo|Circle|Kreis|Koło|Круг
+Clásica|Classic|Klassisch|Klasyczny|Классика
+Disco|Disc|Scheibe|Płyta|Диск
+Portada entera|Whole cover|Ganzes Cover|Cała okładka|Обложка целиком
+Portada y letra|Cover and lyrics|Cover und Songtext|Okładka i tekst|Обложка и текст
+Mínima|Minimal|Minimal|Minimalny|Минимум
+Puntos a la izquierda|Dots on the left|Punkte links|Kropki po lewej|Точки слева
+Como Windows|Like Windows|Wie Windows|Jak w Windows|Как в Windows
+Detalles|Details|Details|Szczegóły|Подробности
+Dispositivos|Devices|Geräte|Urządzenia|Устройства
+Estrellita|Little star|Sternchen|Gwiazdka|Звёздочка
+Como las demás|Like the others|Wie die anderen|Jak pozostałe|Как остальные
+Redonda|Round|Rund|Okrągła|Круглая
+Guardar en biblioteca|Save to library|In Bibliothek speichern|Zapisz w bibliotece|Сохранить в медиатеку
+Anterior|Previous|Zurück|Poprzedni|Предыдущий
+Pausar|Pause|Pause|Wstrzymaj|Пауза
+Quitar de biblioteca|Remove from library|Aus Bibliothek entfernen|Usuń z biblioteki|Убрать из медиатеки
+Como dejaste otra de este artista|As you left another by this artist|Wie bei einem anderen Titel dieses Künstlers|Jak w innym utworze tego artysty|Как у другого трека этого исполнителя
+Como sueles dejar a este artista, en {n} canciones|As you usually leave this artist, in {n} songs|Wie du diesen Künstler meist hörst, bei {n} Titeln|Jak zwykle ustawiasz tego artystę, w {n} utworach|Как вы обычно ставите этого исполнителя, треков: {n}
+A tu manera|Your way|Auf deine Art|Po twojemu|По-вашему
+De {from} a {to} BPM, con la misma voz|From {from} to {to} BPM, with the same voice|Von {from} auf {to} BPM, gleiche Stimme|Z {from} do {to} BPM, ten sam głos|С {from} до {to} BPM, тот же голос
+Un poco más rápida, con la misma voz|A bit faster, with the same voice|Etwas schneller, gleiche Stimme|Trochę szybciej, ten sam głos|Чуть быстрее, тот же голос
+Con más empuje|More drive|Mehr Schwung|Więcej energii|Больше драйва
+Más calma|Calmer|Ruhiger|Spokojniej|Спокойнее
+Como una cinta: baja un semitono y queda a {bpm} BPM|Like a tape: down a semitone, at {bpm} BPM|Wie ein Band: einen Halbton tiefer, {bpm} BPM|Jak taśma: pół tonu niżej, {bpm} BPM|Как плёнка: на полутон ниже, {bpm} BPM
+Como una cinta: baja medio semitono y queda a {bpm} BPM|Like a tape: down half a semitone, at {bpm} BPM|Wie ein Band: einen Viertelton tiefer, {bpm} BPM|Jak taśma: ćwierć tonu niżej, {bpm} BPM|Как плёнка: на четверть тона ниже, {bpm} BPM
+Como una cinta, un semitono más grave|Like a tape, a semitone lower|Wie ein Band, einen Halbton tiefer|Jak taśma, pół tonu niżej|Как плёнка, на полутон ниже
+Se cantan {n} palabras por segundo: así caben en la boca|{n} words are sung per second: this way they fit in your mouth|{n} gesungene Wörter pro Sekunde: so kommst du mit|{n} słowa na sekundę: tak zdążysz zaśpiewać|Поётся {n} слов в секунду: так вы успеете
+Para cantarla|To sing along|Zum Mitsingen|Do śpiewania|Чтобы подпевать
+Fácil de tocar|Easy to play|Leicht zu spielen|Łatwo zagrać|Легко сыграть
+De {from} a {to}, al mismo ritmo|From {from} to {to}, at the same pace|Von {from} zu {to}, gleiches Tempo|Z {from} do {to}, to samo tempo|Из {from} в {to}, в том же темпе
+Afinación suave|Soft tuning|Sanfte Stimmung|Łagodny strój|Мягкий строй
+El la a 432 Hz, al mismo ritmo|A at 432 Hz, at the same pace|A auf 432 Hz, gleiches Tempo|A na 432 Hz, to samo tempo|Ля на 432 Гц, в том же темпе
+Efecto|Effect|Effekt|Efekt|Эффект
+Dejarla como era|Leave it as it was|Wie zuvor|Przywróć poprzednie|Вернуть как было
+Un poco menos|A bit less|Etwas weniger|Trochę mniej|Чуть меньше
+Un poco más|A bit more|Etwas mehr|Trochę więcej|Чуть больше
+Velocidad y sonido de esta canción|Speed and sound of this song|Tempo und Klang dieses Titels|Szybkość i dźwięk tego utworu|Скорость и звук этого трека
+De {from} a {to} BPM|From {from} to {to} BPM|Von {from} auf {to} BPM|Z {from} do {to} BPM|С {from} до {to} BPM
+Cambiada solo aquí|Changed only here|Nur hier geändert|Zmieniony tylko tutaj|Изменено только здесь
+Pon una canción para cambiarla solo a ella.|Play a song to change only that one.|Spiele einen Titel ab, um nur ihn zu ändern.|Włącz utwór, aby zmienić tylko jego.|Включите трек, чтобы изменить только его.
+La música suena en otro aparato: esto solo cambia en este.|The music is playing on another device: this only changes here.|Die Musik läuft auf einem anderen Gerät: das hier wirkt nur auf diesem.|Muzyka gra na innym urządzeniu: to działa tylko na tym.|Музыка играет на другом устройстве: это меняется только здесь.
+Esta canción|This song|Dieser Titel|Ten utwór|Этот трек
+Toda la música|All music|Alle Musik|Cała muzyka|Вся музыка
+dura {time}|lasts {time}|dauert {time}|trwa {time}|длится {time}
+Pensadas para esta canción|Made for this song|Für diesen Titel gedacht|Dobrane do tego utworu|Подобрано для этого трека
+Sala, cuerpo y más|Room, body and more|Raum, Fülle und mehr|Pogłos, pełnia i więcej|Зал, объём и другое
+Sala|Room|Raum|Pogłos|Зал
+Sin eco|No echo|Kein Echo|Bez echa|Без эха
+Cuerpo|Body|Fülle|Pełnia|Объём
+Cuidar el sonido al cambiarla|Take care of the sound when changing it|Klang beim Ändern schonen|Dbaj o dźwięk przy zmianie|Беречь звук при изменении
+Como un disco: el tono sigue a la velocidad|Like a record: pitch follows speed|Wie eine Platte: Tonhöhe folgt dem Tempo|Jak płyta: wysokość podąża za szybkością|Как пластинка: тон следует за скоростью
+Volver a la original|Back to the original|Zurück zum Original|Wróć do oryginału|Вернуть оригинал
+Con su propio ritmo|With their own pace|Mit eigenem Tempo|Z własnym tempem|Со своим темпом
+Canción de antes|Earlier song|Früherer Titel|Wcześniejszy utwór|Прежний трек
+Tiempo|Time|Zeit|Czas|Время
+Arrastra la regla|Drag the ruler|Ziehe das Lineal|Przeciągnij linijkę|Потяните линейку
+Se apaga a las {time}|Turns off at {time}|Schaltet um {time} ab|Wyłączy się o {time}|Выключится в {time}
+Acaba esta y se apaga|This one ends and it turns off|Nach diesem Titel aus|Skończy się ten i koniec|После этого трека выключится
+La última será {title}|The last one will be {title}|Der letzte ist {title}|Ostatni będzie {title}|Последним будет {title}
+canciones, y se apaga|songs, and it turns off|Titel, dann aus|utworów i koniec|треков, затем выключится
+Quitar el temporizador|Remove the timer|Timer entfernen|Usuń wyłącznik|Убрать таймер
+Empezar|Start|Starten|Rozpocznij|Начать
+Bajar el volumen antes de apagarse|Lower the volume before turning off|Vor dem Ausschalten leiser werden|Ściszaj przed wyłączeniem|Убавлять громкость перед выключением
+Acaba esta|This one ends|Nach diesem|Kończy się ten|После этого
+La música se apagará en {time}|The music will turn off in {time}|Die Musik geht in {time} aus|Muzyka wyłączy się za {time}|Музыка выключится через {time}
+La música se apagará cuando acabe esta canción|The music will turn off when this song ends|Die Musik geht nach diesem Titel aus|Muzyka wyłączy się po tym utworze|Музыка выключится после этого трека
+La música se apagará en {left} canciones|The music will turn off in {left} songs|Die Musik geht nach {left} Titeln aus|Muzyka wyłączy się po {left} utworach|Музыка выключится через {left} треков
+Luz|Light|Licht|Światło|Свет
+Caja|Box|Kasten|Ramka|Рамка
+Raya|Underline|Unterstrich|Podkreślenie|Черта
+Karaoke|Karaoke|Karaoke|Karaoke|Караоке
+Una línea|One line|Eine Zeile|Jedna linia|Одна строка
+Lectura|Reading|Lesen|Czytanie|Чтение
+Aparece|Appears|Erscheint|Pojawia się|Появление
+No encontramos la letra|We couldn’t find the lyrics|Songtext nicht gefunden|Nie znaleziono tekstu|Текст не найден
+Instrumental|Instrumental|Instrumental|Instrumentalny|Инструментал
+· Traduciendo…|· Translating…|· Wird übersetzt…|· Tłumaczę…|· Перевод…
+· Traducción automática|· Automatic translation|· Automatische Übersetzung|· Tłumaczenie automatyczne|· Автоматический перевод
+· Sin traducción|· No translation|· Keine Übersetzung|· Brak tłumaczenia|· Без перевода
+Entra en la ventana de Google; se cerrará sola|Sign in in the Google window; it closes by itself|Melde dich im Google-Fenster an; es schließt sich selbst|Zaloguj się w oknie Google; zamknie się samo|Войдите в окне Google; оно закроется само
+Une tus playlists y favoritas con las de Spotify|Joins your playlists and favorites with Spotify’s|Vereint deine Playlists und Favoriten mit denen von Spotify|Łączy playlisty i ulubione z tymi ze Spotify|Объединяет плейлисты и любимое со Spotify
+YouTube Music · Premium · hasta 256 kbps|YouTube Music · Premium · up to 256 kbps|YouTube Music · Premium · bis 256 kbps|YouTube Music · Premium · do 256 kbps|YouTube Music · Premium · до 256 кбит/с
+YouTube Music · hasta 160 kbps|YouTube Music · up to 160 kbps|YouTube Music · bis 160 kbps|YouTube Music · do 160 kbps|YouTube Music · до 160 кбит/с
+Iniciar sesión|Sign in|Anmelden|Zaloguj się|Войти
+YouTube Music vinculado|YouTube Music linked|YouTube Music verknüpft|Połączono YouTube Music|YouTube Music подключён
+Biblioteca|Library|Bibliothek|Biblioteka|Медиатека
+Añadir la canción que suena|Add the song playing|Laufenden Titel hinzufügen|Dodaj grający utwór|Добавить играющий трек
+Nombre de la canción o playlist|Name of the song or playlist|Name des Titels oder der Playlist|Nazwa utworu lub playlisty|Название трека или плейлиста
+Enlace de Spotify o YouTube Music|Spotify or YouTube Music link|Link von Spotify oder YouTube Music|Link do Spotify lub YouTube Music|Ссылка Spotify или YouTube Music
+Guardar enlace|Save link|Link speichern|Zapisz link|Сохранить ссылку
+Usa un enlace de canción o playlist de Spotify o YouTube Music.|Use a song or playlist link from Spotify or YouTube Music.|Verwende einen Titel- oder Playlist-Link von Spotify oder YouTube Music.|Użyj linku do utworu lub playlisty ze Spotify lub YouTube Music.|Используйте ссылку на трек или плейлист Spotify или YouTube Music.
+Buscar en Mi mezcla|Search My mix|Mein Mix durchsuchen|Szukaj w Moim miksie|Искать в «Моём миксе»
+Mover arriba|Move up|Nach oben|W górę|Выше
+Quitar de la mezcla|Remove from the mix|Aus dem Mix entfernen|Usuń z miksu|Убрать из микса
+RustifYT ya está abierto pero no responde. Ciérralo desde el Administrador de tareas y vuelve a abrirlo.|RustifYT is already open but isn’t responding. Close it from the Task Manager and open it again.|RustifYT ist bereits geöffnet, reagiert aber nicht. Beende es im Task-Manager und öffne es erneut.|RustifYT jest już otwarty, ale nie odpowiada. Zamknij go w Menedżerze zadań i otwórz ponownie.|RustifYT уже открыт, но не отвечает. Закройте его в диспетчере задач и откройте снова.
+RustifYT no pudo abrirse:|RustifYT couldn’t start:|RustifYT konnte nicht gestartet werden:|RustifYT nie mógł się uruchomić:|Не удалось запустить RustifYT:
+Para esta canción|For this song|Für diesen Titel|Dla tego utworu|Для этого трека
+Plano|Flat|Flach|Płaski|Ровно
+Graves|Bass|Bass|Basy|Басы
+Voces|Vocals|Stimmen|Wokal|Вокал
+Brillo|Treble|Höhen|Soprany|Высокие
+Ecualizador: {name}|Equalizer: {name}|Equalizer: {name}|Korektor: {name}|Эквалайзер: {name}
+En tu biblioteca|In your library|In deiner Bibliothek|W twojej bibliotece|В вашей медиатеке
+Guardar en tu biblioteca|Save to your library|In Bibliothek speichern|Zapisz w bibliotece|Сохранить в медиатеку
+«{name}» ya está en tu biblioteca|“{name}” is now in your library|„{name}“ ist jetzt in deiner Bibliothek|„{name}” jest teraz w twojej bibliotece|«{name}» теперь в вашей медиатеке
+«{name}» ya no está en tu biblioteca|“{name}” is no longer in your library|„{name}“ ist nicht mehr in deiner Bibliothek|„{name}” nie jest już w twojej bibliotece|«{name}» больше нет в вашей медиатеке
+Ecualizador de esta canción|This song's equalizer|Equalizer für diesen Song|Korektor tego utworu|Эквалайзер этой песни
+Con su propio ecualizador|With their own equalizer|Mit eigenem Equalizer|Z własnym korektorem|Со своим эквалайзером
+Suena como todas|Sounds like the rest|Klingt wie alle anderen|Brzmi jak pozostałe|Звучит как все
+Las que tienen el suyo no cambian|Songs with their own don't change|Songs mit eigenem bleiben gleich|Utwory z własnym się nie zmienią|Песни со своим не изменятся
+Como todas|Like the rest|Wie alle anderen|Jak pozostałe|Как у всех
+Más ajustes|More settings|Mehr Einstellungen|Więcej ustawień|Ещё настройки
+Pon una canción para darle su propio ecualizador.|Play a song to give it its own equalizer.|Spiele einen Song ab, um ihm einen eigenen Equalizer zu geben.|Włącz utwór, aby nadać mu własny korektor.|Включите песню, чтобы дать ей свой эквалайзер.
+Estilo de la traducción|Translation style|Stil der Übersetzung|Styl tłumaczenia|Стиль перевода
+Cómo se lee el japonés y el coreano|How Japanese and Korean are read|Aussprache von Japanisch und Koreanisch|Wymowa japońskiego i koreańskiego|Как читается японский и корейский
+En pausa|Paused|Pausiert|Wstrzymano|На паузе
+Nueva playlist en YouTube Music|New playlist on YouTube Music|Neue Playlist bei YouTube Music|Nowa playlista w YouTube Music|Новый плейлист в YouTube Music
+Nueva playlist en…|New playlist in…|Neue Playlist in…|Nowa playlista w…|Новый плейлист в…
+Mixta|Mixed|Gemischt|Mieszana|Смешанный
+Tus playlists de YouTube Music|Your YouTube Music playlists|Deine Playlists bei YouTube Music|Twoje playlisty w YouTube Music|Ваши плейлисты в YouTube Music
+Tus playlists de Spotify|Your Spotify playlists|Deine Spotify-Playlists|Twoje playlisty w Spotify|Ваши плейлисты в Spotify
+Ya estaba en «{name}»|Already in “{name}”|Schon in „{name}“|Już jest w „{name}”|Уже есть в «{name}»
+Guardada en «{name}»|Saved to “{name}”|In „{name}“ gespeichert|Zapisano w „{name}”|Сохранено в «{name}»
+Guardar en una playlist|Save to a playlist|In einer Playlist speichern|Zapisz na playliście|Сохранить в плейлист
+Esta canción no está en ese servicio: no se guardó|That service doesn’t have this song: it wasn’t saved|Dieser Dienst hat den Song nicht: nicht gespeichert|Ten serwis nie ma tego utworu: nie zapisano|В этом сервисе нет этой песни: не сохранено
+Ese enlace no lleva a ninguna canción ni playlist|That link doesn’t lead to a song or a playlist|Dieser Link führt zu keinem Song und keiner Playlist|Ten link nie prowadzi do utworu ani playlisty|Эта ссылка не ведёт ни к песне, ни к плейлисту
+Completa|Full song|Ganzer Song|Cały utwór|Целиком
+Cada canción|Each song|Jeder Song|Każdy utwór|Каждая песня
+Su mejor momento|Its best moment|Bester Moment|Najlepszy moment|Лучший момент
+Aquí tu DJ. ¿Qué te pongo?|Your DJ here. What shall I play?|Hier ist dein DJ. Was soll ich spielen?|Tutaj twój DJ. Co zagrać?|Ваш DJ на связи. Что поставить?
+No encontré música para eso. Prueba con otras palabras.|I found no music for that. Try other words.|Dazu habe ich keine Musik gefunden. Versuche es mit anderen Worten.|Nie znalazłem do tego muzyki. Spróbuj innych słów.|Не нашлось музыки по этому запросу. Попробуйте другие слова.
+Para «{what}», empiezo con {artist}.|For “{what}”, I’ll start with {artist}.|Für „{what}“ fange ich mit {artist} an.|Na „{what}” zaczynam od {artist}.|По запросу «{what}» начну с {artist}.
+Hace tiempo que no escuchabas «{title}».|You hadn’t heard “{title}” in a while.|„{title}“ hast du lange nicht gehört.|Dawno nie słuchałeś „{title}”.|Вы давно не слушали «{title}».
+A esta hora sueles escuchar a {artist}.|You often listen to {artist} at this time.|Um diese Zeit hörst du oft {artist}.|O tej porze często słuchasz {artist}.|В это время вы часто слушаете {artist}.
+{artist}, que siempre te gusta.|{artist}, always a favorite of yours.|{artist}, das magst du immer.|{artist}, to zawsze lubisz.|{artist} — это вам всегда нравится.
+Algo nuevo para ti: {artist}.|Something new for you: {artist}.|Etwas Neues für dich: {artist}.|Coś nowego dla ciebie: {artist}.|Кое-что новое для вас: {artist}.
+Pon Mi mezcla|Play my mix|Spiel meinen Mix|Włącz mój miks|Включи мой микс
+Más como esta|More like this|Mehr wie dies|Więcej podobne|Ещё похожее
+Algo más tranquilo|Something calmer|Etwas ruhiger|Coś spokojniejszego|Что-то поспокойнее
+Con más energía|With more energy|Mit mehr Energie|Z większą energią|Поэнергичнее
+¿Qué está sonando?|What’s playing?|Was läuft gerade?|Co teraz gra?|Что сейчас играет?
+Pon otra cosa|Play something else|Spiel etwas anderes|Włącz coś innego|Включи что-то другое
+¿Por qué esta canción?|Why this song?|Warum dieser Titel?|Dlaczego to?|Почему эта?
+tranquilo|chill|ruhig|spokojne|спокойное
+con energía|upbeat|energiegeladen|energiczne|энергичное
+música|music|Musik|muzyka|музыка
+Eligiendo por lo que te gusta|Picking from what you like|Nach deinem Geschmack|Wybieram według twojego gustu|Подбираю по вашему вкусу
+Tus favoritas de siempre|Your old favorites|Deine alten Favoriten|Twoje stare ulubione|Ваши старые любимые
+Descubriéndote artistas|Finding you new artists|Neue Künstler für dich|Odkrywam dla ciebie wykonawców|Открываю вам артистов
+Mezclando tu mezcla|Mixing your mix|Dein Mix, neu gemischt|Mieszam twój miks|Ваш микс вперемешку
+Parecidas a «{title}»|Like “{title}”|Ähnlich wie „{title}“|Podobne do „{title}”|Похожие на «{title}»
+Cambiando de aires|A change of scene|Mal etwas anderes|Zmiana klimatu|Смена настроения
+Lo que pediste: {what}|What you asked for: {what}|Dein Wunsch: {what}|Twoja prośba: {what}|По вашей просьбе: {what}
+{hello}. Estuve pensando en lo que te gusta y armé esto para ti.|{hello}. I’ve been thinking about what you like, and put this together for you.|{hello}. Ich habe über deinen Geschmack nachgedacht und das hier zusammengestellt.|{hello}. Pomyślałem o tym, co lubisz, i przygotowałem to dla ciebie.|{hello}. Я подумал о том, что вам нравится, и собрал это для вас.
+{hello}. Aquí tu DJ, con canciones que creo que te van a gustar.|{hello}. Your DJ here, with songs I think you’ll like.|{hello}. Hier ist dein DJ, mit Titeln, die dir gefallen könnten.|{hello}. Tu twój DJ, z utworami, które powinny ci się spodobać.|{hello}. Это ваш диджей, с песнями, которые вам понравятся.
+Vamos con una selección hecha a tu medida.|Here’s a selection made just for you.|Hier kommt eine Auswahl nur für dich.|Oto wybór przygotowany specjalnie dla ciebie.|Вот подборка, сделанная специально для вас.
+Vamos a recordar tus favoritas de siempre.|Let’s go back to your old favorites.|Zurück zu deinen alten Favoriten.|Wróćmy do twoich starych ulubionych.|Вспомним ваши старые любимые песни.
+Hoy toca descubrir. Estos artistas todavía no los conoces.|Time to discover. You haven’t heard these artists yet.|Zeit zum Entdecken. Diese Künstler kennst du noch nicht.|Czas na odkrycia. Tych wykonawców jeszcze nie znasz.|Время открытий. Этих артистов вы ещё не слышали.
+Esta es tu mezcla, a mi manera, con alguna sorpresa.|This is your mix, my way, with a surprise or two.|Das ist dein Mix auf meine Art, mit ein paar Überraschungen.|Oto twój miks po mojemu, z małą niespodzianką.|Это ваш микс по-моему, с парой сюрпризов.
+Si te gusta {title}, prueba con estas.|If you like {title}, try these.|Wenn dir {title} gefällt, probier diese.|Jeśli lubisz {title}, spróbuj tych.|Если вам нравится {title}, попробуйте эти.
+Cambiamos de aires. A ver qué te parece esto.|Let’s change things up. See what you think of this.|Jetzt mal etwas anderes. Mal sehen, wie dir das gefällt.|Zmieniamy klimat. Zobacz, co na to powiesz.|Сменим настроение. Посмотрим, как вам это.
+Me pediste {what}. Vamos con ello.|You asked for {what}. Here we go.|Du wolltest {what}. Los geht’s.|Prosiłeś o: {what}. Zaczynamy.|Вы просили: {what}. Поехали.
+Empezamos con {artist}.|We start with {artist}.|Wir beginnen mit {artist}.|Zaczynamy od: {artist}.|Начинаем с {artist}.
+Va la siguiente.|Next one coming up.|Hier kommt der nächste.|Już leci następny.|Включаю следующую.
+Volvemos a la anterior.|Back to the previous one.|Zurück zum vorigen.|Wracamy do poprzedniego.|Возвращаемся к предыдущей.
+En pausa. Dime cuando quieras seguir.|Paused. Tell me when you want to go on.|Pausiert. Sag mir, wann es weitergeht.|Pauza. Powiedz, kiedy grać dalej.|Пауза. Скажите, когда продолжить.
+Seguimos.|On we go.|Weiter geht’s.|Gramy dalej.|Продолжаем.
+Un poco más alto.|A bit louder.|Etwas lauter.|Trochę głośniej.|Немного громче.
+Un poco más bajo.|A bit softer.|Etwas leiser.|Trochę ciszej.|Немного тише.
+Ahora mismo no suena nada.|Nothing is playing right now.|Gerade läuft nichts.|Teraz nic nie gra.|Сейчас ничего не играет.
+Suena «{title}», de {artist}.|This is “{title}”, by {artist}.|Das ist „{title}“ von {artist}.|To „{title}”, {artist}.|Играет «{title}», {artist}.
+Anotado: más como «{title}».|Noted: more like “{title}”.|Notiert: mehr wie „{title}“.|Zapisane: więcej takich jak „{title}”.|Записал: больше похожего на «{title}».
+Entendido, menos de {artist}.|Got it, less of {artist}.|Verstanden, weniger von {artist}.|Jasne, mniej: {artist}.|Понял, меньше {artist}.
+De tu mezcla.|From your mix.|Aus deinem Mix.|Z twojego miksu.|Из вашего микса.
+Tu mezcla está vacía. Añádele canciones desde su menú y te la pongo.|Your mix is empty. Add songs to it from their menu and I’ll play it.|Dein Mix ist leer. Füge über das Menü Titel hinzu, dann spiele ich ihn.|Twój miks jest pusty. Dodaj utwory z ich menu, a go włączę.|Ваш микс пуст. Добавьте песни через их меню, и я его включу.
+Va bien con «{title}», que te gusta.|Goes well with “{title}”, which you like.|Passt gut zu „{title}“, das dir gefällt.|Pasuje do „{title}”, który lubisz.|Подходит к «{title}», которая вам нравится.
+Para ti ahora|For you right now|Jetzt für dich|Dla ciebie teraz|Для вас сейчас
+Algo nuevo que se parezca a lo mío|Something new to my taste|Etwas Neues nach meinem Geschmack|Coś nowego w zgodzie z moim gustem|Что-нибудь новое на мой вкус
+Guarda este set como playlist|Save this set as a playlist|Speichere dieses Set als Playlist|Zapisz ten zestaw jako playlistę|Сохрани этот сет как плейлист
+Descarga este set|Download this set|Lade dieses Set herunter|Pobierz ten zestaw|Скачай этот сет
+Apágate en 30 minutos|Turn off in 30 minutes|Schalte dich in 30 Minuten aus|Wyłącz się za 30 minut|Выключись через 30 минут
+¿Qué sigue?|What’s next?|Was kommt als Nächstes?|Co dalej?|Что дальше?
+Más de este artista|More by this artist|Mehr von diesem Künstler|Więcej tego wykonawcy|Ещё этого исполнителя
+que no conozca|I’ve never heard|die ich nicht kenne|których nie znam|которые я не знаю
+sin|without|ohne|bez|без
+Volumen al {n} %.|Volume at {n} %.|Lautstärke auf {n} %.|Głośność na {n} %.|Громкость: {n} %.
+Apago la música en {m} minutos.|I’ll turn the music off in {m} minutes.|Ich schalte die Musik in {m} Minuten aus.|Wyłączę muzykę za {m} min.|Выключу музыку через {m} мин.
+Hecho: ya no se apagará sola.|Done: it won’t turn off by itself.|Erledigt: Sie geht nicht mehr von selbst aus.|Gotowe: sama się już nie wyłączy.|Готово: сама она не выключится.
+Vale, paro cuando acabe esta.|OK, I’ll stop after this one.|Okay, ich höre nach diesem Titel auf.|Dobrze, zatrzymam się po tym utworze.|Хорошо, остановлюсь после этой.
+Aquí lo tienes: {name}.|Here it is: {name}.|Hier ist es: {name}.|Proszę: {name}.|Вот, пожалуйста: {name}.
+Va tu playlist «{name}».|Here goes your playlist “{name}”.|Hier kommt deine Playlist „{name}“.|Leci twoja playlista „{name}”.|Включаю ваш плейлист «{name}».
+No encuentro «{name}» en tu biblioteca.|I can’t find “{name}” in your library.|Ich finde „{name}“ nicht in deiner Bibliothek.|Nie mogę znaleźć „{name}” w twojej bibliotece.|Не нахожу «{name}» в вашей медиатеке.
+No encontré «{name}».|I didn’t find “{name}”.|Ich habe „{name}“ nicht gefunden.|Nie znalazłem „{name}”.|Не удалось найти «{name}».
+DJ · {what}|DJ · {what}|DJ · {what}|DJ · {what}|DJ · {what}
+Guardé {count} canciones en «{name}».|I saved {count} songs in “{name}”.|Ich habe {count} Titel in „{name}“ gespeichert.|Zapisane utwory: {count}, w „{name}”.|Сохранено треков: {count}, в «{name}».
+No pude guardar la playlist.|I couldn’t save the playlist.|Ich konnte die Playlist nicht speichern.|Nie udało się zapisać playlisty.|Не удалось сохранить плейлист.
+Descargo {count} canciones a la máxima calidad. Las tendrás en Sin conexión.|Downloading {count} songs at the highest quality. You’ll find them in Offline.|Ich lade {count} Titel in höchster Qualität herunter. Du findest sie unter Offline.|Pobieram utwory: {count}, w najwyższej jakości. Znajdziesz je w Offline.|Скачиваю треков: {count}, в лучшем качестве. Они будут в разделе «Офлайн».
+Después viene «{title}», de {artist}.|Next is “{title}” by {artist}.|Danach kommt „{title}“ von {artist}.|Następnie „{title}”, {artist}.|Дальше «{title}», {artist}.
+No hay nada más en la cola.|There’s nothing else in the queue.|In der Warteschlange ist nichts mehr.|W kolejce nie ma nic więcej.|В очереди больше ничего нет.
+«{title}» se queda contigo, también sin conexión.|“{title}” stays with you, offline too.|„{title}“ bleibt bei dir, auch offline.|„{title}” zostaje z tobą, także offline.|«{title}» останется с вами и без интернета.
+Tu estrella queda en {time}.|Your star is now at {time}.|Dein Stern steht jetzt bei {time}.|Twoja gwiazdka jest teraz na {time}.|Ваша звезда теперь на {time}.
+Aquí tienes «{title}». Después, canciones que van bien con ella.|Here’s “{title}”. After it, songs that go well with it.|Hier ist „{title}“. Danach Titel, die gut dazu passen.|Oto „{title}”. Potem utwory, które do niego pasują.|Вот «{title}». А дальше — то, что хорошо с ней звучит.
+«{title}», de {artist}, va después de esta.|“{title}” by {artist} goes after this one.|„{title}“ von {artist} kommt nach diesem Titel.|„{title}”, {artist}, zagra po tym utworze.|«{title}», {artist}, прозвучит после этой.
+«{title}», de {artist}, ya está en la cola.|“{title}” by {artist} is in the queue.|„{title}“ von {artist} ist in der Warteschlange.|„{title}”, {artist}, jest już w kolejce.|«{title}», {artist}, уже в очереди.
+Para descargar hace falta YouTube Music Premium|Downloading needs YouTube Music Premium|Zum Herunterladen brauchst du YouTube Music Premium|Do pobierania potrzebne jest YouTube Music Premium|Для скачивания нужен YouTube Music Premium
+Abrir Ajustes|Open Settings|Einstellungen öffnen|Otwórz Ustawienia|Открыть настройки
+Aún no tienes nada descargado|You haven’t downloaded anything yet|Du hast noch nichts heruntergeladen|Nic jeszcze nie pobrano|Пока ничего не скачано
+Canciones descargadas|Downloaded songs|Heruntergeladene Titel|Pobrane utwory|Скачанные треки
+Descargada  ·  púlsalo para quitarla|Downloaded  ·  press to remove it|Heruntergeladen  ·  zum Entfernen klicken|Pobrano  ·  naciśnij, aby usunąć|Скачано  ·  нажмите, чтобы удалить
+Descargando  ·  púlsalo para quitarla|Downloading  ·  press to remove it|Wird geladen  ·  zum Entfernen klicken|Pobieranie  ·  naciśnij, aby usunąć|Скачивается  ·  нажмите, чтобы удалить
+Descargando «{name}» a la máxima calidad|Downloading “{name}” at the highest quality|„{name}“ wird in höchster Qualität geladen|Pobieranie „{name}” w najwyższej jakości|«{name}» скачивается в лучшем качестве
+Descargar para oírla sin conexión|Download to listen offline|Zum Offline-Hören herunterladen|Pobierz, aby słuchać offline|Скачать, чтобы слушать без интернета
+Descargas en pausa|Downloads paused|Downloads pausiert|Pobieranie wstrzymane|Загрузки на паузе
+Elige una playlist de aquí abajo, o pulsa la flecha en cualquier playlist, álbum o canción.|Choose a playlist below, or press the arrow on any playlist, album or song.|Wähle unten eine Playlist oder klicke auf den Pfeil bei einer Playlist, einem Album oder Titel.|Wybierz playlistę poniżej lub naciśnij strzałkę przy playliście, albumie albo utworze.|Выберите плейлист ниже или нажмите стрелку у плейлиста, альбома или трека.
+Es de una playlist descargada: quita la playlist|It’s from a downloaded playlist: remove the playlist|Der Titel gehört zu einer geladenen Playlist: entferne die Playlist|Należy do pobranej playlisty: usuń playlistę|Трек из скачанного плейлиста: удалите плейлист
+Escuchar todo|Play everything|Alles abspielen|Odtwórz wszystko|Слушать всё
+Hasta {kbps} kbps|Up to {kbps} kbps|Bis zu {kbps} kbps|Do {kbps} kb/s|До {kbps} кбит/с
+La conexión ha vuelto|You’re back online|Du bist wieder online|Połączenie wróciło|Подключение восстановлено
+Las descargas son de YouTube Music Premium|Downloads come with YouTube Music Premium|Downloads gehören zu YouTube Music Premium|Pobieranie jest częścią YouTube Music Premium|Загрузки доступны с YouTube Music Premium
+Playlists y álbumes|Playlists and albums|Playlists und Alben|Playlisty i albumy|Плейлисты и альбомы
+Para llevarte contigo|To take with you|Zum Mitnehmen|Do zabrania ze sobą|Возьмите с собой
+Preparando la descarga…|Preparing the download…|Download wird vorbereitet…|Przygotowywanie pobierania…|Подготовка к загрузке…
+Quitada de las descargas|Removed from downloads|Aus den Downloads entfernt|Usunięto z pobranych|Удалено из загрузок
+Quitar todas|Remove all|Alle entfernen|Usuń wszystkie|Удалить все
+¿Quitar todas?|Remove all?|Alle entfernen?|Usunąć wszystkie?|Удалить все?
+Reintentar {count}|Retry {count}|{count} erneut versuchen|Ponów {count}|Повторить {count}
+Se descarga a la máxima calidad|Downloading at the highest quality|Wird in höchster Qualität geladen|Pobieranie w najwyższej jakości|Скачивается в лучшем качестве
+Seguir descargando|Keep downloading|Weiter herunterladen|Pobieraj dalej|Продолжить загрузку
+Seguirán cuando vuelva la conexión|They’ll go on when you’re back online|Geht weiter, sobald du online bist|Wznowią się, gdy wróci połączenie|Продолжатся, когда появится интернет
+Sin conexión|Offline|Offline|Offline|Офлайн
+Sin conexión: suena lo que tienes descargado|Offline: playing what you’ve downloaded|Offline: Es läuft, was du geladen hast|Offline: gra to, co masz pobrane|Нет сети: играет то, что скачано
+Sin conexión: esta canción no está descargada|Offline: this song isn’t downloaded|Offline: Dieser Titel ist nicht heruntergeladen|Offline: ten utwór nie jest pobrany|Нет сети: этот трек не скачан
+Tu música guardada a la máxima calidad de tu cuenta. Suena aunque no haya internet.|Your music kept at the best quality of your account. It plays without internet.|Deine Musik in der besten Qualität deines Kontos. Sie läuft auch ohne Internet.|Twoja muzyka w najlepszej jakości konta. Gra nawet bez internetu.|Ваша музыка в лучшем качестве аккаунта. Играет и без интернета.
+Vincula esa cuenta en Ajustes. Las canciones de Spotify se guardan con su copia de allí.|Link that account in Settings. Songs from Spotify are kept with their copy from there.|Verknüpfe das Konto in den Einstellungen. Titel von Spotify werden mit ihrer Version von dort gespeichert.|Połącz to konto w Ustawieniach. Utwory ze Spotify są zapisywane w wersji stamtąd.|Подключите этот аккаунт в настройках. Треки из Spotify сохраняются в версии оттуда.
+«{name}» ya está descargada|“{name}” is downloaded|„{name}“ ist heruntergeladen|„{name}” jest już pobrana|«{name}» уже скачан
+Descargar|Download|Herunterladen|Pobierz|Скачать
+Quitar de las descargas|Remove from downloads|Aus Downloads entfernen|Usuń z pobranych|Удалить из загрузок
+Nuevas para ti, con lo que te gusta|New to you, close to what you like|Neu für dich, nah an deinem Geschmack|Nowe dla ciebie, w twoim guście|Новое для вас, в вашем вкусе
+Solo nuevas|Only new|Nur Neues|Tylko nowe|Только новое
+Adelanta la letra 50 ms|Lyrics 50 ms earlier|Text 50 ms früher|Tekst 50 ms wcześniej|Текст на 50 мс раньше
+Atrasa la letra 50 ms|Lyrics 50 ms later|Text 50 ms später|Tekst 50 ms później|Текст на 50 мс позже
+La línea que suena|The line being sung|Die gesungene Zeile|Śpiewany wers|Звучащая строка
+En el centro|In the middle|In der Mitte|Na środku|По центру
+Más arriba|Higher up|Weiter oben|Wyżej|Выше
+Enorme|Huge|Riesig|Ogromny|Огромный
+Espacio entre líneas|Space between lines|Zeilenabstand|Odstęp między wersami|Расстояние между строками
+Poco|Little|Wenig|Mały|Малое
+Mucho|A lot|Viel|Duży|Большое
+Movimiento de la letra|Lyrics motion|Bewegung des Textes|Ruch tekstu|Движение текста
+Cascada|Cascade|Kaskade|Kaskada|Каскад
+Solo en esta canción|Only in this song|Nur bei diesem Titel|Tylko w tym utworze|Только в этом треке
+La letra va con esta línea|The lyrics now follow this line|Der Text folgt jetzt dieser Zeile|Tekst idzie teraz od tego wersu|Текст теперь идёт с этой строки
+Estilo de la estrella|Star style|Stil des Sterns|Styl gwiazdki|Стиль звезды
+Tu estrella|Your star|Dein Stern|Twoja gwiazdka|Ваша звезда
+Tu estrella en esta canción|Your star in this song|Dein Stern in diesem Titel|Twoja gwiazdka w tym utworze|Ваша звезда в этом треке
+Tu estrella, solo en esta canción  ·  {time}|Your star, only in this song  ·  {time}|Dein Stern, nur bei diesem Titel  ·  {time}|Twoja gwiazdka, tylko w tym utworze  ·  {time}|Ваша звезда, только в этом треке  ·  {time}
+Poner mi estrella|Put my star|Meinen Stern setzen|Postaw moją gwiazdkę|Поставить свою звезду
+Poner la mía en esta canción|Put mine in this song|Meinen bei diesem Titel setzen|Postaw moją w tym utworze|Поставить свою в этом треке
+Pon aquí tu estrella|Put your star here|Setz deinen Stern hierhin|Postaw tu swoją gwiazdkę|Поставьте сюда свою звезду
+Pon una canción para darle su propia estrella.|Play a song to give it its own star.|Spiele einen Titel, um ihm einen eigenen Stern zu geben.|Włącz utwór, aby dać mu własną gwiazdkę.|Включите трек, чтобы дать ему свою звезду.
+Con tu estrella|With your star|Mit deinem Stern|Z twoją gwiazdką|С вашей звездой
+Con tu propia estrella|With your own star|Mit deinem eigenen Stern|Z twoją własną gwiazdką|С вашей собственной звездой
+Con la que encontró la app|With the one the app found|Mit dem, den die App gefunden hat|Z tą, którą znalazła aplikacja|С той, что нашло приложение
+La de la app|The app’s|Der App|Aplikacji|Звезда приложения
+La que pones tú|The one you put|Der eigene|Twoja|Ваша
+El de las que pones tú|That of the ones you put|Farbe der eigenen|Kolor twoich|Цвет ваших
+La estrella del mejor momento|The star of the best part|Der Stern der besten Stelle|Gwiazdka najlepszego momentu|Звезда лучшего момента
+Cómo se marca en la canción|How it’s marked in the song|So wird die Stelle markiert|Jak jest zaznaczany w utworze|Как он отмечается в треке
+Volver a la de la app|Back to the app’s|Zurück zum Stern der App|Wróć do gwiazdki aplikacji|Вернуть звезду приложения
+Cambiar todas|Change all|Alle ändern|Zmień wszystkie|Изменить все
+Donde suena ahora|Where it’s playing|Wo es gerade spielt|Tu, gdzie teraz gra|Где сейчас играет
+Escucharla|Hear it|Anhören|Posłuchaj|Послушать
+Elegirla|Choose it|Auswählen|Wybierz|Выбрать
+Acabado|Finish|Oberfläche|Wykończenie|Отделка
+Tamaño|Size|Größe|Rozmiar|Размер
+Otro color|Another color|Andere Farbe|Inny kolor|Другой цвет
+Figura|Shape|Figur|Kształt|Фигура
+Barrita|Little bar|Strich|Kreska|Чёрточка
+Con figura|With a shape|Mit Figur|Z kształtem|С фигурой
+Tramo|Stretch|Abschnitt|Odcinek|Отрезок
+Quieta|Still|Ruhig|Nieruchoma|Неподвижно
+Respira|Breathes|Atmet|Oddycha|Дышит
+Con la música|With the music|Zur Musik|Z muzyką|Под музыку
+Con chispas|With sparks|Mit Funken|Z iskrami|С искрами
+Lisa|Plain|Glatt|Gładka|Гладкая
+Joya|Jewel|Juwel|Klejnot|Самоцвет
+Dorada|Golden|Golden|Złota|Золотая
+Contorno|Outline|Umriss|Kontur|Контур
+Nota|Note|Note|Nuta|Нота
+Destello|Glint|Funkeln|Błysk|Блик
+Estallido|Burst|Explosion|Wybuch|Вспышка
+Gema|Gem|Edelstein|Kamień|Камень
+Gota|Drop|Tropfen|Kropla|Капля
+Llama|Flame|Flamme|Płomień|Пламя
+Medalla|Medal|Medaille|Medal|Медаль
+Rayo|Lightning|Blitz|Błyskawica|Молния
+Corazón|Heart|Herz|Serce|Сердце
+La barra|The bar|Die Leiste|Pasek|Полоса
+La barra y su estrella|The bar and its star|Die Leiste und ihr Stern|Pasek i jego gwiazdka|Полоса и её звезда
+No|No|Nein|Nie|Нет
+Sí|Yes|Ja|Tak|Да
+{here} de {all}|{here} of {all}|{here} von {all}|{here} z {all}|{here} из {all}
+{here} de {all} canciones|{here} of {all} songs|{here} von {all} Titeln|Utwory: {here} z {all}|Треков: {here} из {all}
+Tu mezcla está vacía|Your mix is empty|Dein Mix ist leer|Twój miks jest pusty|Ваш микс пуст
+En el menú de cualquier canción, elige Añadir a Mi mezcla.|In any song’s menu, choose Add to My mix.|Wähle im Menü eines Titels „Zu Mein Mix hinzufügen“.|W menu dowolnego utworu wybierz „Dodaj do Mojego miksu”.|В меню любого трека выберите «Добавить в «Мой микс»».
+De YouTube Music, para «{what}».|From YouTube Music, for “{what}”.|Von YouTube Music, für „{what}“.|Z YouTube Music, do „{what}”.|С YouTube Music, к запросу «{what}».
+De YouTube Music: va bien con «{title}».|From YouTube Music: it goes well with “{title}”.|Von YouTube Music: passt gut zu „{title}“.|Z YouTube Music: pasuje do „{title}”.|С YouTube Music: подходит к «{title}».
+Alto|Height|Höhe|Wysokość|Высота
+Contraste|Contrast|Kontrast|Kontrast|Контраст
+Tu cuenta de Spotify ya es Premium|Your Spotify account is now Premium|Dein Spotify-Konto ist jetzt Premium|Twoje konto Spotify jest już Premium|Ваш аккаунт Spotify теперь Premium
+Solo en YouTube, para «{title}».|Only on YouTube, for “{title}”.|Nur auf YouTube, für „{title}“.|Tylko na YouTube, do „{title}”.|Только на YouTube, к запросу «{title}».
+Solo en YouTube: un cover de «{title}».|Only on YouTube: a cover of “{title}”.|Nur auf YouTube: ein Cover von „{title}“.|Tylko na YouTube: cover „{title}”.|Только на YouTube: кавер на «{title}».
+Solo en YouTube: una mezcla con «{title}».|Only on YouTube: a mashup with “{title}”.|Nur auf YouTube: ein Mashup mit „{title}“.|Tylko na YouTube: mashup z „{title}”.|Только на YouTube: мэшап с «{title}».
+Solo en YouTube: un remix de «{title}».|Only on YouTube: a remix of “{title}”.|Nur auf YouTube: ein Remix von „{title}“.|Tylko na YouTube: remiks „{title}”.|Только на YouTube: ремикс «{title}».
+Solo en YouTube: una sesión de «{title}».|Only on YouTube: a live session of “{title}”.|Nur auf YouTube: eine Live-Session von „{title}“.|Tylko na YouTube: sesja na żywo „{title}”.|Только на YouTube: живая сессия «{title}».
+Fundida|Melted in|Verschmolzen|Wtopiona|Вплавленная
+Faro|Beacon|Leuchtfeuer|Latarnia|Маяк
+Eco|Echo|Echo|Echo|Эхо
+Estructura|Structure|Aufbau|Budowa|Строение
+Recta|Straight|Gerade|Prosta|Прямая
+Aguja|Needle|Nadel|Igła|Игла
+A puntos|Dotted|Gepunktet|Kropkowana|Точками
+Hueca|Hollow|Hohl|Pusta|Полая
+Oscuro|Dark|Dunkel|Ciemny|Тёмный
+Claro|Light|Hell|Jasny|Светлый
+De su color|In its color|In seiner Farbe|W jej kolorze|Её цвета
+Cuántas ondas|How many waves|Wie viele Wellen|Ile fal|Сколько волн
+Cuántas barritas|How many bars|Wie viele Balken|Ile kresek|Сколько полосок
+Cuántos puntos|How many dots|Wie viele Punkte|Ile kropek|Сколько точек
+Grosor de la línea|Line thickness|Liniendicke|Grubość linii|Толщина линии
+Solo la portada|Cover only|Nur das Cover|Tylko okładka|Только обложка
+Con botones|With buttons|Mit Tasten|Z przyciskami|С кнопками
+Título|Title|Titel|Tytuł|Название
+Barra|Bar|Leiste|Pasek|Полоса
+Saltar|Skip|Springen|Przewijanie|Переключение
+Aleatorio|Shuffle|Zufall|Losowo|Перемешать
+Canciones de {artist}|Songs by {artist}|Titel von {artist}|Utwory {artist}|Песни {artist}
+Canciones parecidas a «{title}» de {artist}|Songs similar to "{title}" by {artist}|Titel ähnlich wie „{title}“ von {artist}|Utwory podobne do „{title}” – {artist}|Песни, похожие на «{title}» от {artist}
+Canciones parecidas a «{title}» de {artist}, pero con más energía|Songs similar to "{title}" by {artist}, but with more energy|Titel ähnlich wie „{title}“ von {artist}, aber mit mehr Energie|Utwory podobne do „{title}” – {artist}, ale z większą energią|Песни, похожие на «{title}» от {artist}, но энергичнее
+Canciones parecidas a «{title}» de {artist}, pero más tranquilas|Songs similar to "{title}" by {artist}, but calmer|Titel ähnlich wie „{title}“ von {artist}, aber ruhiger|Utwory podobne do „{title}” – {artist}, ale spokojniejsze|Песни, похожие на «{title}» от {artist}, но поспокойнее
+como|like|wie|jak|как
+Nombre de los botones del reproductor al pasar el cursor|Names of the player buttons on hover|Namen der Player-Tasten beim Überfahren mit der Maus|Nazwy przycisków odtwarzacza po najechaniu kursorem|Названия кнопок плеера при наведении курсора
+Quitar de «{name}»|Remove from “{name}”|Aus „{name}“ entfernen|Usuń z „{name}”|Убрать из «{name}»
+Quitar de mi playlist|Remove from my playlist|Aus meiner Playlist entfernen|Usuń z mojej playlisty|Убрать из моего плейлиста
+Audífonos inalámbricos|Wireless headphones|Kabellose Kopfhörer|Słuchawki bezprzewodowe|Беспроводные наушники
+Deja que la app los vea para darles su mejor sonido|Let the app see them to give them their best sound|Lass die App sie sehen, damit sie am besten klingen|Pozwól aplikacji je widzieć, by grały najlepiej|Разреши приложению видеть их ради лучшего звука
+Ninguno conectado|None connected|Keine verbunden|Brak połączonych|Не подключены
+Conectados|Connected|Verbunden|Połączone|Подключены
+Permitir|Allow|Erlauben|Zezwól|Разрешить
+Vincular|Link|Verknüpfen|Połącz|Связать
+Abrir ajustes|Open settings|Einstellungen öffnen|Otwórz ustawienia|Открыть настройки
+Calidad en los audífonos|Headphone quality|Kopfhörerqualität|Jakość w słuchawkach|Качество в наушниках
+Máxima|Highest|Höchste|Najwyższa|Максимальное
+Estable|Steady|Stabil|Stabilna|Стабильное
+Automática|Automatic|Automatisch|Automatyczna|Автоматически
+{name} es lo mejor que tu móvil y tus audífonos entienden a la vez.|{name} is the best that both your phone and your headphones understand.|{name} ist das Beste, was Handy und Kopfhörer beide verstehen.|{name} to najlepsze, co rozumieją i telefon, i słuchawki.|{name} — лучшее, что понимают и телефон, и наушники.
+Tu móvil no deja que una app cambie el códec. Puedes elegirlo tú en sus ajustes de Bluetooth.|Your phone doesn’t let an app change the codec. You can choose it in its Bluetooth settings.|Dein Handy lässt keine App den Codec ändern. Du kannst ihn in den Bluetooth-Einstellungen wählen.|Telefon nie pozwala aplikacji zmienić kodeka. Możesz wybrać go w ustawieniach Bluetooth.|Телефон не даёт приложению менять кодек. Выбери его в настройках Bluetooth.
+Escuchando…|Listening…|Ich höre zu…|Słucham…|Слушаю…
+Dilo con tu voz|Say it out loud|Sag es laut|Powiedz to na głos|Скажи голосом
+Sin conexión para entender la voz|No connection to understand your voice|Keine Verbindung für die Spracherkennung|Brak połączenia do rozpoznania głosu|Нет сети для распознавания голоса
+Falta el permiso del micrófono|The microphone isn’t allowed|Das Mikrofon ist nicht erlaubt|Brak zgody na mikrofon|Нет доступа к микрофону
+Este móvil no trae reconocimiento de voz|This phone has no speech recognition|Dieses Handy hat keine Spracherkennung|Ten telefon nie rozpoznaje mowy|В этом телефоне нет распознавания речи
+Buscar en esta playlist|Search this playlist|In dieser Playlist suchen|Szukaj w tej playliście|Поиск в этом плейлисте
+Buscar en la playlist|Search the playlist|In der Playlist suchen|Szukaj w playliście|Поиск в плейлисте
+«{name}» no está en esta playlist|“{name}” isn’t in this playlist|„{name}“ ist nicht in dieser Playlist|„{name}” nie ma na tej playliście|«{name}» нет в этом плейлисте
+Puedes buscarla en Spotify y YouTube Music.|You can look for it on Spotify and YouTube Music.|Du kannst auf Spotify und YouTube Music danach suchen.|Możesz poszukać w Spotify i YouTube Music.|Её можно поискать в Spotify и YouTube Music.
+Buscar fuera|Search outside|Außerhalb suchen|Szukaj poza nią|Искать вне плейлиста
+Trayendo la otra copia: esta canción cambia sola en cuanto llegue|Getting the other copy: this song switches by itself when it’s here|Die andere Version kommt: Dieser Song wechselt von selbst|Pobieram drugą wersję: ta piosenka przełączy się sama|Загружаю другую версию: эта песня переключится сама
+Spotify la entrega en unos {n} s: esta canción cambia sola|Spotify hands it over in about {n} s: this song switches by itself|Spotify liefert sie in etwa {n} s: Dieser Song wechselt von selbst|Spotify poda ją za około {n} s: ta piosenka przełączy się sama|Spotify отдаст её примерно через {n} с: эта песня переключится сама
+{format} · viene la de {name}|{format} · {name}’s is coming|{format} · {name} kommt gleich|{format} · zaraz będzie {name}|{format} · скоро из {name}
+Al agrandar la ventana|When the window is big|Bei großem Fenster|Gdy okno jest duże|В большом окне
+Se une|Joins together|Fügt sich zusammen|Łączy się|Объединяется
+Se une y sale la canción|Joins and shows the song|Fügt sich zusammen und zeigt den Titel|Łączy się i pokazuje utwór|Объединяется и показывает трек
+Desde qué ancho|From what width|Ab welcher Breite|Od jakiej szerokości|Начиная с ширины
+Maximizada también cuenta. El reproductor ocupa todo el ancho y los paneles van a un lado.|Maximized counts too. The player takes the whole width and panels go to one side.|Maximiert zählt auch. Der Player nimmt die ganze Breite ein und Bereiche liegen an der Seite.|Zmaksymalizowane też się liczy. Odtwarzacz zajmuje całą szerokość, a panele są z boku.|Развёрнутое окно тоже считается. Плеер занимает всю ширину, а панели — сбоку.
+Con la ventana grande se une a lo demás: se cambia en «Mini y ventanas».|In a big window it joins the rest: change it in “Mini and windows”.|In einem großen Fenster fügt es sich an: änderbar unter „Mini und Fenster“.|W dużym oknie łączy się z resztą: zmienisz to w „Mini i okna”.|В большом окне он объединяется с остальным: меняется в «Мини и окна».
+Color por color|Color by color|Farbe für Farbe|Kolor po kolorze|Цвет за цветом
+Textos suaves|Soft text|Sanfter Text|Łagodny tekst|Мягкий текст
+Textos tenues|Faint text|Blasser Text|Blady tekst|Бледный текст
+Iconos|Icons|Symbole|Ikony|Значки
+Tarjetas|Cards|Karten|Karty|Карточки
+Botones|Buttons|Tasten|Przyciski|Кнопки
+Texto de los botones|Button text|Tastentext|Tekst przycisków|Текст кнопок
+Botón encendido|Active button|Aktive Taste|Aktywny przycisk|Активная кнопка
+Su texto|Its text|Ihr Text|Jego tekst|Её текст
+Botón de reproducir|Play button|Wiedergabetaste|Przycisk odtwarzania|Кнопка воспроизведения
+Su dibujo|Its icon|Ihr Symbol|Jego ikona|Её значок
+Claridad|Lightness|Helligkeit|Jasność|Яркость
+Este, como venía|Reset this one|Diese zurücksetzen|Przywróć ten|Сбросить этот
+Todos, como venían|Reset all|Alle zurücksetzen|Przywróć wszystkie|Сбросить все
+Ritmo|Tempo|Tempo|Tempo|Темп
+Spotify no entrega esta canción: sigue con la de YouTube|Spotify won't provide this song: YouTube's keeps playing|Spotify liefert diesen Song nicht: Es läuft weiter von YouTube|Spotify nie udostępnia tego utworu: gra dalej z YouTube|Spotify не отдаёт эту песню: дальше играет с YouTube
+Buscar una opción|Search settings|Einstellung suchen|Szukaj opcji|Найти настройку
+No hay ninguna opción con ese nombre.|No setting has that name.|Keine Einstellung mit diesem Namen.|Nie ma opcji o tej nazwie.|Нет настройки с таким названием.
+Atajos desde cualquier programa|Shortcuts from any program|Kürzel in jedem Programm|Skróty z każdego programu|Клавиши из любой программы
+Ctrl + Alt + Mayús|Ctrl + Alt + Shift|Strg + Alt + Umschalt|Ctrl + Alt + Shift|Ctrl + Alt + Shift
+Ctrl + Mayús|Ctrl + Shift|Strg + Umschalt|Ctrl + Shift|Ctrl + Shift
+Con Espacio, pausar. ← y →, cambiar de canción. ↑ y ↓, volumen. L, me gusta. M, mini reproductor.|Space pauses. ← and → change song. ↑ and ↓ change the volume. L likes it. M opens the mini player.|Leertaste: Pause. ← und →: Song wechseln. ↑ und ↓: Lautstärke. L: Gefällt mir. M: Mini-Player.|Spacja: pauza. ← i →: zmiana utworu. ↑ i ↓: głośność. L: polubienie. M: miniodtwarzacz.|Пробел: пауза. ← и →: другая песня. ↑ и ↓: громкость. L: нравится. M: мини-плеер.
+Otro programa ya usa alguna de estas combinaciones: prueba con otra.|Another program already uses some of these: try others.|Ein anderes Programm nutzt einige davon: Probiere andere.|Inny program używa już części z nich: wybierz inne.|Другая программа уже занимает часть из них: выберите другие.
+Unir cada canción con la siguiente|Blend each song into the next|Songs ineinander übergehen lassen|Łącz utwory ze sobą|Плавный переход между песнями
+Escribe su dirección y su puerto, como 127.0.0.1:8080.|Type its address and port, like 127.0.0.1:8080.|Adresse und Port eingeben, z. B. 127.0.0.1:8080.|Wpisz adres i port, np. 127.0.0.1:8080.|Введите адрес и порт, например 127.0.0.1:8080.
+Se usa al volver a abrir RustifYT. Spotify Connect y la ventana de Google van aparte.|Used the next time RustifYT opens. Spotify Connect and Google's window don't go through it.|Gilt ab dem nächsten Start von RustifYT. Spotify Connect und das Google-Fenster laufen nicht darüber.|Działa od następnego uruchomienia RustifYT. Spotify Connect i okno Google go nie używają.|Заработает при следующем запуске RustifYT. Spotify Connect и окно Google идут напрямую.
+Foto y logo|Photo and logo|Foto und Logo|Zdjęcie i logo|Фото и логотип
+Solo fotos|Photos only|Nur Fotos|Tylko zdjęcia|Только фото
+Solo logos|Logos only|Nur Logos|Tylko loga|Только логотипы
+Repetir un trozo|Repeat a part|Abschnitt wiederholen|Powtarzaj fragment|Повторять отрывок
+Empieza aquí|Starts here|Beginnt hier|Początek tutaj|Начало здесь
+Acaba aquí|Ends here|Endet hier|Koniec tutaj|Конец здесь
+Dejar de repetir|Stop repeating|Nicht mehr wiederholen|Przestań powtarzać|Не повторять
+Ese archivo no es una canción que se pueda oír|That file isn't a song that can be played|Diese Datei ist kein abspielbarer Song|Tego pliku nie da się odtworzyć jako utworu|Этот файл нельзя воспроизвести как песню
+Con la canción|With the song|Mit dem Titel|Z utworem|С песней
+Solo mientras suena|Only while it plays|Nur während der Wiedergabe|Tylko podczas odtwarzania|Только пока играет
+Se enciende al empezar la canción y se apaga al pausarla, cada una a su manera.|It lights up when the song starts and goes out when you pause it, each in its own way.|Sie leuchtet mit dem Titel auf und erlischt beim Pausieren, jede auf ihre Art.|Zapala się, gdy utwór rusza, i gaśnie po pauzie, każda na swój sposób.|Загорается с началом песни и гаснет на паузе, каждая по-своему.
+Lo que tarda en irse|How long it takes to leave|Dauer des Verschwindens|Czas znikania|Как долго исчезает
+Ver cómo se va|See how it leaves|Verschwinden ansehen|Zobacz, jak znika|Показать исчезновение
+Así en todos los sitios|Like this everywhere|Überall so|Tak wszędzie|Так везде
+Todas siguen a la canción|All of them follow the song|Alle folgen dem Titel|Wszystkie podążają za utworem|Все следуют за песней
+Hola|Hi|Hallo|Cześć|Привет
+Más como {artist}|More like {artist}|Mehr wie {artist}|Więcej jak {artist}|Больше как {artist}
+¿Te pongo algo en la línea de {artist}, o prefieres otra cosa?|Shall I play something along the lines of {artist}, or something else?|Soll ich etwas in Richtung {artist} spielen, oder lieber etwas anderes?|Puścić coś w stylu {artist}, czy wolisz coś innego?|Поставить что-нибудь в духе {artist} или другое?
+¿Te pongo algo para empezar? También puedes decirme un artista o cómo te sientes.|Shall I put something on to start? You can also tell me an artist or how you feel.|Soll ich etwas zum Start spielen? Du kannst mir auch einen Künstler oder deine Stimmung nennen.|Włączyć coś na początek? Możesz też podać artystę albo nastrój.|Поставить что-нибудь для начала? Можно назвать исполнителя или настроение.
+Muy bien, con ganas de poner música.|Great, and keen to play some music.|Sehr gut, und bereit für Musik.|Świetnie, mam ochotę coś zagrać.|Отлично, хочется поставить музыку.
+Para eso estoy. Dime cuando quieras cambiar de aires.|That's what I'm here for. Tell me when you want a change.|Dafür bin ich da. Sag, wenn du etwas anderes willst.|Po to jestem. Daj znać, gdy zechcesz zmiany.|Для этого я и здесь. Скажи, когда захочешь сменить настроение.
+Soy tu DJ. Pídeme un artista, una canción, un género o un ánimo, y yo armo la lista.|I'm your DJ. Ask me for an artist, a song, a genre or a mood, and I'll build the set.|Ich bin dein DJ. Nenne mir Künstler, Song, Genre oder Stimmung, und ich stelle das Set zusammen.|Jestem twoim DJ-em. Podaj artystę, utwór, gatunek lub nastrój, a ułożę listę.|Я твой диджей. Назови артиста, песню, жанр или настроение, и я соберу подборку.
+Vale. ¿Qué te apetece entonces?|Okay. What do you feel like, then?|Okay. Worauf hast du dann Lust?|Dobrze. Na co więc masz ochotę?|Хорошо. Чего тогда хочется?
+Cápsula|Capsule|Kapsel|Kapsułka|Капсула
+Completo|Full|Komplett|Pełny|Полный
+Poner el reproductor en la pantalla de inicio|Put the player on the home screen|Player auf den Startbildschirm legen|Dodaj odtwarzacz do ekranu głównego|Добавить плеер на главный экран
+Traer mis cosas de la PC|Bring my things from the computer|Meine Sachen vom PC holen|Pobierz moje rzeczy z komputera|Перенести мои данные с ПК
+Pasar mis cosas al celular|Send my things to the phone|Meine Sachen aufs Handy übertragen|Przenieś moje rzeczy na telefon|Передать мои данные на телефон
+En el celular abre Ajustes, «Traer mis cosas de la PC», y escribe este código. Los dos en el mismo wifi.|On the phone open Settings, “Bring my things from the computer”, and type this code. Both on the same Wi-Fi.|Öffne am Handy die Einstellungen, „Meine Sachen vom PC holen“, und gib diesen Code ein. Beide im selben WLAN.|W telefonie otwórz Ustawienia, „Pobierz moje rzeczy z komputera”, i wpisz ten kod. Oba w tej samej sieci Wi-Fi.|На телефоне откройте настройки, «Перенести мои данные с ПК», и введите этот код. Оба в одной сети Wi-Fi.
+Si no lo encuentra, escribe allí esta dirección: {at}|If it can't find it, type this address there: {at}|Falls er ihn nicht findet, gib dort diese Adresse ein: {at}|Jeśli go nie znajdzie, wpisz tam ten adres: {at}|Если не находится, введите там этот адрес: {at}
+Si Windows pregunta, permite el acceso en redes privadas.|If Windows asks, allow access on private networks.|Falls Windows fragt, erlaube den Zugriff in privaten Netzwerken.|Jeśli Windows zapyta, zezwól na dostęp w sieciach prywatnych.|Если Windows спросит, разрешите доступ в частных сетях.
+Caduca en {s} segundos.|Expires in {s} seconds.|Läuft in {s} Sekunden ab.|Wygaśnie za {s} s.|Истечёт через {s} с.
+Buscando tu PC…|Looking for your computer…|Suche deinen PC…|Szukam komputera…|Ищу ваш ПК…
+En la PC abre Ajustes y pulsa «Vincular el celular». Spotify se conecta aquí con su propio código.|On the computer open Settings and press “Link the phone”. Spotify signs in here with its own code.|Öffne am PC die Einstellungen und drücke „Handy verbinden“. Spotify meldet sich hier mit eigenem Code an.|Na komputerze otwórz Ustawienia i naciśnij „Połącz telefon”. Spotify logujesz tutaj własnym kodem.|На ПК откройте настройки и нажмите «Связать телефон». В Spotify здесь вход по своему коду.
+Código de 8 números|8-digit code|8-stelliger Code|8-cyfrowy kod|Код из 8 цифр
+Dirección de la PC (solo si no la encuentra)|Computer's address (only if not found)|Adresse des PCs (nur falls nicht gefunden)|Adres komputera (tylko gdy go nie znajdzie)|Адрес ПК (только если не находится)
+Traer mis cosas|Bring my things|Meine Sachen holen|Pobierz moje rzeczy|Перенести
+Lleva tu cuenta de YouTube, tus playlists mixtas y tus estilos, directo por tu wifi.|Takes your YouTube account, mixed playlists and styles, straight over your Wi-Fi.|Überträgt dein YouTube-Konto, gemischte Playlists und Stile direkt über dein WLAN.|Przenosi konto YouTube, mieszane playlisty i style prosto przez Twoje Wi-Fi.|Переносит аккаунт YouTube, смешанные плейлисты и стили напрямую по вашей сети.
+Vincular el celular|Link the phone|Handy verbinden|Połącz telefon|Связать телефон
+El código caducó. Pide otro.|The code expired. Get another.|Der Code ist abgelaufen. Hol einen neuen.|Kod wygasł. Wygeneruj nowy.|Код истёк. Получите новый.
+Listo: tu celular ya tiene tus cosas.|Done: your phone has your things now.|Fertig: Dein Handy hat jetzt deine Sachen.|Gotowe: telefon ma już Twoje rzeczy.|Готово: всё уже на телефоне.
+Demasiados códigos equivocados. Pide otro.|Too many wrong codes. Get another.|Zu viele falsche Codes. Hol einen neuen.|Za dużo błędnych kodów. Wygeneruj nowy.|Слишком много неверных кодов. Получите новый.
+No se pudo abrir la conexión en este equipo.|Couldn't open the connection on this computer.|Die Verbindung ließ sich auf diesem Gerät nicht öffnen.|Nie udało się otworzyć połączenia na tym komputerze.|Не удалось открыть соединение на этом компьютере.
+El código tiene 8 números.|The code has 8 digits.|Der Code hat 8 Ziffern.|Kod ma 8 cyfr.|В коде 8 цифр.
+No encuentro tu PC. Usa el mismo wifi, o escribe la dirección que muestra.|Can't find your computer. Use the same Wi-Fi, or type the address it shows.|PC nicht gefunden. Nutze dasselbe WLAN oder gib die angezeigte Adresse ein.|Nie znajduję komputera. Użyj tej samej sieci albo wpisz pokazany adres.|ПК не найден. Подключитесь к той же сети или введите показанный адрес.
+Lo que llegó no se entiende. Actualiza las dos apps.|What arrived can't be read. Update both apps.|Das Empfangene ist unlesbar. Aktualisiere beide Apps.|Nie można odczytać danych. Zaktualizuj obie aplikacje.|Полученное не читается. Обновите оба приложения.
+Ese no es el código.|That's not the code.|Das ist nicht der Code.|To nie ten kod.|Это не тот код.
+Se cortó la conexión. Inténtalo otra vez.|The connection dropped. Try again.|Verbindung abgebrochen. Versuch es noch einmal.|Połączenie przerwane. Spróbuj ponownie.|Соединение прервалось. Попробуйте ещё раз.
+Listo: llegaron tu cuenta de YouTube, tus playlists y tus estilos.|Done: your YouTube account, playlists and styles arrived.|Fertig: YouTube-Konto, Playlists und Stile sind da.|Gotowe: dotarły konto YouTube, playlisty i style.|Готово: аккаунт YouTube, плейлисты и стили перенесены.
+Listo: llegaron tus playlists y tus estilos.|Done: your playlists and styles arrived.|Fertig: Playlists und Stile sind da.|Gotowe: dotarły playlisty i style.|Готово: плейлисты и стили перенесены.
+Ahorro automático con poca batería|Save automatically when the battery is low|Bei wenig Akku automatisch sparen|Oszczędzaj automatycznie przy słabej baterii|Экономить автоматически при низком заряде
+Botones de la barra de tareas|Taskbar buttons|Schaltflächen in der Taskleiste|Przyciski na pasku zadań|Кнопки на панели задач
+Los que salen al pasar el ratón por el icono de RustifYT. Caben siete.|The ones shown when you point at the RustifYT icon. Seven fit.|Sie erscheinen, wenn du auf das RustifYT-Symbol zeigst. Sieben passen.|Widoczne po najechaniu na ikonę RustifYT. Mieści się siedem.|Появляются при наведении на значок RustifYT. Помещается семь.
+Caben siete: quita uno primero|Seven fit: remove one first|Sieben passen: entferne zuerst eine|Mieści się siedem: najpierw usuń jeden|Помещается семь: сначала уберите одну
+Repetir|Repeat|Wiederholen|Powtarzaj|Повтор
+Audífonos y oído|Headphones and hearing|Kopfhörer und Gehör|Słuchawki i słuch|Наушники и слух
+Como en altavoces (para audífonos)|Like speakers (for headphones)|Wie Lautsprecher (für Kopfhörer)|Jak z głośników (dla słuchawek)|Как из колонок (для наушников)
+Modo noche: sin sobresaltos|Night mode: no sudden jumps|Nachtmodus: keine lauten Spitzen|Tryb nocny: bez nagłych skoków|Ночной режим: без резких скачков
+Graves y brillo a volumen bajo|Bass and sparkle at low volume|Bass und Glanz bei leiser Wiedergabe|Bas i blask przy cichym graniu|Бас и яркость на малой громкости
+Sonido mono|Mono sound|Mono-Ton|Dźwięk mono|Моно-звук
+Equilibrio entre oídos|Balance between ears|Balance zwischen den Ohren|Balans między uszami|Баланс между ушами
+Izq. 60|Left 60|Links 60|Lewo 60|Лево 60
+Izq. 30|Left 30|Links 30|Lewo 30|Лево 30
+Der. 30|Right 30|Rechts 30|Prawo 30|Право 30
+Der. 60|Right 60|Rechts 60|Prawo 60|Право 60
+La música sale a {rate} kHz, con cálculo de 32 bits.|Music goes out at {rate} kHz, computed in 32 bits.|Die Musik wird mit {rate} kHz ausgegeben, in 32 Bit berechnet.|Muzyka wychodzi w {rate} kHz, liczona w 32 bitach.|Музыка выводится на {rate} кГц, расчёт в 32 битах.
+La calidad de tus audífonos (24 bits, 96 kHz o más) se elige en Windows; RustifYT usa la que pongas.|Your headphones' quality (24 bit, 96 kHz or more) is chosen in Windows; RustifYT uses what you set.|Die Qualität deiner Kopfhörer (24 Bit, 96 kHz oder mehr) wird in Windows gewählt; RustifYT nutzt, was du einstellst.|Jakość słuchawek (24 bity, 96 kHz i więcej) wybiera się w Windows; RustifYT używa tej, którą ustawisz.|Качество наушников (24 бита, 96 кГц и выше) выбирается в Windows; RustifYT использует то, что вы зададите.
+Abrir los ajustes de sonido de Windows|Open Windows sound settings|Windows-Soundeinstellungen öffnen|Otwórz ustawienia dźwięku Windows|Открыть настройки звука Windows
+Llave de GitHub (si el repositorio es privado)|GitHub key (if the repository is private)|GitHub-Schlüssel (bei privatem Repository)|Klucz GitHub (gdy repozytorium jest prywatne)|Ключ GitHub (если репозиторий приватный)
+Ya hay una llave guardada. Al vincular el celular se le pasa sola.|A key is already saved. Linking the phone passes it on.|Ein Schlüssel ist gespeichert. Beim Koppeln geht er ans Handy.|Klucz jest zapisany. Przy łączeniu trafi na telefon.|Ключ сохранён. При связывании он перейдёт на телефон.

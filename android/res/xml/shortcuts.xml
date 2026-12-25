@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="dj" android:enabled="true" android:icon="@drawable/wave" android:shortcutShortLabel="@string/go_dj">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.rustifyt" android:targetClass="app.rustifyt.MainActivity" android:data="rustifyt://dj" />
+    </shortcut>
+    <shortcut android:shortcutId="search" android:enabled="true" android:icon="@drawable/wave" android:shortcutShortLabel="@string/go_search">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.rustifyt" android:targetClass="app.rustifyt.MainActivity" android:data="rustifyt://search" />
+    </shortcut>
+    <shortcut android:shortcutId="liked" android:enabled="true" android:icon="@drawable/heart_on" android:shortcutShortLabel="@string/go_liked">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.rustifyt" android:targetClass="app.rustifyt.MainActivity" android:data="rustifyt://liked" />
+    </shortcut>
+    <shortcut android:shortcutId="shazam" android:enabled="true" android:icon="@drawable/wave" android:shortcutShortLabel="@string/go_shazam">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.rustifyt" android:targetClass="app.rustifyt.MainActivity" android:data="rustifyt://shazam" />
+    </shortcut>
+</shortcuts>

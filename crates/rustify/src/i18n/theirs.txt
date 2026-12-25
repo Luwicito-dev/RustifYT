@@ -1,0 +1,69 @@
+# Texts written in English: en|es|de|pl|ru
+Releasing music since {y}, with {count} albums, EPs, singles or remixes on Spotify worldwide.|Publica música desde {y}, con {count} álbumes, EP, sencillos o remixes en Spotify.|Veröffentlicht Musik seit {y}, mit {count} Alben, EPs, Singles oder Remixes auf Spotify.|Wydaje muzykę od {y}, w Spotify: {count} albumów, EP, singli lub remiksów.|Выпускает музыку с {y}, в Spotify альбомов, EP, синглов и ремиксов: {count}.
+With {count} albums, EPs, singles or remixes available on Spotify worldwide.|Con {count} álbumes, EP, sencillos o remixes en Spotify.|Mit {count} Alben, EPs, Singles oder Remixes auf Spotify.|W Spotify: {count} albumów, EP, singli lub remiksów.|В Spotify альбомов, EP, синглов и ремиксов: {count}.
+Added to Liked Songs|Añadida a Canciones que te gustan|Zu Lieblingssongs hinzugefügt|Dodano do polubionych|Добавлено в любимые треки
+Removed from Liked Songs|Quitada de Canciones que te gustan|Aus Lieblingssongs entfernt|Usunięto z polubionych|Убрано из любимых треков
+Unfollowed|Has dejado de seguir|Nicht mehr gefolgt|Przestano obserwować|Подписка отменена
+Saved to Your Library|Guardado en tu biblioteca|In deiner Bibliothek gespeichert|Zapisano w bibliotece|Сохранено в медиатеке
+Removed from Your Library|Quitado de tu biblioteca|Aus deiner Bibliothek entfernt|Usunięto z biblioteki|Убрано из медиатеки
+Pinned|Fijado|Angeheftet|Przypięto|Закреплено
+Unpinned|Ya no está fijado|Gelöst|Odpięto|Откреплено
+Folder created|Carpeta creada|Ordner erstellt|Utworzono folder|Папка создана
+Playlist created|Lista creada|Playlist erstellt|Utworzono playlistę|Плейлист создан
+Changes saved|Cambios guardados|Änderungen gespeichert|Zapisano zmiany|Изменения сохранены
+Made public|Ahora es pública|Jetzt öffentlich|Teraz publiczna|Теперь открытый
+Made private|Ahora es privada|Jetzt privat|Teraz prywatna|Теперь закрытый
+Removed from library|Quitado de la biblioteca|Aus Bibliothek entfernt|Usunięto z biblioteki|Удалено из медиатеки
+Removed from playlist|Quitada de la lista|Aus Playlist entfernt|Usunięto z playlisty|Удалено из плейлиста
+Track moved|Canción movida|Titel verschoben|Przeniesiono utwór|Трек перемещён
+Playlist moved|Lista movida|Playlist verschoben|Przeniesiono playlistę|Плейлист перемещён
+Saving…|Guardando…|Wird gespeichert…|Zapisuję…|Сохранение…
+Wait for the current edit to finish|Espera a que termine el cambio actual|Warte, bis die aktuelle Änderung fertig ist|Poczekaj na zakończenie bieżącej zmiany|Дождитесь окончания текущего изменения
+Couldn’t save changes. Refreshing.|No se pudieron guardar los cambios. Actualizando.|Änderungen nicht gespeichert. Wird aktualisiert.|Nie udało się zapisać zmian. Odświeżam.|Не удалось сохранить изменения. Обновляем.
+Refreshing Liked Songs|Actualizando Canciones que te gustan|Lieblingssongs werden aktualisiert|Odświeżam polubione|Обновляем любимые треки
+Minimize window|Minimizar ventana|Fenster minimieren|Minimalizuj okno|Свернуть окно
+Maximize window|Maximizar ventana|Fenster maximieren|Maksymalizuj okno|Развернуть окно
+Close window|Cerrar ventana|Fenster schließen|Zamknij okno|Закрыть окно
+Connect Spotify in Settings to open this.|Conecta Spotify en Ajustes para abrir esto.|Verbinde Spotify in den Einstellungen, um das zu öffnen.|Połącz Spotify w Ustawieniach, aby to otworzyć.|Подключите Spotify в настройках, чтобы открыть это.
+Connected|Conectado|Verbunden|Połączono|Подключено
+Click to sign in|Pulsa para iniciar sesión|Klicken zum Anmelden|Kliknij, aby się zalogować|Нажмите, чтобы войти
+Adds your playlists and its catalog|Añade tus listas y su catálogo|Fügt deine Playlists und den Katalog hinzu|Dodaje twoje playlisty i katalog|Добавляет ваши плейлисты и каталог
+Sign in|Iniciar sesión|Anmelden|Zaloguj się|Войти
+No Spotify? Use only YouTube Music|¿Sin Spotify? Usar solo YouTube Music|Kein Spotify? Nur YouTube Music nutzen|Nie masz Spotify? Użyj tylko YouTube Music|Нет Spotify? Только YouTube Music
+Google’s sign-in window needs Microsoft Edge WebView2. Install it from Microsoft’s page and try again.|La ventana de Google necesita Microsoft Edge WebView2. Instálalo desde la página de Microsoft y vuelve a intentarlo.|Das Google-Fenster benötigt Microsoft Edge WebView2. Installiere es von der Microsoft-Seite und versuche es erneut.|Okno Google wymaga Microsoft Edge WebView2. Zainstaluj je ze strony Microsoft i spróbuj ponownie.|Для окна Google нужен Microsoft Edge WebView2. Установите его с сайта Microsoft и попробуйте снова.
+Couldn’t link YouTube Music. Check your connection and try again.|No se pudo vincular YouTube Music. Revisa tu conexión y vuelve a intentarlo.|YouTube Music konnte nicht verknüpft werden. Prüfe deine Verbindung und versuche es erneut.|Nie udało się połączyć YouTube Music. Sprawdź połączenie i spróbuj ponownie.|Не удалось подключить YouTube Music. Проверьте соединение и попробуйте снова.
+Listen now|Escucha ahora|Jetzt anhören|Słuchaj teraz|Слушать сейчас
+Quick picks|Para empezar ya|Schnellauswahl|Szybki wybór|Быстрый выбор
+Listen again|Vuelve a escuchar|Erneut anhören|Posłuchaj ponownie|Послушать снова
+Mixed for you|Mezclas para ti|Für dich gemixt|Miksy dla ciebie|Миксы для вас
+Albums for you|Álbumes para ti|Alben für dich|Albumy dla ciebie|Альбомы для вас
+Recommended albums|Álbumes recomendados|Empfohlene Alben|Polecane albumy|Рекомендуемые альбомы
+New releases|Nuevos lanzamientos|Neuerscheinungen|Nowości|Новинки
+New releases for you|Nuevos lanzamientos para ti|Neuerscheinungen für dich|Nowości dla ciebie|Новинки для вас
+Song mixes|Mezclas de canciones|Titelmixe|Miksy utworów|Миксы треков
+Your mixes|Tus mezclas|Deine Mixe|Twoje miksy|Ваши миксы
+From the community|De la comunidad|Aus der Community|Od społeczności|От сообщества
+Trending community playlists|Listas de la comunidad en tendencia|Angesagte Community-Playlists|Popularne playlisty społeczności|Популярные плейлисты сообщества
+Featured playlists for you|Listas destacadas para ti|Ausgewählte Playlists für dich|Wybrane playlisty dla ciebie|Избранные плейлисты для вас
+Featured playlists|Listas destacadas|Ausgewählte Playlists|Wybrane playlisty|Избранные плейлисты
+Recommended playlists|Listas recomendadas|Empfohlene Playlists|Polecane playlisty|Рекомендуемые плейлисты
+Playlists for you|Listas para ti|Playlists für dich|Playlisty dla ciebie|Плейлисты для вас
+Covers and remixes|Versiones y remixes|Cover und Remixes|Covery i remiksy|Каверы и ремиксы
+Live performances|Actuaciones en directo|Live-Auftritte|Występy na żywo|Живые выступления
+Live performances for you|Directos para ti|Live-Auftritte für dich|Występy na żywo dla ciebie|Живые выступления для вас
+Long listens|Para escuchar largo rato|Zum langen Hören|Na długie słuchanie|Для долгого прослушивания
+Long listening|Para escuchar largo rato|Zum langen Hören|Na długie słuchanie|Для долгого прослушивания
+Forgotten favorites|Favoritas olvidadas|Vergessene Favoriten|Zapomniane ulubione|Забытое любимое
+From your library|De tu biblioteca|Aus deiner Bibliothek|Z twojej biblioteki|Из вашей медиатеки
+Recommended music videos|Vídeos recomendados|Empfohlene Musikvideos|Polecane teledyski|Рекомендуемые клипы
+Music videos for you|Vídeos para ti|Musikvideos für dich|Teledyski dla ciebie|Клипы для вас
+Trending songs|Canciones en tendencia|Angesagte Titel|Popularne utwory|Популярные треки
+Trending songs for you|En tendencia para ti|Angesagte Titel für dich|Popularne utwory dla ciebie|Популярные треки для вас
+Trending in Shorts|En tendencia en Shorts|Angesagt in Shorts|Popularne w Shorts|Популярное в Shorts
+Charts|Listas de éxitos|Charts|Listy przebojów|Чарты
+Today's hits|Éxitos de hoy|Hits von heute|Dzisiejsze przeboje|Хиты сегодня
+Shows for you|Pódcast para ti|Podcasts für dich|Podcasty dla ciebie|Подкасты для вас
+Music channels you may like|Canales que te pueden gustar|Kanäle, die dir gefallen könnten|Kanały, które mogą ci się spodobać|Каналы, которые могут понравиться
+Similar artists|Artistas parecidos|Ähnliche Künstler|Podobni artyści|Похожие исполнители
+Your daily discover|Tu descubrimiento diario|Deine tägliche Entdeckung|Twoje codzienne odkrycie|Ваше открытие дня
+Keep listening|Sigue escuchando|Weiterhören|Słuchaj dalej|Слушайте дальше

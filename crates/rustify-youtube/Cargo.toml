@@ -1,0 +1,47 @@
+[package]
+name = "rustify-youtube"
+version.workspace = true
+edition = "2024"
+# Ported from Aeri (ytm-rs), GPL-3.0-only: see LICENSE.
+license = "GPL-3.0-only"
+
+[dependencies]
+rustify-audio = { path = "../rustify-audio" }
+rustify-core = { path = "../rustify-core" }
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["time", "net"] }
+reqwest = { workspace = true, features = ["gzip"] }
+anyhow = "1"
+base64 = "0.22"
+bytes = "1"
+crossbeam-channel = "0.5"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+log = "0.4"
+rquickjs = "0.15"
+rusty-opus = "1.0.2"
+sha1 = "0.10"
+sha2 = "0.10"
+symphonia = { version = "0.5.4", default-features = false, features = ["aac", "isomp4", "mkv"] }
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+localzone = "0.3.1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+tao = "0.37.1"
+wry = "0.57"
+
+[target.'cfg(windows)'.dependencies]
+keyring = { version = "3.6.3", features = ["windows-native"] }
+windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3.6.3", features = ["apple-native"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3.6.3", features = ["sync-secret-service", "crypto-rust"] }
