@@ -319,6 +319,7 @@ impl Desk {
         }
         AudioCache::limit(prefs.audio_cache_limit_mb.clamp(64, 16384) * 1024 * 1024);
         rustify_core::data::freely(extra.data_freely);
+        rustify_core::data::shown(extra.connect_shown);
         let cache = AudioCache::default_dir();
         if !cfg!(test) {
             let cache = cache.clone();
@@ -416,14 +417,18 @@ impl Desk {
             d.last_home(&account);
             ready::of(&account);
         }
-        for r in [
-            Route::home(),
-            Route::Profile,
-            Route::library(),
-            Route::item(LIKED),
-            Route::Mixes,
-        ] {
+        // A computer brings all of it at once. A phone brings what is seen first, and the rest
+        // in its turn: together they stop the first touches and warm it up.
+        let (first, mut rest) = ([Route::home(), Route::library()], vec![Route::Mixes, Route::Profile, Route::item(LIKED)]);
+        for r in first {
             d.request(r, true)
+        }
+        if cfg!(target_os = "android") {
+            d.v.waiting = rest;
+        } else {
+            while let Some(r) = rest.pop() {
+                d.request(r, true)
+            }
         }
         if restore_for_account(&d.prefs.last_account, &account)
             && !d.prefs.last_track_uri.is_empty()
@@ -439,11 +444,14 @@ impl Desk {
                 d.v.restore = Some(r)
             }
         }
-        d.v.history_loading = true;
+        // Asked for when the search is opened.
+        d.v.history_loading = !cfg!(target_os = "android");
         d.v.transition = Transition::Reveal;
         d.v.transition_at = -1.;
         d.v.entered = -1.;
-        d.jobs.history();
+        if d.v.history_loading {
+            d.jobs.history();
+        }
         if !cfg!(test) {
             d.jobs.downloads();
         }
@@ -716,6 +724,25 @@ impl Desk {
         self.errors.remove(&r);
         self.loading.insert(r.clone(), self.serial);
         self.jobs.load(r, self.serial, kept.then_some(self.v.revision))
+    }
+    /// The next of what waited for the app to be open and still. Two seconds is the most that
+    /// something slow may hold it.
+    fn waiting_tick(&mut self, ctx: &mut Context) {
+        if self.v.waiting.is_empty() {
+            return;
+        }
+        if self.v.waited == 0. {
+            self.v.waited = ctx.time;
+        }
+        let since = ctx.time - self.v.waited;
+        if ctx.touch_moving() || since < if self.loading.is_empty() { 0.3 } else { 2. } {
+            return ctx.request_repaint_after(Duration::from_millis(300));
+        }
+        self.v.waited = ctx.time;
+        if let Some(r) = self.v.waiting.pop() {
+            self.ensure(&r);
+        }
+        ctx.request_repaint_after(Duration::from_millis(300));
     }
     /// What didn't load because there was no internet loads by itself when there is.
     fn retry_tick(&mut self, ctx: &mut Context) {
@@ -1637,6 +1664,7 @@ impl Desk {
         self.dj_tick(ctx);
         self.sleep_poll(Some(ctx));
         self.retry_tick(ctx);
+        self.waiting_tick(ctx);
         self.live_tick(ctx);
         self.moments_tick();
         self.peaks_tick();
@@ -1840,7 +1868,8 @@ impl Desk {
                             }
                         }
                         Err(e) => {
-                            if self.pages.contains_key(&r) {
+                            // On a phone the network comes and goes: what's there is still good.
+                            if self.pages.contains_key(&r) && !self.fingers() {
                                 ctx.toast(
                                     Some(Icon::Warning),
                                     tr("Couldn’t refresh. Showing the previous result."),

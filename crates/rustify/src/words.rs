@@ -1153,6 +1153,10 @@ impl Desk {
     /// Has the lyrics of the song being heard, and the next one's, ready before they're
     /// opened.
     pub fn lyrics_ahead(&mut self) {
+        // Nobody reads them with the phone away; only the best moments are told by them.
+        if rustify_core::data::is_away() && !self.extra.star_mode {
+            return;
+        }
         let a = self.audio.clone();
         let open = self.v.pane == Pane::Lyrics || self.v.expanded && self.v.stage.mode == 1 || self.floating(floats::Kind::Lyrics);
         self.v.sings |= open;

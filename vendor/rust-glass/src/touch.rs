@@ -240,13 +240,13 @@ impl Context {
                 self.touch.trail.clear();
                 self.touch.trail.push((time, at));
                 (self.touch.from, self.touch.at, self.touch.since) = (at, at, time);
-                if caught {
+                (self.touch.on, self.touch.over) = self.under(at);
+                if caught && self.claimed() != Some(Claim::All) {
                     // It stops what was running, and doesn't press what happened to be there.
                     let Mode::Run(axis) = self.touch.mode else { return };
                     self.touch.mode = Mode::Scroll(axis);
                     return;
                 }
-                (self.touch.on, self.touch.over) = self.under(at);
                 self.touch.lifts = self.claimed().is_none() && self.touch.old_holds.iter().chain(&self.touch.holds).any(|h| self.touch.on.is_some_and(|on| on.0 == *h));
                 self.touch.mode = Mode::Wait;
             }

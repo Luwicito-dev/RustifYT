@@ -135,6 +135,10 @@ impl Desk {
         }
         let first = ((ui.clip.top() - area.top()) / step - 1.).floor().max(0.) as usize;
         let last = (((ui.clip.bottom() - area.top()) / step + 1.).ceil().max(0.) as usize).min(n);
+        if phone && last > first && area.intersects(&ui.clip) {
+            let mid = ((ui.clip.center().y - area.top()) / step).clamp(0., (n - 1) as f32) as usize;
+            ui.ctx.grip_says(format!("{} / {n}", mid + 1));
+        }
         let seen = ui.opacity;
         for i in first..last {
             let src = order.map_or(i, |o| o.get(i).copied().unwrap_or(i));
@@ -892,7 +896,7 @@ impl Desk {
         for (place, name) in crate::places::ALL {
             let on = crate::places::has(place);
             if self.setting_switch(ui, name, on) {
-                if let Err(e) = crate::places::set(place, !on) {
+                if let Err(e) = if cfg!(test) { Ok(()) } else { crate::places::set(place, !on) } {
                     eprintln!("{name}: {e}");
                 }
             }
@@ -956,6 +960,14 @@ impl Desk {
         }
         if !self.extra.no_connect {
             para(ui, tr(&self.connect.status()));
+            if cfg!(target_os = "android") {
+                if self.setting_switch(ui, "Mostrar en Spotify lo que suena aquí", self.extra.connect_shown) {
+                    self.extra.connect_shown ^= true;
+                    rustify_core::data::shown(self.extra.connect_shown);
+                    self.save();
+                }
+                para(ui, "Tus otros equipos ven y controlan lo que suena, pero la app de Spotify también pone su propia tarjeta en las notificaciones y gasta más batería.");
+            }
         }
         let b = self.setting(ui, "Proxy");
         let r = ui.in_rect("proxy", b, |ui| {
@@ -1137,7 +1149,9 @@ impl Desk {
             para(ui, "La calidad de tus audífonos (24 bits, 96 kHz o más) se elige en Windows; RustifYT usa la que pongas.");
             let a = row(ui, 40.);
             if pill(ui, "windows-sound", a, "Abrir los ajustes de sonido de Windows", Some(Icon::Sliders), false) {
-                let _ = std::process::Command::new("explorer").arg("ms-settings:sound").spawn();
+                if !cfg!(test) {
+                    let _ = std::process::Command::new("explorer").arg("ms-settings:sound").spawn();
+                }
             }
         }
     }

@@ -939,6 +939,135 @@ async fn a_finger_carries_songs_and_writes_to_the_dj() {
     phone::set_edges([0.; 5]);
 }
 
+/// A finger that does anything at all, for a while: nothing may break or be left stuck.
+/// MONKEY is where it begins, to do the same again.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "GPU gallery, requires RUSTIFY_MIX_FIXTURE and synthetic credentials"]
+async fn a_finger_that_does_anything() {
+    use rust_glass::input::{Event, Event::Touch, TouchPhase::*};
+    let mut seed: u64 = std::env::var("MONKEY").ok().and_then(|n| n.parse().ok()).unwrap_or(1) * 0x9E37_79B9_7F4A_7C15;
+    let mut dice = move |n: usize| {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        (seed >> 11) as usize % n
+    };
+    let (mut host, mut app) = phone_host().await;
+    let (w, h) = (host.ctx.screen.width(), host.ctx.screen.height());
+    let end = Instant::now() + Duration::from_secs(45);
+    let (mut did, mut seen, mut slow) = (0, HashSet::new(), (0f32, String::new()));
+    while Instant::now() < end {
+        let a = vec2(dice(w as usize) as f32, dice(h as usize) as f32);
+        let what = dice(20);
+        // Said first: if it breaks, it's known where.
+        let place = format!("{:?} expanded {} pane {:?}", app.0.route, app.0.v.expanded, app.0.v.pane as u8);
+        let line = format!("{did}: {what} at {:.0},{:.0} in {place}", a.x, a.y);
+        std::fs::write(PathBuf::from(std::env::var_os("RUSTIFY_MIX_FIXTURE").unwrap()).join("last.txt"), &line).unwrap();
+        match what {
+            0..=9 => {
+                host.step(&mut app, 0.016, &[Touch(Down, a)]);
+                host.step(&mut app, 0.05, &[Touch(Up, a)]);
+            }
+            10..=15 => {
+                let to = vec2(dice(w as usize) as f32, dice(h as usize) as f32);
+                let n = 2 + dice(12);
+                host.step(&mut app, 0.016, &[Touch(Down, a)]);
+                for i in 1..=n {
+                    host.step(&mut app, 0.016, &[Touch(Move, a + (to - a) * (i as f32 / n as f32))]);
+                }
+                host.step(&mut app, 0.016, &[Touch(Up, to)]);
+            }
+            16 => {
+                host.step(&mut app, 0.016, &[Touch(Down, a)]);
+                host.settle(&mut app, 0.7);
+                host.step(&mut app, 0.016, &[Touch(Up, a)]);
+            }
+            17 => {
+                host.step(&mut app, 0.016, &[Event::Edit(dice(3), "ñu 🎵".into())]);
+            }
+            _ => {
+                host.step(&mut app, 0.016, &[Event::Back]);
+            }
+        }
+        for _ in 0..dice(14) {
+            host.step(&mut app, 0.016, &[]);
+            let ms = host.info.ui_ms;
+            if ms > slow.0 {
+                slow = (ms, line.clone());
+            }
+        }
+        for (r, y) in &app.0.v.scrolls {
+            assert!(y.is_finite(), "{r:?} is nowhere after {line}");
+        }
+        seen.insert(place);
+        did += 1;
+        // What the test has no network for doesn't pile up.
+        host.ctx.host_commands.clear();
+        if app.0.route != Route::home() && dice(60) == 0 {
+            app.0.go(Route::home());
+        }
+    }
+    // After all that a tap still opens a place.
+    app.0.v.menu = None;
+    println!("MONKEY {did} things in {} places, the slowest frame {:.0} ms at {}", seen.len(), slow.0, slow.1);
+}
+
+/// The bar at the edge comes while the page moves, and takes it as far as the finger goes.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "GPU gallery, requires RUSTIFY_MIX_FIXTURE and synthetic credentials"]
+async fn a_finger_takes_the_bar() {
+    use rust_glass::input::{Event::Touch, TouchPhase::*};
+    let (mut host, mut app) = phone_host().await;
+    let r = Route::item("spotify:playlist:l3");
+    let Some(Page::List(mut l)) = app.0.pages.get(&r).map(|p| p.as_ref().clone()) else { unreachable!() };
+    l.tracks = (0..516).map(|i| Track { uri: format!("spotify:track:big{i}"), title: format!("Canción {i}"), ..song(i % 12) }).collect();
+    l.total_tracks = 516;
+    app.0.pages.insert(r.clone(), Arc::new(Page::List(l)));
+    app.0.go(r.clone());
+    host.settle(&mut app, 1.);
+    let shot = |host: &Headless, name: &str| {
+        let dir = PathBuf::from(std::env::var_os("RUSTIFY_MIX_FIXTURE").unwrap());
+        image::RgbaImage::from_raw(1080, 2340, host.pixels()).unwrap().save(dir.join(name)).unwrap();
+    };
+    let at = |app: &Show| app.0.v.scrolls.get(&r).copied().unwrap_or(0.);
+    let x = host.ctx.screen.right() - 8.;
+    // At rest there's nothing there: the page is what moves, and the bar comes.
+    let mid = vec2(120., 500.);
+    host.step(&mut app, 0.016, &[Touch(Down, mid)]);
+    for n in 1..8 {
+        host.step(&mut app, 0.016, &[Touch(Move, mid - vec2(0., n as f32 * 9.))]);
+    }
+    for _ in 0..8 {
+        host.step(&mut app, 0.016, &[Touch(Move, mid - vec2(0., 63.))]);
+    }
+    host.step(&mut app, 0.016, &[Touch(Up, mid - vec2(0., 63.))]);
+    let from = at(&app);
+    assert!(from > 20. && from < 200., "{from}");
+    for _ in 0..12 {
+        host.step(&mut app, 0.016, &[]);
+    }
+    host.ctx.toast(Some(Icon::Headphones), "Sobra");
+    host.ctx.toast(Some(Icon::Queue), "Se añadió a la cola una canción con un nombre larguísimo que no cabe");
+    shot(&host, "bar-0.png");
+    // The bar is at the top of the page still.
+    let y = app.0.v.frame.body.top() + 34.;
+    host.step(&mut app, 0.016, &[Touch(Down, vec2(x, y))]);
+    for n in 1..20 {
+        host.step(&mut app, 0.016, &[Touch(Move, vec2(x, y + n as f32 * 12.))]);
+    }
+    for _ in 0..30 {
+        host.step(&mut app, 0.016, &[]);
+    }
+    shot(&host, "bar-1.png");
+    let far = at(&app);
+    assert!(far > 8000., "{far}");
+    assert!(app.0.route == r && app.0.v.carry.is_none());
+    host.step(&mut app, 0.016, &[Touch(Up, vec2(x, y + 228.))]);
+    host.settle(&mut app, 3.);
+    assert!((at(&app) - far).abs() < 2., "it stays where it was left");
+    shot(&host, "bar-2.png");
+}
+
 /// A shelf goes with the finger and rests on whole cards, with no arrows to press.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "GPU gallery, requires RUSTIFY_MIX_FIXTURE and synthetic credentials"]

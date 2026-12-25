@@ -859,9 +859,10 @@ struct ImageEntry {
     blur: ImageId,
 }
 // Base RGBA surfaces, before GPU mipmaps. Keep visible covers through transitions.
-const ART_BUDGET: usize = 160 * 1024 * 1024;
-const MOST_ART: usize = 480;
-const MAX_PENDING_ART: usize = 48;
+const PHONE: bool = cfg!(target_os = "android");
+const ART_BUDGET: usize = if PHONE { 72 } else { 160 } * 1024 * 1024;
+const MOST_ART: usize = if PHONE { 220 } else { 480 };
+const MAX_PENDING_ART: usize = if PHONE { 16 } else { 48 };
 
 /// A decoded cover: size, pixels, main color and its blurred version.
 pub type Picture = Option<(u32, u32, Vec<u8>, u32, Vec<u8>)>;
@@ -897,7 +898,8 @@ impl Art {
             e.seen = ctx.frame;
             return Some((e.id, e.born, e.aspect));
         }
-        if self.reserve(&url, ctx.time, false) {
+        // What goes by in a hurry isn't seen: it's brought where it stops.
+        if !ctx.rush && self.reserve(&url, ctx.time, false) {
             jobs.image(url, false);
         }
         None

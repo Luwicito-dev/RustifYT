@@ -98,7 +98,7 @@ impl Desk {
             self.save();
             ask("codec_link", "");
         }
-        if now.there() && !now.name.is_empty() && (now.who != was.who || now.name != was.name) {
+        if !self.fingers() && now.there() && !now.name.is_empty() && (now.who != was.who || now.name != was.name) {
             ctx.toast(Some(Icon::Headphones), &format!("{}  ·  {}", now.who, now.line()));
         }
     }

@@ -100,6 +100,7 @@ impl Desk {
                 .height(ui.available_height())
                 .fade(14., 36.)
                 .insets(top, self.v.frame.low)
+                .grip(self.v.phone)
                 .show(ui, |ui| {
                     ui.spacing = 10.;
                     self.page(ui, route, p)
@@ -279,8 +280,9 @@ impl Desk {
                     meta = format!("{}   ·   {meta}", if l.owner == "You" { "Tuya" } else { &l.owner });
                 }
                 let own = !liked && l.owner == "You" && !l.uri.ends_with(YOUR_EPISODES_PLAYLIST_ID);
-                let ask = own && l.description.is_empty();
-                let about = if ask { tr("Añadir una descripción").to_owned() } else { strip_html(&l.description) };
+                // In a phone the cover is pressed for it: a line that is always there takes the place of a song.
+                let ask = own && l.description.is_empty() && !self.v.phone;
+                let about = if ask { tr("Añadir una descripción").to_owned() } else { strip_html(&l.description).trim().to_owned() };
                 let lines = if about.is_empty() { 0 } else if ui.available_width() > 720. { 2 } else { 1 };
                 let cover = self.hero_with(
                     ui,
@@ -379,7 +381,12 @@ impl Desk {
                 if self.v.find.whole.take().is_some() {
                     return;
                 }
-                let title = if liked { "Por lo que te gusta, de otras personas" } else { "Playlists parecidas de otras personas" };
+                let title = match (liked, self.v.phone) {
+                    (true, false) => "Por lo que te gusta, de otras personas",
+                    (true, true) => "Por lo que te gusta",
+                    (false, false) => "Playlists parecidas de otras personas",
+                    (false, true) => "Playlists parecidas",
+                };
                 self.others_shelf(ui, &l.uri, title, if liked { "" } else { &l.title }, &l.tracks)
             }
             Page::Album(a) => {
@@ -927,6 +934,9 @@ impl Desk {
             s
         });
         let size = ui.layout_text(&shown, &style);
+        if self.v.phone {
+            at.x = cover.center().x - size.size.x * 0.5;
+        }
         let b = rect(at.x, at.y, size.size.x.max(40.), size.size.y);
         let (r, h) = hit(ui, "about", b, &words);
         ui.painter().text(at, &size, MUTED.lerp(WHITE, 0.25 + 0.6 * h));
@@ -1881,7 +1891,7 @@ impl Desk {
         }
         text(
             ui,
-            sub(header, 0., 0., header.width() - 96., 41.),
+            sub(header, 0., 0., header.width() - if self.v.phone { 0. } else { 96. }, 41.),
             &look::cased(label),
             23.,
             Weight::Bold,

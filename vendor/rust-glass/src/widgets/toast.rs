@@ -25,6 +25,13 @@ impl ToastState {
 
 pub(crate) fn show_toasts(ctx: &mut Context) {
     let mut list = ctx.take_toasts();
+    let low = ctx.toast_low;
+    if low.is_some() {
+        // Only the last one, without a line of them waiting.
+        let n = list.len();
+        list.drain(..n.saturating_sub(1));
+    }
+    let stays = if low.is_some() { 2.0 } else { 2.6 };
     if list.is_empty() {
         return;
     }
@@ -42,19 +49,34 @@ pub(crate) fn show_toasts(ctx: &mut Context) {
             t.key = (now * 1000.0) as u64 + i as u64;
         }
         let age = now - t.born.unwrap_or(now);
-        let show = age < 2.6 && i + 4 > n;
+        let show = age < stays && i + 4 > n;
         let tune = ctx.tuning(if show { Tuning::new(0.46, 0.70) } else { Tuning::new(0.30, 1.0) });
         moving |= t.t.step(show as u32 as f32, tune, ctx.dt);
         moving |= t.y.step_within(y, ctx.tuning(Tuning::SMOOTH), ctx.dt, POINTS);
         if show {
-            next_hide = next_hide.min(2.6 - age);
+            next_hide = next_hide.min(stays - age);
         }
-        let l = ctx.text.layout(&t.text, &TextStyle::new(14.0).weight(Weight::Semibold));
+        let style = TextStyle::new(if low.is_some() { 13.0 } else { 14.0 }).weight(Weight::Semibold);
+        let mut l = ctx.text.layout(&t.text, &style);
+        let most = ctx.screen.width() - 92.0;
+        if l.size.x > most {
+            // Never past the edges: in one line, up to the last whole word.
+            let mut said = t.text.as_str();
+            while l.size.x > most && let Some(at) = said.rfind(' ') {
+                said = said[..at].trim_end_matches([' ', ',', '.', '·', ':']);
+                l = ctx.text.layout(&format!("{said}…"), &style);
+            }
+        }
         let iw = if t.icon.is_some() { 28.0 } else { 0.0 };
-        let full = vec2(l.size.x + iw + 40.0, 46.0);
+        let full = if low.is_some() { vec2(l.size.x + iw + 30.0, 36.0) } else { vec2(l.size.x + iw + 40.0, 46.0) };
         // Starts as a small drop at the top edge.
         let size = vec2(lerp(46.0, full.x, t.t.value), lerp(34.0, full.y, t.t.value.min(1.1)));
         let cy = lerp(-30.0, t.y.value + 23.0, t.t.value);
+        let (cy, size) = match low {
+            // It comes up from the player, and goes back into it.
+            Some(low) => (ctx.screen.max.y - low - 22.0 + 16.0 * (1.0 - t.t.value), full * (0.86 + 0.14 * t.t.value.min(1.0)) * smoothstep(0.0, 0.25, t.t.value)),
+            None => (cy, size),
+        };
         let r = Rect::from_center_size(vec2(ctx.screen.center().x, cy), size.max(Vec2::splat(8.0)));
         shapes.push(GlassShape::new(r, Corner::Capsule));
         faces.push((r, l, t.icon, t.t.value, iw));
@@ -62,7 +84,7 @@ pub(crate) fn show_toasts(ctx: &mut Context) {
             y += 54.0;
         }
     }
-    list.retain(|t| t.born.is_some_and(|b| now - b < 2.6) || t.t.value > 0.01);
+    list.retain(|t| t.born.is_some_and(|b| now - b < stays) || t.t.value > 0.01);
     // A toast that rests needs no frames until it leaves.
     if moving || next_hide == f64::MAX {
         ctx.request_repaint();

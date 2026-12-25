@@ -300,12 +300,20 @@ impl Media {
         *held = (url.clone(), String::new());
         let (cover, jobs) = (self.cover.clone(), self.jobs.clone());
         tokio::spawn(async move {
-            let Some(data) = jobs.cover_file(&url).await else { return };
+            let Some(data) = jobs.cover_file(&url).await else {
+                // Without a network for a moment, the song isn't left grey to its end.
+                tokio::time::sleep(Duration::from_secs(10)).await;
+                let mut held = lock(&cover);
+                if held.0 == url {
+                    held.0.clear();
+                }
+                return;
+            };
             let _ = tokio::task::spawn_blocking(move || {
                 let Some(jpeg) = photo::cover(&data, url.contains("ytimg.com/")) else { return };
-                // Two in turns, so the one that's being read isn't written.
+                // In turns, so the one that's being read isn't written.
                 static TURN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-                let turn = TURN.fetch_add(1, std::sync::atomic::Ordering::Relaxed) % 4;
+                let turn = TURN.fetch_add(1, std::sync::atomic::Ordering::Relaxed) % 24;
                 let path = std::env::temp_dir().join(format!("cover{turn}.jpg"));
                 if std::fs::write(&path, jpeg).is_ok() {
                     let mut held = lock(&cover);
@@ -331,7 +339,8 @@ impl Media {
             "from": from,
             "title": song.title, "by": song.artist_names, "album": song.album.as_ref().map_or("", |a| a.name.as_str()),
             "art": self.picture(&song.art), "long": a.duration_ms, "playing": on, "loading": a.audio_loading,
-            "loved": self.loved, "adored": self.adored, "shuffle": a.shuffle, "love": tr("Like"), "mix": tr("Shuffle"),
+            "loved": self.loved, "adored": self.adored, "shuffle": a.shuffle, "magic": a.magic, "picked": a.magic && a.suggested.contains(&song.uri),
+            "love": tr("Like"), "mix": tr(if a.magic { "Aleatorio mágico" } else { "Shuffle" }),
             "say_back": tr("Previous"), "say_next": tr("Next"), "say_play": tr("Play"), "say_pause": tr("Pause"),
         });
         let text = said.to_string();

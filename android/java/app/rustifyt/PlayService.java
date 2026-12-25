@@ -38,12 +38,15 @@ public final class PlayService extends Service {
     private boolean focused, resume, playing, front;
     private String shown = "";
     private Bitmap cover;
-    private String coverAt = "";
+    private String coverAt = "", told = "";
+    /** When it was said where the song goes: it goes on from there. */
+    private static long since;
 
     /** The song and how it goes. */
     static void say(MainActivity a, String with) {
         try {
             now = new JSONObject(with);
+            since = SystemClock.elapsedRealtime();
         } catch (JSONException e) {
             return;
         }
@@ -58,6 +61,13 @@ public final class PlayService extends Service {
                 android.util.Log.w("RustifYT", "service", e);
             }
         }
+    }
+
+    /** It may be seen now, and what was said before wasn't. */
+    static void again() {
+        if (self == null || now == null) return;
+        self.shown = "";
+        self.show();
     }
 
     static boolean tell(Context c) {
@@ -97,6 +107,7 @@ public final class PlayService extends Service {
         if (now == null || self == null) return;
         try {
             now.put("at", Long.parseLong(ms));
+            since = SystemClock.elapsedRealtime();
         } catch (JSONException | NumberFormatException e) {
             return;
         }
@@ -175,6 +186,15 @@ public final class PlayService extends Service {
     @Override
     public int onStartCommand(Intent i, int flags, int id) {
         String press = i == null ? null : i.getStringExtra("press");
+        if (Bridge.main == null) {
+            // Android closed the app while it rested and only this is left: there's no music to
+            // move. The card goes, and the widget opens the app.
+            startForeground(1, new Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.wave).setContentTitle("RustifYT").setContentIntent(open()).build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            Widget.asleep(this);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         if (press != null) Bridge.event("media", press);
         // Whoever starts it this way has to be told each time that it is in front.
         front = false;
@@ -191,6 +211,13 @@ public final class PlayService extends Service {
         return new Notification.Action.Builder(Icon.createWithResource(this, icon), name, p).build();
     }
 
+    /** In order, shuffled, magic, or a song that magic itself brought. */
+    private static int mix() {
+        if (!now.optBoolean("shuffle")) return R.drawable.shuffle;
+        if (!now.optBoolean("magic")) return R.drawable.shuffle_on;
+        return now.optBoolean("picked") ? R.drawable.magic_pick : R.drawable.magic;
+    }
+
     private void state() {
         boolean loved = now.optBoolean("loved");
         long can = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP
@@ -198,9 +225,9 @@ public final class PlayService extends Service {
         int is = playing ? now.optBoolean("loading") ? PlaybackState.STATE_BUFFERING : PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED;
         session.setPlaybackState(new PlaybackState.Builder()
             .setActions(can)
-            .setState(is, now.optLong("at"), playing ? (float) now.optDouble("speed", 1) : 0, SystemClock.elapsedRealtime())
-            .addCustomAction(new PlaybackState.CustomAction.Builder("love", now.optString("love"), loved ? R.drawable.heart_on : R.drawable.heart).build())
-            .addCustomAction(new PlaybackState.CustomAction.Builder("magic", now.optString("mix"), now.optBoolean("shuffle") ? R.drawable.shuffle_on : R.drawable.shuffle).build())
+            .setState(is, now.optLong("at"), playing ? (float) now.optDouble("speed", 1) : 0, since)
+            .addCustomAction(new PlaybackState.CustomAction.Builder("love", now.optString("love"), now.optBoolean("adored") ? R.drawable.heart_two : loved ? R.drawable.heart_on : R.drawable.heart).build())
+            .addCustomAction(new PlaybackState.CustomAction.Builder("magic", now.optString("mix"), mix()).build())
             .build());
     }
 
@@ -211,7 +238,8 @@ public final class PlayService extends Service {
         if (!art.equals(coverAt)) {
             Bitmap b = art.isEmpty() ? null : BitmapFactory.decodeFile(art);
             cover = b;
-            coverAt = art;
+            // One that couldn't be read is tried again.
+            coverAt = b == null ? "" : art;
         }
         if (playing && !focused) {
             focused = audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
@@ -221,6 +249,21 @@ public final class PlayService extends Service {
         else if (wake.isHeld()) wake.release();
         Bridge.UI.removeCallbacks(idle);
         if (!playing) Bridge.UI.postDelayed(idle, 30 * 60 * 1000L);
+        // The picture goes whole to other programs: only when there's something new in it.
+        String song = title + "\n" + by + "\n" + coverAt + now.optString("album") + now.optLong("long");
+        if (!song.equals(told)) {
+            told = song;
+            describe(title, by);
+        }
+        state();
+        String is = title + "\n" + by + "\n" + coverAt + playing + now.optString("from") + now.optBoolean("loved") + now.optBoolean("adored");
+        if (front && is.equals(shown)) return;
+        shown = is;
+        Widget.keep(this, now);
+        card(title, by);
+    }
+
+    private void describe(String title, String by) {
         MediaMetadata.Builder m = new MediaMetadata.Builder()
             .putString(MediaMetadata.METADATA_KEY_TITLE, title)
             .putString(MediaMetadata.METADATA_KEY_ARTIST, by)
@@ -228,10 +271,9 @@ public final class PlayService extends Service {
             .putLong(MediaMetadata.METADATA_KEY_DURATION, now.optLong("long"));
         if (cover != null) m.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, cover);
         session.setMetadata(m.build());
-        state();
-        String is = title + "\n" + by + "\n" + art + playing + now.optString("from") + now.optBoolean("loved") + now.optBoolean("adored");
-        if (front && is.equals(shown)) return;
-        shown = is;
+    }
+
+    private void card(String title, String by) {
         Widget.show(this, song(true));
         Notification.Builder n = new Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.wave)

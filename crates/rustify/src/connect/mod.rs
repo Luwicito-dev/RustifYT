@@ -806,6 +806,13 @@ pub struct Receiver {
     seen: bool,
 }
 
+/// A phone that is put away and plays nothing keeps no line open: the radio would never sleep.
+const RESTING: &str = "Resting";
+fn rests(player: &Player) -> bool {
+    let s = player.snapshot();
+    cfg!(target_os = "android") && rustify_core::data::is_away() && !s.is_playing() && !s.audio_loading
+}
+
 fn set_status(tx: &watch::Sender<ConnectState>, status: &str) {
     if tx.borrow().status != status {
         tx.send_modify(|s| s.status = status.into());
@@ -958,6 +965,14 @@ impl Receiver {
                                 _ = flag.changed() => None,
                                 r = link.listen(&jobs, &player, &tx, &mut publisher, &mut cmd_rx) => Some(r),
                             };
+                            if matches!(result, Some(Err(RESTING))) {
+                                diagnostic(RESTING, 0);
+                                let _ = timeout(Duration::from_secs(3), link.close()).await;
+                                while *flag.borrow() && rests(&player) {
+                                    tokio::time::sleep(Duration::from_secs(2)).await;
+                                }
+                                continue;
+                            }
                             let Some(result) = result else {
                                 diagnostic("Disabled", 0);
                                 let _ = timeout(Duration::from_secs(3), link.close()).await;
@@ -1204,6 +1219,7 @@ impl Link {
         let mut last_state = None;
         let mut last_key = String::new();
         let mut tracker = event_sender::PlayTracker::new();
+        let mut used = Instant::now();
         loop {
             let v = tokio::select! {
                 _ = heartbeat.tick() => {
@@ -1219,6 +1235,12 @@ impl Link {
                 _ = tick.tick() => {
                     if ping.is_some_and(|p| p.elapsed() > Duration::from_secs(10)) {
                         return Err("Dealer heartbeat timed out");
+                    }
+                    state.discreet = rustify_core::data::discreet();
+                    if !rests(player) {
+                        used = Instant::now();
+                    } else if used.elapsed() > Duration::from_secs(600) {
+                        return Err(RESTING);
                     }
                     let snapshot = player.snapshot();
                     if let Some(report) = tracker.observe(&snapshot, Instant::now(), timestamp()) {

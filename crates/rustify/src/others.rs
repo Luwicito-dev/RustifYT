@@ -59,7 +59,14 @@ impl Jobs {
                 }
             });
             let lists = futures_util::future::join_all(asked).await;
-            j.send(Event::Others(key, weave(lists, &own)));
+            let mut cards = weave(lists, &own);
+            for c in &mut cards {
+                // YouTube says how many times it was seen in English.
+                if let Some(n) = c.subtitle.strip_suffix(" views") {
+                    c.subtitle = tf("{n} vistas", &[("n", n)]);
+                }
+            }
+            j.send(Event::Others(key, cards));
         });
     }
 }
@@ -72,7 +79,7 @@ impl Desk {
     }
     /// The shelf, which looks for its lists the first time it's near.
     pub fn others_shelf(&mut self, ui: &mut Ui, key: &str, title: &str, own: &str, songs: &[Track]) {
-        let near = ui.next_pos().y < ui.clip.bottom() + 900.;
+        let near = ui.next_pos().y < ui.clip.bottom() + if self.fingers() { 120. } else { 900. };
         match self.v.others.0.get(key) {
             Some(Some(cards)) => {
                 let cards = cards.clone();
@@ -80,7 +87,11 @@ impl Desk {
             }
             Some(None) => (),
             None if near => {
-                let questions = questions(own, songs);
+                let mut questions = questions(own, songs);
+                if self.fingers() {
+                    // Two searches instead of six.
+                    questions.truncate(1);
+                }
                 if self.v.others.0.len() > 40 {
                     self.v.others.0.clear();
                 }

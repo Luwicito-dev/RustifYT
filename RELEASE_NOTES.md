@@ -1,9 +1,20 @@
-# RustifYT 1.0.0
+# RustifYT 1.0.1
 
 Spotify y YouTube Music en un solo reproductor de cristal.
 
 ## What’s new
 
+- En el celular, la tarjeta de música es la de RustifYT: la app de Spotify ya no pone la suya encima ni se queda despierta gastando batería.
+- Esa tarjeta lleva lo nuestro: aleatorio normal, mágico y un destello cuando la canción la eligió la magia; corazón doble en las que te encantan.
+- Barrita para recorrer listas largas de una vez: aparece al deslizar, se agarra con el dedo y dice por qué canción vas.
+- Con la app detrás gasta menos: no pide letras ni mira tu cuenta hasta que vuelves, y cierra su conexión con Spotify si no suena nada.
+- Avisos pequeños y de uno en uno, junto al reproductor, y solo los que hacen falta.
+- La app abre más ligera en el celular: trae primero lo que se ve y lo demás después, y no carga las portadas que pasan de largo.
+- Arreglado: los botones de la tarjeta y del widget fallaban si Android había cerrado la app para ahorrar; ahora el widget la abre y recuerda la última canción.
+- Arreglado: la línea de la canción saltaba atrás al pulsar un botón de la tarjeta, y una portada que fallaba se quedaba gris.
+- Arreglado: al volver a la app desde las recientes se abría otra vez el último enlace o acceso directo.
+- Arreglado: la cámara podía quedarse encendida al salir deprisa del lector de códigos QR.
+- Arreglado: tras dar permiso a las notificaciones, la tarjeta no salía hasta la canción siguiente.
 - En el celular ya se puede escribirle al DJ: el texto no se borra y se envía con la flecha o con Enter.
 - Mantener pulsada una canción solo sirve para moverla; el menú está en los tres puntos. Los carruseles se deslizan con el dedo.
 - El celular gasta mucho menos internet y batería: no descarga nada que no pidas, y las descargas esperan al wifi («Cuidar los datos móviles», en Ajustes).

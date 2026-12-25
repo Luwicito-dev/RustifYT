@@ -1119,3 +1119,8 @@ En cuanto responda, las descargas siguen solas.|As soon as it answers, downloads
 No pude descargarla.|I couldn’t download it.|Ich konnte es nicht herunterladen.|Nie udało się pobrać.|Не удалось скачать.
 Cuidar los datos móviles|Go easy on mobile data|Mobile Daten schonen|Oszczędzaj dane komórkowe|Беречь мобильный трафик
 Esperan al wifi para no gastar tus datos|Waiting for Wi-Fi to spare your data|Warten auf WLAN, um deine Daten zu schonen|Czekają na Wi-Fi, by oszczędzać dane|Ждут Wi-Fi, чтобы беречь трафик
+Playlists parecidas|Similar playlists|Ähnliche Playlists|Podobne playlisty|Похожие плейлисты
+Por lo que te gusta|Because of what you like|Nach deinem Geschmack|Na podstawie tego, co lubisz|По вашему вкусу
+Mostrar en Spotify lo que suena aquí|Show in Spotify what plays here|In Spotify zeigen, was hier läuft|Pokazuj w Spotify, co tu gra|Показывать в Spotify, что здесь играет
+Tus otros equipos ven y controlan lo que suena, pero la app de Spotify también pone su propia tarjeta en las notificaciones y gasta más batería.|Your other devices see and control what plays, but the Spotify app also adds its own card to the notifications and uses more battery.|Deine anderen Geräte sehen und steuern die Wiedergabe, aber die Spotify-App zeigt dann auch eine eigene Karte in den Benachrichtigungen und braucht mehr Akku.|Inne urządzenia widzą i sterują odtwarzaniem, ale aplikacja Spotify dodaje też własną kartę w powiadomieniach i zużywa więcej baterii.|Другие устройства видят и управляют воспроизведением, но приложение Spotify тоже добавляет свою карточку в уведомления и тратит больше заряда.
+{n} vistas|{n} views|{n} Aufrufe|{n} wyświetleń|{n} просмотров

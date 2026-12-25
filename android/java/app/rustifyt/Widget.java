@@ -34,12 +34,42 @@ public class Widget extends AppWidgetProvider {
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
         // Put there while a song plays, it shows it at once.
-        if (!PlayService.tell(c)) show(c, last);
+        if (!PlayService.tell(c)) show(c, kept(c));
     }
 
     @Override
     public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle options) {
         onUpdate(c, m, new int[] {id});
+    }
+
+    /** The last song, for when the phone starts again or Android closed the app. */
+    static void keep(Context c, org.json.JSONObject now) {
+        c.getSharedPreferences("widget", Context.MODE_PRIVATE).edit().putString("song", now.toString()).apply();
+    }
+
+    private static Song kept(Context c) {
+        if (!last.title.isEmpty()) return last;
+        Song s = new Song();
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(c.getSharedPreferences("widget", Context.MODE_PRIVATE).getString("song", "{}"));
+            s.title = o.optString("title");
+            s.by = o.optString("by");
+            s.from = o.optString("from");
+            s.liked = o.optBoolean("loved");
+            s.loved = o.optBoolean("adored");
+            String art = o.optString("art");
+            if (!art.isEmpty()) s.cover = android.graphics.BitmapFactory.decodeFile(art);
+        } catch (org.json.JSONException ignored) {
+            // Then without a song.
+        }
+        return s;
+    }
+
+    /** Nobody is there to move the music: the buttons open the app from now on. */
+    static void asleep(Context c) {
+        Song s = kept(c);
+        s.playing = s.running = false;
+        show(c, s);
     }
 
     static void show(Context c, Song s) {
@@ -276,7 +306,16 @@ public class Widget extends AppWidgetProvider {
         @Override
         public void onReceive(Context c, Intent i) {
             String what = i.getStringExtra("press");
-            if (Bridge.main != null && what != null) Bridge.event("media", what);
+            if (Bridge.main != null) {
+                if (what != null) Bridge.event("media", what);
+                return;
+            }
+            asleep(c);
+            try {
+                c.startActivity(new Intent(c, MainActivity.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (RuntimeException e) {
+                // Android may not let it: the next press opens it.
+            }
         }
     }
 }

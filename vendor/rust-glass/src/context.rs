@@ -348,6 +348,16 @@ pub struct Context {
     tilt: Vec2,
     scroll_energy: f32,
     toasts: Vec<crate::widgets::toast::ToastState>,
+    /// Small ones, one at a time, this far from the bottom, for a screen where
+    /// there's no room for more.
+    pub toast_low: Option<f32>,
+    /// Which messages are worth showing.
+    pub toast_worth: Option<fn(Option<crate::icon::Icon>) -> bool>,
+    /// The page goes by faster than anyone can look at it.
+    pub rush: bool,
+    /// Said by what scrolls in this frame, for the next one.
+    pub(crate) rushing: bool,
+    pub(crate) grip_label: String,
     open_popups: HashMap<Id, bool>,
     access: Access,
     drawn: Vec<usize>,
@@ -455,6 +465,11 @@ impl Context {
             tilt: Vec2::ZERO,
             scroll_energy: 0.0,
             toasts: Vec::new(),
+            toast_low: None,
+            toast_worth: None,
+            rush: false,
+            rushing: false,
+            grip_label: String::new(),
             open_popups: HashMap::new(),
             access: Access::default(),
             drawn: Vec::new(),
@@ -471,6 +486,7 @@ impl Context {
     /// [`Headless`](crate::headless::Headless) call it for you.
     pub fn begin_frame(&mut self, size: Vec2, ppp: f32, time: f64, events: &[Event]) {
         // A long idle gap must not turn into one huge animation step.
+        self.rush = std::mem::take(&mut self.rushing);
         self.dt = ((time - self.time) as f32).clamp(0.0, 1.0 / 24.0);
         self.time = time;
         self.frame += 1;
@@ -1423,8 +1439,16 @@ impl Context {
 
     /// Shows a short message at the top of the window for a few seconds.
     pub fn toast(&mut self, icon: Option<crate::icon::Icon>, text: impl AsRef<str>) {
+        if self.toast_worth.is_some_and(|worth| !worth(icon)) {
+            return;
+        }
         let text = crate::text::in_words(text.as_ref()).to_owned();
         self.toasts.push(crate::widgets::toast::ToastState::new(icon, text));
+    }
+    /// What the finger that holds the bar of a page reads beside it. See
+    /// [`ScrollArea::grip`](crate::widgets::scroll::ScrollArea::grip).
+    pub fn grip_says(&mut self, text: impl Into<String>) {
+        self.grip_label = text.into();
     }
     pub(crate) fn take_toasts(&mut self) -> Vec<crate::widgets::toast::ToastState> {
         std::mem::take(&mut self.toasts)

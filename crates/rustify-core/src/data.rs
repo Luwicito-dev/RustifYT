@@ -5,6 +5,7 @@ static PAID: AtomicBool = AtomicBool::new(false);
 static FREELY: AtomicBool = AtomicBool::new(false);
 static GONE: AtomicBool = AtomicBool::new(false);
 static AWAY: AtomicBool = AtomicBool::new(false);
+static SHOWN: AtomicBool = AtomicBool::new(false);
 
 /// What the system says of the network: `paid` by the amount, as a phone's own, or none at all.
 pub fn network(paid: bool, gone: bool) {
@@ -22,6 +23,18 @@ pub fn frugal() -> bool {
 /// Nobody looks at the app: it's behind others, or the screen is off.
 pub fn away(on: bool) {
     AWAY.store(on, Relaxed);
+}
+pub fn is_away() -> bool {
+    AWAY.load(Relaxed)
+}
+/// What sounds is told to Spotify all the time, so its own app and the other devices show it.
+pub fn shown(on: bool) {
+    SHOWN.store(on, Relaxed);
+}
+/// What sounds in a phone is its own: told, Spotify's app in that same phone would put its card
+/// before ours, and stay awake for it.
+pub fn discreet() -> bool {
+    cfg!(target_os = "android") && !SHOWN.load(Relaxed)
 }
 /// Every how many seconds what other devices play is asked for. They say so themselves when
 /// something changes: this is only for what got lost.

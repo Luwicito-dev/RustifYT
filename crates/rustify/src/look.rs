@@ -549,6 +549,11 @@ impl Desk {
         self.v.phone = phone::narrow(ctx);
         // The menu of a song is behind its three dots: a finger that stays only carries it.
         ctx.hold_menu = !self.v.phone;
+        // On a screen this small only what changes what one does next is said, and out of the way.
+        ctx.toast_low = self.v.phone.then_some(self.v.frame.low);
+        ctx.toast_worth = self.v.phone.then_some(|icon| {
+            icon.is_none_or(|i| matches!(i, Icon::Warning | Icon::Info | Icon::Check | Icon::Queue | Icon::Download | Icon::Trash | Icon::Copy | Icon::Moon))
+        });
         self.feel(ctx);
         let goal = self.ink();
         let other = self.extra.style.second.map_or_else(|| partner(goal), readable);

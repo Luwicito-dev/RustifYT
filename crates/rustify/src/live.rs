@@ -46,6 +46,11 @@ impl Desk {
         if cfg!(test) {
             return;
         }
+        if rustify_core::data::is_away() {
+            // Nobody sees what changes: it's all looked at on coming back.
+            self.v.was_here = false;
+            return;
+        }
         let here = ctx.input.focused;
         let back = here && !self.v.was_here;
         self.v.was_here = here;

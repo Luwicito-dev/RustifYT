@@ -69,7 +69,9 @@ public final class MainActivity extends NativeActivity {
             Bridge.event("insets", l + "," + t + "," + r + "," + b + "," + k);
             return i;
         });
-        link(getIntent());
+        // Opened from the recent ones, it comes with the link of the other time.
+        Intent from = getIntent();
+        if (from != null && (from.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) link(from);
         watchNetwork();
         // Newer Androids don't send «back» as a key: without this they'd close the app, and its music.
         if (Build.VERSION.SDK_INT >= 33) {
@@ -200,6 +202,8 @@ public final class MainActivity extends NativeActivity {
             else Bridge.event("voice", "no");
         } else if (code == MUSIC) {
             Bridge.event("music", yes ? "1" : "");
+        } else if (code == TELL) {
+            if (yes) PlayService.again();
         } else if (code == HEADSET) {
             Bridge.event("headset", yes ? "1" : "");
         }
@@ -278,6 +282,8 @@ public final class MainActivity extends NativeActivity {
     protected void onStart() {
         super.onStart();
         Bridge.event("away", "");
+        // «It's up to date» has nothing more to say once the app is open.
+        getSystemService(android.app.NotificationManager.class).cancel(7);
         android.content.IntentFilter f = new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED);
         f.addAction(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
         registerReceiver(battery, f);

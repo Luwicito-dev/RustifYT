@@ -1305,7 +1305,7 @@ impl Desk {
                 UpcomingSource::Autoplay(_) => autoplay.push(entry),
             }
         }
-        ScrollArea::new().id("songs").fade(6., 24.).show(ui, |ui| {
+        ScrollArea::new().id("songs").fade(6., 24.).grip(self.v.phone).show(ui, |ui| {
             ui.spacing = 2.;
             if !user.is_empty() {
                 self.queue_group(

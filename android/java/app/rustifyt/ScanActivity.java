@@ -34,11 +34,16 @@ public final class ScanActivity extends Activity implements TextureView.SurfaceT
     private CameraDevice camera;
     private ImageReader frames;
     private volatile boolean done;
-    private boolean opening;
+    private boolean opening, away = true;
 
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        if (Bridge.main == null) {
+            // Android brought back only this screen, without the app that reads.
+            finish();
+            return;
+        }
         float d = getResources().getDisplayMetrics().density;
         FrameLayout all = new FrameLayout(this);
         all.setBackgroundColor(0xFF000000);
@@ -88,6 +93,8 @@ public final class ScanActivity extends Activity implements TextureView.SurfaceT
     @Override
     protected void onResume() {
         super.onResume();
+        if (view == null) return;
+        away = false;
         thread = new HandlerThread("qr");
         thread.start();
         worker = new Handler(thread.getLooper());
@@ -96,16 +103,23 @@ public final class ScanActivity extends Activity implements TextureView.SurfaceT
 
     @Override
     protected void onPause() {
+        away = true;
         if (camera != null) camera.close();
         camera = null;
         if (frames != null) frames.close();
         frames = null;
-        thread.quitSafely();
+        if (thread != null) thread.quitSafely();
         super.onPause();
     }
 
+    private ImageReader reader() {
+        ImageReader r = ImageReader.newInstance(WIDE, TALL, ImageFormat.YUV_420_888, 2);
+        r.setOnImageAvailableListener(this::look, worker);
+        return r;
+    }
+
     private void open() {
-        if (opening || camera != null || worker == null || !view.isAvailable() || checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) return;
+        if (away || opening || camera != null || worker == null || !view.isAvailable() || checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) return;
         try {
             CameraManager cameras = getSystemService(CameraManager.class);
             String back = null;
@@ -118,14 +132,19 @@ public final class ScanActivity extends Activity implements TextureView.SurfaceT
                     break;
                 }
             }
-            frames = ImageReader.newInstance(WIDE, TALL, ImageFormat.YUV_420_888, 2);
-            frames.setOnImageAvailableListener(this::look, worker);
+            if (frames == null) frames = reader();
             opening = true;
             cameras.openCamera(back, new CameraDevice.StateCallback() {
                 @Override
                 public void onOpened(CameraDevice c) {
                     opening = false;
+                    if (away) {
+                        // It was left while the camera was opening: it would stay on.
+                        c.close();
+                        return;
+                    }
                     camera = c;
+                    if (frames == null) frames = reader();
                     start(c);
                 }
 

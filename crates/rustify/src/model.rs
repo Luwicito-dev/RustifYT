@@ -478,6 +478,8 @@ pub struct Extras {
     pub language: Option<Language>,
     pub no_keys: bool,
     pub no_connect: bool,
+    /// What sounds in this phone is told to Spotify all the time.
+    pub connect_shown: bool,
     pub custom_css: bool,
     pub skip_dj_speech: bool,
     #[serde(default)]
@@ -900,6 +902,9 @@ pub struct View {
     /// One that didn't answer, and what was known of it then: until it says something new, this
     /// one isn't its remote.
     pub connect_deaf: Option<(String, i64)>,
+    /// What is brought after opening, one by one, when nothing else is going on. And since when.
+    pub waiting: Vec<Route>,
+    pub waited: f64,
     /// The list that's about to start does so shuffled.
     pub mix_next: bool,
     pub connect_pending: Option<(String, f64)>,

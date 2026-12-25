@@ -155,7 +155,20 @@ pub(super) struct Publisher {
     pub yielding: bool,
     revision: i64,
     needs_state_updates: bool,
+    /// Nothing is told but what has to be. See `data::discreet`.
+    pub discreet: bool,
+    /// It sounds here, told or not.
+    on: bool,
+    /// Another device that is the active one.
+    other: String,
+    /// It began here while another was the active one: that one has to be told to stop.
+    taking: Option<Instant>,
+    /// It was sent here from another device, that goes on showing it.
+    asked: bool,
 }
+
+/// How long it takes at most for the other device to know that it isn't the active one.
+const TAKING: Duration = Duration::from_secs(4);
 
 impl Publisher {
     pub fn new(id: &str, s: Arc<PlayerState>) -> Self {
@@ -168,6 +181,11 @@ impl Publisher {
             yielding: false,
             revision: 0,
             needs_state_updates: false,
+            discreet: rustify_core::data::discreet(),
+            on: false,
+            other: String::new(),
+            taking: None,
+            asked: false,
         }
     }
 
@@ -180,6 +198,7 @@ impl Publisher {
     pub fn activate(&mut self) {
         self.yielding = false;
         self.activating = true;
+        self.asked = true;
     }
 
     // Keep ownership across transport failures only. Registration is always
@@ -197,6 +216,10 @@ impl Publisher {
             return false;
         }
         self.revision = cluster.changed_timestamp_ms;
+        let me = &self.request.device.device_info.device_id;
+        let other = if cluster.active_device_id == *me { "" } else { cluster.active_device_id.as_str() };
+        let came = !other.is_empty() && other != self.other;
+        self.other = other.to_owned();
         if cluster.needs_state_updates && !self.needs_state_updates && self.request.is_active {
             self.dirty = true;
         }
@@ -211,10 +234,22 @@ impl Publisher {
             self.dirty = true;
             return true;
         }
-        false
+        // Not told, but the music goes to one place at a time all the same.
+        let plays = cluster.player_state.as_ref().is_some_and(|p| p.is_playing && !p.is_paused);
+        came && plays && self.discreet && self.on && !self.request.is_active && !self.activating && self.taking.is_none()
     }
 
     pub fn update(&mut self, s: Arc<PlayerState>) -> bool {
+        let on = active(&s);
+        if on && !self.on && !self.other.is_empty() {
+            self.taking = Some(Instant::now());
+        }
+        self.on = on;
+        if !on || self.request.is_active && self.taking.is_some_and(|t| t.elapsed() > TAKING) {
+            self.taking = None;
+        }
+        self.asked &= !self.yielding;
+        let told = !self.discreet || self.asked || self.taking.is_some();
         let old = &self.previous;
         let was_active = self.request.is_active;
         if self.yielding && active(&s) {
@@ -223,7 +258,7 @@ impl Publisher {
         if self.activating && !active(&s) && !s.paused && s.error.is_none() {
             return false;
         }
-        let is_active = !self.yielding
+        let is_active = told && !self.yielding
             && (active(&s) || (s.paused && (was_active || self.activating) && controllable(&s)));
         self.yielding = false;
         self.activating = false;
@@ -508,6 +543,34 @@ mod tests {
         assert!(!state.registered(&Cluster::new()));
         assert!(!state.update(Arc::new(s)));
         assert!(!state.request.is_active);
+    }
+
+    #[test]
+    fn a_discreet_phone_only_tells_what_it_has_to() {
+        let song = Track { uri: "youtube:track:abc".into(), title: "Uno".into(), duration_ms: 61_000, ..Default::default() };
+        let play = PlayerState { playing: true, now_playing: Some(song), ..Default::default() };
+        let cluster = |at: i64, who: &str, playing: bool| Cluster {
+            changed_timestamp_ms: at,
+            active_device_id: who.into(),
+            player_state: MessageField::some(RemoteState { is_playing: true, is_paused: !playing, ..Default::default() }),
+            ..Default::default()
+        };
+        let mut state = Publisher::new("phone", Arc::default());
+        state.discreet = true;
+        assert!(!state.update(Arc::new(play.clone())) && !state.request.is_active, "nobody else: nothing is said");
+        // Another one begins: this one stops.
+        assert!(state.observe(&cluster(1, "pc", true)));
+        assert!(!state.update(Arc::new(PlayerState { playing: false, paused: true, ..play.clone() })));
+        // It begins here again: the other has to stop, and then it's quiet once more.
+        assert!(state.update(Arc::new(play.clone())) && state.request.is_active);
+        assert!(!state.observe(&cluster(2, "phone", true)));
+        state.taking = Instant::now().checked_sub(TAKING * 2);
+        assert!(state.update(Arc::new(play.clone())) && !state.request.is_active);
+        assert_eq!(state.request.put_state_reason.enum_value_or_default(), PutStateReason::BECAME_INACTIVE);
+        assert!(!state.observe(&cluster(3, "", false)));
+        // Sent from the other: that one goes on showing it.
+        state.activate();
+        assert!(state.update(Arc::new(play)) && state.request.is_active);
     }
 
     #[test]

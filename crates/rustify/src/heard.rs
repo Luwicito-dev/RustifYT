@@ -314,7 +314,7 @@ impl Desk {
         self.v.heard.load();
         // Cloned only what's shown beside the queue.
         let list: Vec<Entry> = self.v.heard.list.iter().take(120).cloned().collect();
-        ScrollArea::new().id("recent").fade(6., 24.).show(ui, |ui| {
+        ScrollArea::new().id("recent").fade(6., 24.).grip(self.v.phone).show(ui, |ui| {
             ui.spacing = 2.;
             if list.is_empty() {
                 empty(ui, Icon::Clock, "Aún no hay nada", "Aquí saldrá lo que vayas escuchando.");

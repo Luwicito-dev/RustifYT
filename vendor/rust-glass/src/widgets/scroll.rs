@@ -4,7 +4,8 @@
 use std::ops::Range;
 
 use crate::animation::{POINTS, Spring, Tuning};
-use crate::context::Id;
+use crate::color::Color;
+use crate::context::{Id, Sense};
 use crate::geometry::{Rect, Vec2, vec2};
 use crate::paint::Feather;
 use crate::ui::Ui;
@@ -28,6 +29,7 @@ pub struct ScrollArea {
     inset_bottom: f32,
     follow: Option<(f32, bool)>,
     snap: f32,
+    grip: bool,
     id: &'static str,
 }
 
@@ -42,6 +44,10 @@ struct Axis {
 struct State {
     axes: [Axis; 2],
     view_height: f32,
+    /// When it last moved, how far it was, and where in the bar the finger took it.
+    moved: f64,
+    was: f32,
+    held: Option<f32>,
     /// The offset was set for a layout that is yet to be measured.
     restored: bool,
 }
@@ -66,6 +72,7 @@ impl ScrollArea {
             inset_bottom: 0.0,
             follow: None,
             snap: 0.0,
+            grip: false,
             id: "scroll",
         }
     }
@@ -102,6 +109,12 @@ impl ScrollArea {
     /// to the one where it would have stopped.
     pub fn snap(mut self, step: f32) -> Self {
         self.snap = step;
+        self
+    }
+    /// A thin bar at the edge of the screen while the page moves, for a finger to
+    /// take it far at once. What the page says with [`Context::grip_says`] goes beside it.
+    pub fn grip(mut self, on: bool) -> Self {
+        self.grip = on;
         self
     }
     /// Sets the width. The default is the width left in the layout.
@@ -314,6 +327,9 @@ impl ScrollArea {
                 }
             }
         }
+        if self.grip && self.y {
+            self.show_grip(ui, id, view, max[1], &mut s);
+        }
         let push = if self.y { std::mem::take(&mut ui.ctx.scroll_push) } else { 0.0 };
         if push != 0.0 {
             s.axes[1].target = (s.axes[1].target + push).clamp(0.0, max[1]);
@@ -329,6 +345,90 @@ impl ScrollArea {
 
         ui.ctx.set(id, s);
         out
+    }
+
+    fn show_grip(&self, ui: &mut Ui, id: Id, view: Rect, max: f32, s: &mut State) {
+        const STAYS: f64 = 1.4;
+        let (now, dt, at) = (ui.ctx.time, ui.ctx.dt, s.axes[1].offset.value);
+        let says = std::mem::take(&mut ui.ctx.grip_label);
+        let speed = if dt > 0.0 { (at - s.was).abs() / dt } else { 0.0 };
+        if at != s.was && s.view_height != 0.0 {
+            s.moved = now;
+        }
+        (s.was, s.view_height) = (at, view.height());
+        // A flick takes a short page to its end just as well.
+        if max < view.height() * 1.2 {
+            s.held = None;
+            return;
+        }
+        if speed > 2600.0 {
+            ui.ctx.rushing = true;
+            // What was let go by is looked at once it slows down.
+            ui.ctx.request_repaint();
+        }
+        let on = s.held.is_some() || s.moved > 0.0 && now - s.moved < STAYS;
+        let shown = ui.ctx.animate_bool(id.with("grip"), on, Tuning::new(if on { 0.2 } else { 0.45 }, 1.0)).clamp(0.0, 1.0);
+        if on && s.held.is_none() {
+            ui.ctx.request_repaint_after(std::time::Duration::from_secs_f64((STAYS - (now - s.moved)).max(0.001)));
+        }
+        if shown < 0.01 {
+            return;
+        }
+        let (top, low) = (view.min.y + 10.0, view.max.y - self.inset_bottom - 4.0);
+        let room = low - top;
+        if room < 120.0 {
+            return;
+        }
+        let long = (room * view.height() / (max + view.height())).clamp(48.0, room * 0.5);
+        let y = top + (at / max).clamp(0.0, 1.0) * (room - long);
+        let edge = ui.ctx.screen.max.x;
+        let clip = std::mem::replace(&mut ui.clip, Rect { min: vec2(view.min.x, view.min.y), max: vec2(edge, view.max.y) });
+        let hit = ui.make_id(("grip", self.id));
+        if on {
+            // Wide enough for a finger, over nothing that is pressed.
+            let zone = Rect { min: vec2(edge - 26.0, y - 10.0), max: vec2(edge, y + long + 10.0) };
+            ui.ctx.claim_touch(hit, crate::touch::Claim::All);
+            let r = ui.interact(hit, zone, Sense::Drag);
+            match (r.held, r.pointer) {
+                (true, Some(p)) => {
+                    if s.held.is_none() {
+                        ui.ctx.host_commands.push(crate::context::HostCommand::Buzz);
+                    }
+                    let grab = *s.held.get_or_insert(p.y - y);
+                    let to = ((p.y - grab - top) / (room - long)).clamp(0.0, 1.0) * max;
+                    s.axes[1].target = to;
+                    s.axes[1].offset.set(to);
+                    s.moved = now;
+                    ui.ctx.request_repaint();
+                }
+                _ => s.held = None,
+            }
+        }
+        let grown = ui.ctx.animate_bool(id.with("grip-held"), s.held.is_some(), Tuning::new(0.22, 0.8)).max(0.0);
+        let wide = 4.0 + 3.0 * grown;
+        let bar = Rect { min: vec2(edge - 4.0 - wide, y), max: vec2(edge - 4.0, y + long) };
+        let accent = ui.ctx.theme.accent;
+        let mask = std::mem::take(&mut ui.mask);
+        let mut p = ui.painter();
+        p.fill(bar.expand(1.0), wide, Color::black(0.22 * shown));
+        p.fill(bar, wide, Color::WHITE.lerp(accent, 0.35 + 0.65 * grown.min(1.0)).fade((0.62 + 0.38 * grown.min(1.0)) * shown));
+        if grown > 0.02 && !says.is_empty() {
+            let text = ui.ctx.text.layout(&says, &crate::text::TextStyle::new(15.0).weight(crate::text::Weight::Semibold));
+            let size = vec2(text.size.x + 32.0, 38.0);
+            let k = grown.min(1.0) * shown;
+            let mid = vec2(edge - 26.0 - size.x * 0.5 + 10.0 * (1.0 - k), (y + long * 0.5).clamp(top + 19.0, low - 19.0));
+            let mut g = crate::material::Glass::group(
+                vec![crate::material::GlassShape::new(Rect::from_center_size(mid, size * (0.8 + 0.2 * k)), crate::material::Corner::Capsule)],
+                ui.ctx.theme.thick,
+            );
+            let c = ui.ctx.prepare_glass(id.with("grip-says"), &mut g, false).surface().text_color();
+            let mut p = ui.painter();
+            p.opacity *= k;
+            p.glass(&g);
+            p.text(mid - text.size * 0.5, &text, c);
+        }
+        ui.mask = mask;
+        ui.clip = clip;
     }
 }
 
